@@ -29,8 +29,8 @@ export function TopBarAndNav() {
 
   return (
     <header className="sticky top-0 z-40 shadow-sm">
-      {/* Top Info Bar */}
-      <div className="bg-[#0F2152] text-slate-100 text-xs py-2 border-b border-white/10">
+      {/* Top Info Bar (hidden on mobile/tablet; shown on desktop) */}
+      <div className="hidden lg:block bg-[#0F2152] text-slate-100 text-xs py-2 border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
             <span className="inline-flex items-center gap-1.5 text-slate-200">
@@ -63,8 +63,8 @@ export function TopBarAndNav() {
 
       {/* Main Navigation */}
       <nav className="bg-white/95 backdrop-blur-md border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link to="/" className="focus:outline-none">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+          <Link to="/" className="focus:outline-none min-w-0">
             <SchoolLogo size="md" />
           </Link>
 
