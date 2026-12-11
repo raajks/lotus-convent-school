@@ -9,11 +9,11 @@ export function SchoolLogo({
   lightText = false,
   showSubtext = true,
 }: SchoolLogoProps) {
-  const iconDim = size === 'sm' ? 'w-9 h-9' : size === 'lg' ? 'w-14 h-14' : 'w-11 h-11';
-  const titleSize = size === 'sm' ? 'text-base' : size === 'lg' ? 'text-2xl' : 'text-lg';
+  const iconDim = size === 'sm' ? 'w-9 h-9' : size === 'lg' ? 'w-12 h-12 sm:w-14 sm:h-14' : 'w-10 h-10 sm:w-11 sm:h-11';
+  const titleSize = size === 'sm' ? 'text-sm sm:text-base' : size === 'lg' ? 'text-xl sm:text-2xl' : 'text-base sm:text-lg';
 
   return (
-    <div className="inline-flex items-center gap-3 select-none">
+    <div className="inline-flex items-center gap-2.5 sm:gap-3 select-none min-w-0 max-w-full">
       <div
         className={`${iconDim} relative flex-shrink-0 rounded-xl bg-gradient-to-br from-[#1E3A8A] to-[#0F2152] p-1.5 shadow-md ring-2 ring-[#F59E0B]/70`}
       >
@@ -55,9 +55,9 @@ export function SchoolLogo({
           />
         </svg>
       </div>
-      <div className="leading-tight">
+      <div className="leading-tight min-w-0">
         <div
-          className={`font-serif font-bold tracking-tight ${titleSize} ${
+          className={`font-serif font-bold tracking-tight truncate ${titleSize} ${
             lightText ? 'text-white' : 'text-[#1E3A8A]'
           }`}
         >
@@ -65,7 +65,7 @@ export function SchoolLogo({
         </div>
         {showSubtext && (
           <div
-            className={`text-[11px] font-semibold tracking-wider uppercase ${
+            className={`text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase truncate ${
               lightText ? 'text-amber-300' : 'text-amber-600'
             }`}
           >
