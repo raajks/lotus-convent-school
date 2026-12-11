@@ -1,0 +1,361 @@
+import express from 'express';
+import { authenticate, authorize } from '../middleware/auth.js';
+import Student from '../models/Student.js';
+import Teacher from '../models/Teacher.js';
+import Attendance from '../models/Attendance.js';
+import Homework from '../models/Homework.js';
+import ExamResult from '../models/ExamResult.js';
+import Timetable from '../models/Timetable.js';
+import Notice from '../models/Notice.js';
+import {
+  CLASS_LIST,
+  DAYS_OF_WEEK,
+  calculateGrade,
+  toISODateString,
+} from '../config/constants.js';
+
+const router = express.Router();
+
+router.use(authenticate, authorize('teacher', 'admin'));
+
+/**
+ * GET /api/teacher/dashboard
+ */
+router.get('/dashboard', async (req, res) => {
+  try {
+    const teacher = req.user.teacherId
+      ? await Teacher.findById(req.user.teacherId).lean()
+      : await Teacher.findOne({ email: req.user.email }).lean();
+
+    const today = toISODateString();
+    const [homeworkCount, todayAttendanceDocs, notices, timetables] = await Promise.all([
+      teacher ? Homework.countDocuments({ teacherId: teacher._id }) : Homework.countDocuments(),
+      Attendance.find({ date: today }).lean(),
+      Notice.find({ targetAudience: { $in: ['All', 'Teachers'] } })
+        .sort({ isPinned: -1, createdAt: -1 })
+        .limit(5)
+        .lean(),
+      Timetable.find().lean(),
+    ]);
+
+    let myClassesStudentCount = 0;
+    if (teacher?.classTeacherOf && teacher.classTeacherOf !== 'None') {
+      const [cls, sec] = teacher.classTeacherOf.split('-');
+      myClassesStudentCount = await Student.countDocuments({
+        className: cls,
+        section: sec || 'A',
+        status: 'Active',
+      });
+    } else {
+      myClassesStudentCount = await Student.countDocuments({ status: 'Active' });
+    }
+
+    const markedClassesToday = todayAttendanceDocs.map((d) => `${d.className}-${d.section}`);
+
+    // Extract teacher's today lectures across timetables
+    const dayName = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+    const activeDay = DAYS_OF_WEEK.includes(dayName) ? dayName : 'Monday';
+    const todayLectures = [];
+    for (const tt of timetables.filter((t) => t.day === activeDay)) {
+      for (const p of tt.periods) {
+        if (!teacher || p.teacherName === teacher.name || (p.teacherId && String(p.teacherId) === String(teacher._id))) {
+          todayLectures.push({
+            className: tt.className,
+            section: tt.section,
+            ...p,
+          });
+        }
+      }
+    }
+
+    return res.json({
+      teacher,
+      stats: {
+        classTeacherStudents: myClassesStudentCount,
+        homeworkPosted: homeworkCount,
+        markedClassesTodayCount: markedClassesToday.length,
+        todayLecturesCount: todayLectures.length,
+      },
+      markedClassesToday,
+      todayLectures: todayLectures.sort((a, b) => a.periodNo - b.periodNo),
+      notices,
+    });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to load teacher dashboard.', error: error.message });
+  }
+});
+
+/**
+ * GET /api/teacher/students?className=Class 8&section=A
+ */
+router.get('/students', async (req, res) => {
+  try {
+    const query = { status: 'Active' };
+    if (req.query.className) query.className = req.query.className;
+    if (req.query.section) query.section = req.query.section;
+
+    const students = await Student.find(query).sort({ rollNo: 1, name: 1 }).lean();
+    return res.json({ students });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to fetch class roster.', error: error.message });
+  }
+});
+
+/**
+ * GET /api/teacher/attendance?className=Class 8&section=A&date=2026-12-11
+ */
+router.get('/attendance', async (req, res) => {
+  try {
+    const { className, section = 'A', date = toISODateString() } = req.query;
+    if (!className) {
+      return res.status(400).json({ message: 'className is required.' });
+    }
+
+    const [students, existing] = await Promise.all([
+      Student.find({ className, section, status: 'Active' }).sort({ rollNo: 1 }).lean(),
+      Attendance.findOne({ className, section, date }).lean(),
+    ]);
+
+    const statusMap = new Map();
+    if (existing) {
+      for (const rec of existing.records) {
+        statusMap.set(String(rec.studentId), { status: rec.status, remarks: rec.remarks || '' });
+      }
+    }
+
+    const roster = students.map((student) => {
+      const saved = statusMap.get(String(student._id));
+      return {
+        studentId: student._id,
+        admissionNo: student.admissionNo,
+        rollNo: student.rollNo,
+        name: student.name,
+        fatherName: student.fatherName,
+        status: saved ? saved.status : 'Present',
+        remarks: saved ? saved.remarks : '',
+      };
+    });
+
+    return res.json({
+      date,
+      className,
+      section,
+      alreadyMarked: Boolean(existing),
+      markedByName: existing?.markedByName || null,
+      roster,
+    });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to load attendance sheet.', error: error.message });
+  }
+});
+
+/**
+ * POST /api/teacher/attendance
+ */
+router.post('/attendance', async (req, res) => {
+  try {
+    const { date, className, section = 'A', records } = req.body;
+    if (!date || !className || !Array.isArray(records) || records.length === 0) {
+      return res.status(400).json({ message: 'Date, class, and attendance records are required.' });
+    }
+
+    const doc = await Attendance.findOneAndUpdate(
+      { date, className, section },
+      {
+        date,
+        className,
+        section,
+        records: records.map((r) => ({
+          studentId: r.studentId,
+          status: ['Present', 'Absent', 'Late'].includes(r.status) ? r.status : 'Present',
+          remarks: r.remarks || '',
+        })),
+        markedBy: req.user._id,
+        markedByName: req.user.name,
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+
+    return res.json({ message: `Attendance saved for ${className}-${section} (${date}).`, attendance: doc });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to save attendance.', error: error.message });
+  }
+});
+
+/**
+ * GET /api/teacher/homework
+ */
+router.get('/homework', async (req, res) => {
+  try {
+    const filter = {};
+    if (req.query.className) filter.className = req.query.className;
+    if (req.query.section) filter.section = req.query.section;
+    const items = await Homework.find(filter).sort({ createdAt: -1 }).lean();
+    return res.json({ homework: items });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to load homework.', error: error.message });
+  }
+});
+
+/**
+ * POST /api/teacher/homework
+ */
+router.post('/homework', async (req, res) => {
+  try {
+    const { className, section = 'A', subject, title, description, dueDate } = req.body;
+    if (!className || !subject?.trim() || !title?.trim() || !description?.trim() || !dueDate) {
+      return res.status(400).json({ message: 'All homework fields are required.' });
+    }
+
+    const hw = await Homework.create({
+      className,
+      section,
+      subject: subject.trim(),
+      title: title.trim(),
+      description: description.trim(),
+      dueDate,
+      teacherId: req.user.teacherId || undefined,
+      teacherName: req.user.name,
+    });
+
+    return res.status(201).json({ message: 'Homework posted successfully.', homework: hw });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to post homework.', error: error.message });
+  }
+});
+
+/**
+ * DELETE /api/teacher/homework/:id
+ */
+router.delete('/homework/:id', async (req, res) => {
+  try {
+    await Homework.findByIdAndDelete(req.params.id);
+    return res.json({ message: 'Homework removed.' });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to delete homework.', error: error.message });
+  }
+});
+
+/**
+ * GET /api/teacher/results?className=Class 8&section=A&examType=Half-Yearly
+ */
+router.get('/results', async (req, res) => {
+  try {
+    const { className, section = 'A', examType = 'Half-Yearly' } = req.query;
+    if (!className) {
+      return res.status(400).json({ message: 'className is required.' });
+    }
+
+    const [students, results] = await Promise.all([
+      Student.find({ className, section, status: 'Active' }).sort({ rollNo: 1 }).lean(),
+      ExamResult.find({ className, section, examType }).lean(),
+    ]);
+
+    const resultMap = new Map(results.map((r) => [String(r.studentId), r]));
+    const rows = students.map((s) => ({
+      student: s,
+      result: resultMap.get(String(s._id)) || null,
+    }));
+
+    return res.json({ className, section, examType, rows, classList: CLASS_LIST });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to load exam results.', error: error.message });
+  }
+});
+
+/**
+ * POST /api/teacher/results
+ * Upserts marks for a student and calculates total, percentage, and grade.
+ */
+router.post('/results', async (req, res) => {
+  try {
+    const { studentId, className, section = 'A', examType, subjects, remarks } = req.body;
+    if (!studentId || !className || !examType || !Array.isArray(subjects) || subjects.length === 0) {
+      return res.status(400).json({ message: 'Student, exam type, and subject marks are required.' });
+    }
+
+    let totalMax = 0;
+    let totalObtained = 0;
+    const cleanSubjects = subjects.map((sub) => {
+      const maxMarks = Math.max(1, Number(sub.maxMarks) || 100);
+      const obtainedMarks = Math.min(maxMarks, Math.max(0, Number(sub.obtainedMarks) || 0));
+      totalMax += maxMarks;
+      totalObtained += obtainedMarks;
+      return {
+        subject: String(sub.subject).trim(),
+        maxMarks,
+        obtainedMarks,
+      };
+    });
+
+    const percentage = Number(((totalObtained / totalMax) * 100).toFixed(2));
+    const grade = calculateGrade(percentage);
+
+    const saved = await ExamResult.findOneAndUpdate(
+      { studentId, examType, academicYear: '2026-27' },
+      {
+        studentId,
+        className,
+        section,
+        examType,
+        academicYear: '2026-27',
+        subjects: cleanSubjects,
+        totalMax,
+        totalObtained,
+        percentage,
+        grade,
+        remarks: remarks?.trim() || 'Consistent performance.',
+        enteredBy: req.user.name,
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+
+    return res.json({ message: 'Exam marks saved & grade calculated.', result: saved });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to save exam result.', error: error.message });
+  }
+});
+
+/**
+ * GET /api/teacher/timetable
+ */
+router.get('/timetable', async (req, res) => {
+  try {
+    const teacher = req.user.teacherId
+      ? await Teacher.findById(req.user.teacherId).lean()
+      : await Teacher.findOne({ email: req.user.email }).lean();
+
+    const filter = {};
+    if (req.query.className) filter.className = req.query.className;
+    if (req.query.section) filter.section = req.query.section;
+
+    const allTimetables = await Timetable.find(filter).lean();
+
+    // Also build a teacher-specific schedule grouped by day
+    const mySchedule = DAYS_OF_WEEK.map((day) => {
+      const lectures = [];
+      for (const tt of allTimetables.filter((t) => t.day === day)) {
+        for (const p of tt.periods) {
+          if (!teacher || p.teacherName === teacher.name || (p.teacherId && String(p.teacherId) === String(teacher._id))) {
+            lectures.push({
+              className: tt.className,
+              section: tt.section,
+              ...p,
+            });
+          }
+        }
+      }
+      return { day, lectures: lectures.sort((a, b) => a.periodNo - b.periodNo) };
+    });
+
+    return res.json({
+      teacher,
+      mySchedule,
+      classTimetables: allTimetables,
+    });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to fetch timetable.', error: error.message });
+  }
+});
+
+export default router;

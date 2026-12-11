@@ -1,0 +1,87 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  LayoutDashboard,
+  CalendarCheck,
+  BookOpen,
+  Award,
+  Clock,
+} from 'lucide-react';
+import { ErpLayout, NavItem } from '../components/erp/ErpLayout';
+import { TeacherOverview, TeacherDashboardData } from '../components/erp/teacher/TeacherOverview';
+import { AttendanceMarking } from '../components/erp/teacher/AttendanceMarking';
+import { HomeworkManager } from '../components/erp/teacher/HomeworkManager';
+import { MarksEntry } from '../components/erp/teacher/MarksEntry';
+import { TeacherTimetable } from '../components/erp/teacher/TeacherTimetable';
+import { apiRequest } from '../lib/api';
+import { ToastContainer, ToastMessage } from '../components/common/Toast';
+
+export function TeacherDashboardPage() {
+  const [activeTab, setActiveTab] = useState('overview');
+  const [dashboard, setDashboard] = useState<TeacherDashboardData | null>(null);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  const pushToast = useCallback((type: 'success' | 'error', text: string) => {
+    const id = Date.now() + Math.random();
+    setToasts((prev) => [...prev, { id, type, text }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4000);
+  }, []);
+
+  const loadDashboard = useCallback(async () => {
+    try {
+      const res = await apiRequest<TeacherDashboardData>('/teacher/dashboard');
+      setDashboard(res);
+    } catch (err) {
+      pushToast('error', err instanceof Error ? err.message : 'Failed to load teacher dashboard');
+    }
+  }, [pushToast]);
+
+  useEffect(() => {
+    if (activeTab === 'overview') {
+      loadDashboard();
+    }
+  }, [activeTab, loadDashboard]);
+
+  const navItems: NavItem[] = [
+    { id: 'overview', label: 'Teacher Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: 'attendance', label: 'Mark Daily Attendance', icon: <CalendarCheck className="w-4 h-4" /> },
+    { id: 'homework', label: 'Homework & Assignments', icon: <BookOpen className="w-4 h-4" /> },
+    { id: 'marks', label: 'Exam Marks & Results', icon: <Award className="w-4 h-4" /> },
+    { id: 'timetable', label: 'Class Timetable', icon: <Clock className="w-4 h-4" /> },
+  ];
+
+  const defaultClass =
+    dashboard?.teacher?.classTeacherOf && dashboard.teacher.classTeacherOf !== 'None'
+      ? dashboard.teacher.classTeacherOf.split('-')[0]
+      : 'Class 8';
+
+  return (
+    <ErpLayout
+      portalTitle="Teacher ERP Portal"
+      navItems={navItems}
+      activeTab={activeTab}
+      onSelectTab={setActiveTab}
+    >
+      {activeTab === 'overview' &&
+        (dashboard ? (
+          <TeacherOverview data={dashboard} onNavigateTab={setActiveTab} />
+        ) : (
+          <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500">
+            Loading Teacher Dashboard...
+          </div>
+        ))}
+      {activeTab === 'attendance' && (
+        <AttendanceMarking defaultClass={defaultClass} onToast={pushToast} />
+      )}
+      {activeTab === 'homework' && <HomeworkManager onToast={pushToast} />}
+      {activeTab === 'marks' && <MarksEntry onToast={pushToast} />}
+      {activeTab === 'timetable' && <TeacherTimetable />}
+
+      <ToastContainer
+        toasts={toasts}
+        onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+      />
+    </ErpLayout>
+  );
+}
