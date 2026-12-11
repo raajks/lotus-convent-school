@@ -88,7 +88,7 @@ npm run dev
 
 ## Deploying Live (GitHub + MongoDB Atlas + Vercel)
 
-This project is pre-configured for **single-project full-stack deployment on Vercel** (`vercel.json` + `/api/index.js` serverless Express + `client/dist` Vite SPA) connected to **MongoDB Atlas**.
+This project is pre-configured for **Vercel Multi-Service Deployment** (`vercel.json` Services mode: `client` Vite SPA + `server` Express API + `client/vercel.json` SPA rewrites) connected to **MongoDB Atlas**.
 
 ### Step 1: Set Up MongoDB Atlas (Cloud Database)
 1. Sign in to [MongoDB Atlas](https://www.mongodb.com/atlas) and create a free **M0** cluster.

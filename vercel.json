@@ -1,21 +1,24 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "npm install && npm --prefix client install",
-  "buildCommand": "npm --prefix client run build",
-  "outputDirectory": "client/dist",
-  "functions": {
-    "api/index.js": {
-      "includeFiles": "server/**"
+  "services": {
+    "client": {
+      "root": "client",
+      "framework": "vite"
+    },
+    "server": {
+      "root": "server",
+      "framework": "express",
+      "entrypoint": "src/app.js"
     }
   },
   "rewrites": [
     {
-      "source": "/api/:match*",
-      "destination": "/api/index.js"
+      "source": "/api/(.*)",
+      "destination": { "service": "server" }
     },
     {
-      "source": "/((?!api/|images/|assets/)(?!.*\\.).*)",
-      "destination": "/index.html"
+      "source": "/(.*)",
+      "destination": { "service": "client" }
     }
   ]
 }
