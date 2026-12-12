@@ -62,7 +62,7 @@ export function AdminOverview({
         <StatCard
           title="Enrolled Students"
           value={kpis.totalStudents}
-          subtitle="Nursery to Class 12"
+          subtitle="Nursery to Class 8"
           icon={<GraduationCap className="w-6 h-6" />}
           accent="navy"
         />

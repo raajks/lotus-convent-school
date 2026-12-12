@@ -28,7 +28,7 @@ export const FALLBACK_GALLERY: GalleryPhoto[] = [
     title: 'Interactive Smart Classroom',
     category: 'Classrooms & Labs',
     imageUrl: '/images/smart-classroom.jpg',
-    description: 'Digital smart-board classes from Nursery to Class 12.',
+    description: 'Digital smart-board classes from Nursery to Class 8.',
     createdAt: new Date().toISOString(),
   },
   {

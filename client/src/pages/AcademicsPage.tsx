@@ -12,7 +12,7 @@ export function AcademicsPage() {
     <PublicLayout
       badge="Curriculum & Wings"
       pageTitle="Academics & Fee Structure"
-      pageSubtitle="Structured English-medium curriculum from Pre-Primary to Senior Secondary following CBSE academic standards with transparent annual fee heads."
+      pageSubtitle="Structured English-medium curriculum from Pre-Primary (Nursery–UKG) to Middle Wing (Class 8) with transparent fee heads."
     >
       <FacilitiesAndWings mode="academics" />
 

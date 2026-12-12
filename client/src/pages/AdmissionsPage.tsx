@@ -25,7 +25,7 @@ export function AdmissionsPage() {
   return (
     <PublicLayout
       badge="Session 2026-27"
-      pageTitle="Admissions Open (Nursery to Class 12)"
+      pageTitle="Admissions Open (Nursery to Class 8)"
       pageSubtitle="Simple, parent-friendly admission process for families across Bambawar, Dujana, Badalpur, Dadri, and Greater Noida."
     >
       <section className="py-12 bg-[#F8FAFC] border-b border-slate-200 overflow-hidden">

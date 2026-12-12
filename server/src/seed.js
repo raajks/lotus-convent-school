@@ -16,6 +16,7 @@ import GalleryPhoto from './models/GalleryPhoto.js';
 import Homework from './models/Homework.js';
 import ExamResult from './models/ExamResult.js';
 import Timetable from './models/Timetable.js';
+import BehaviourReport from './models/BehaviourReport.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -304,15 +305,15 @@ const DEMO_STUDENTS = [
     transportRoute: 'Self / Walk',
     bloodGroup: 'B+',
   },
-  // Secondary & Senior Secondary (Classes 9 - 12)
+  // Middle Wing Extra Scholars (Classes 6 - 8)
   {
-    admissionNo: 'LCS-2026-051',
-    rollNo: 1,
-    name: 'Harshvardhan Tomar',
-    className: 'Class 9',
+    admissionNo: 'LCS-2026-032',
+    rollNo: 2,
+    name: 'Kabir Tomar',
+    className: 'Class 6',
     section: 'A',
     gender: 'Male',
-    dob: '2012-05-06',
+    dob: '2015-05-06',
     fatherName: 'Shri Ravinder Tomar',
     motherName: 'Smt. Kusum Tomar',
     contactNo: '9873445599',
@@ -321,13 +322,13 @@ const DEMO_STUDENTS = [
     bloodGroup: 'A+',
   },
   {
-    admissionNo: 'LCS-2026-052',
+    admissionNo: 'LCS-2026-036',
     rollNo: 2,
     name: 'Sneha Mishra',
-    className: 'Class 9',
+    className: 'Class 7',
     section: 'A',
     gender: 'Female',
-    dob: '2012-10-16',
+    dob: '2014-10-16',
     fatherName: 'Shri Alok Mishra',
     motherName: 'Smt. Rashmi Mishra',
     contactNo: '9818669900',
@@ -336,13 +337,13 @@ const DEMO_STUDENTS = [
     bloodGroup: 'AB+',
   },
   {
-    admissionNo: 'LCS-2026-061',
-    rollNo: 1,
+    admissionNo: 'LCS-2026-037',
+    rollNo: 3,
     name: 'Siddharth Bansal',
-    className: 'Class 10',
+    className: 'Class 7',
     section: 'A',
     gender: 'Male',
-    dob: '2011-01-29',
+    dob: '2014-01-29',
     fatherName: 'Shri Rakesh Bansal',
     motherName: 'Smt. Neeru Bansal',
     contactNo: '9811552200',
@@ -351,49 +352,19 @@ const DEMO_STUDENTS = [
     bloodGroup: 'O+',
   },
   {
-    admissionNo: 'LCS-2026-062',
-    rollNo: 2,
+    admissionNo: 'LCS-2026-047',
+    rollNo: 7,
     name: 'Tanvi Tiwari',
-    className: 'Class 10',
+    className: 'Class 8',
     section: 'A',
     gender: 'Female',
-    dob: '2011-06-15',
+    dob: '2013-06-15',
     fatherName: 'Shri Akhilesh Tiwari',
     motherName: 'Smt. Preeti Tiwari',
     contactNo: '9717334455',
     villageOrSector: 'Dujana, Greater Noida',
     transportRoute: 'Route 1 - Bambawar & Dujana',
     bloodGroup: 'B+',
-  },
-  {
-    admissionNo: 'LCS-2026-071',
-    rollNo: 1,
-    name: 'Ayushmaan Deshwal',
-    className: 'Class 11',
-    section: 'A',
-    gender: 'Male',
-    dob: '2010-08-03',
-    fatherName: 'Shri Dharmendra Deshwal',
-    motherName: 'Smt. Sangeeta Deshwal',
-    contactNo: '9899118877',
-    villageOrSector: 'Badalpur, Greater Noida',
-    transportRoute: 'Route 2 - Badalpur & Chhapraula',
-    bloodGroup: 'A+',
-  },
-  {
-    admissionNo: 'LCS-2026-081',
-    rollNo: 1,
-    name: 'Riya Chaudhary',
-    className: 'Class 12',
-    section: 'A',
-    gender: 'Female',
-    dob: '2009-09-25',
-    fatherName: 'Shri Virendra Chaudhary',
-    motherName: 'Smt. Anita Chaudhary',
-    contactNo: '9810778899',
-    villageOrSector: 'Dadri, Gautam Buddha Nagar',
-    transportRoute: 'Route 3 - Dadri Bypass & GT Road',
-    bloodGroup: 'O+',
   },
 ];
 
@@ -405,7 +376,7 @@ const DEMO_TEACHERS = [
     phone: '9811220011',
     qualification: 'M.Sc. (Mathematics), B.Ed.',
     subjects: ['Mathematics', 'Mental Ability'],
-    assignedClasses: ['Class 7-A', 'Class 8-A', 'Class 9-A'],
+    assignedClasses: ['Class 6-A', 'Class 7-A', 'Class 8-A'],
     classTeacherOf: 'Class 8-A',
     experienceYears: 11,
     joiningDate: '2017-04-01',
@@ -415,10 +386,10 @@ const DEMO_TEACHERS = [
     name: 'Mr. Sandeep Kumar Tiwari',
     email: 'sandeep.tiwari@lotusconventschool.in',
     phone: '9811220022',
-    qualification: 'M.Sc. (Physics), B.Ed.',
-    subjects: ['Science', 'Physics'],
-    assignedClasses: ['Class 8-A', 'Class 10-A', 'Class 11-A', 'Class 12-A'],
-    classTeacherOf: 'Class 10-A',
+    qualification: 'M.Sc. (Science), B.Ed.',
+    subjects: ['Science', 'General Science'],
+    assignedClasses: ['Class 6-A', 'Class 7-A', 'Class 8-A'],
+    classTeacherOf: 'Class 7-A',
     experienceYears: 9,
     joiningDate: '2019-07-05',
   },
@@ -429,7 +400,7 @@ const DEMO_TEACHERS = [
     phone: '9811220033',
     qualification: 'M.A. (English), B.Ed.',
     subjects: ['English', 'Spoken English'],
-    assignedClasses: ['Class 6-A', 'Class 7-A', 'Class 8-A', 'Class 9-A'],
+    assignedClasses: ['Class 5-A', 'Class 6-A', 'Class 7-A', 'Class 8-A'],
     classTeacherOf: 'Class 6-A',
     experienceYears: 7,
     joiningDate: '2020-04-10',
@@ -441,8 +412,8 @@ const DEMO_TEACHERS = [
     phone: '9811220044',
     qualification: 'MCA, B.Ed.',
     subjects: ['Computer Science', 'Information Technology'],
-    assignedClasses: ['Class 5-A', 'Class 6-A', 'Class 8-A', 'Class 10-A', 'Class 12-A'],
-    classTeacherOf: 'Class 9-A',
+    assignedClasses: ['Class 3-A', 'Class 4-A', 'Class 5-A', 'Class 6-A', 'Class 8-A'],
+    classTeacherOf: 'Class 4-A',
     experienceYears: 6,
     joiningDate: '2021-07-01',
   },
@@ -477,8 +448,8 @@ const DEMO_TEACHERS = [
     phone: '9811220077',
     qualification: 'M.A. (History), B.P.Ed.',
     subjects: ['Social Science', 'Physical Education'],
-    assignedClasses: ['Class 7-A', 'Class 8-A', 'Class 9-A', 'Class 10-A'],
-    classTeacherOf: 'Class 7-A',
+    assignedClasses: ['Class 3-A', 'Class 6-A', 'Class 7-A', 'Class 8-A'],
+    classTeacherOf: 'Class 3-A',
     experienceYears: 5,
     joiningDate: '2022-04-01',
   },
@@ -546,6 +517,7 @@ async function seed() {
     Homework.deleteMany({}),
     ExamResult.deleteMany({}),
     Timetable.deleteMany({}),
+    BehaviourReport.deleteMany({}),
   ]);
 
   // 1. Principal / Super Admin Account
@@ -558,7 +530,7 @@ async function seed() {
     designation: 'Principal & Director',
   });
 
-  // 2. Fee Structures for Nursery to Class 12
+  // 2. Fee Structures for Nursery to Class 8
   const feeStructures = await FeeStructure.insertMany(CLASS_LIST.map(buildFeeStructureForClass));
   const structureMap = new Map(feeStructures.map((f) => [f.className, f]));
 
@@ -671,7 +643,7 @@ async function seed() {
   }
 
   const class8Students = createdStudents.filter((s) => s.className === 'Class 8' && s.section === 'A');
-  const class10Students = createdStudents.filter((s) => s.className === 'Class 10' && s.section === 'A');
+  const class7Students = createdStudents.filter((s) => s.className === 'Class 7' && s.section === 'A');
   const class5Students = createdStudents.filter((s) => s.className === 'Class 5' && s.section === 'A');
 
   const attendanceInserts = [];
@@ -700,11 +672,11 @@ async function seed() {
     if (dIdx >= schoolDays.length - 5) {
       attendanceInserts.push({
         date: dateStr,
-        className: 'Class 10',
+        className: 'Class 7',
         section: 'A',
         markedBy: createdTeachers[1].userId,
         markedByName: createdTeachers[1].name,
-        records: class10Students.map((st, sIdx) => ({
+        records: class7Students.map((st, sIdx) => ({
           studentId: st._id,
           status: dIdx === schoolDays.length - 1 && sIdx === 1 ? 'Absent' : 'Present',
           remarks: '',
@@ -770,11 +742,11 @@ async function seed() {
       teacherName: createdTeachers[3].name,
     },
     {
-      className: 'Class 10',
+      className: 'Class 7',
       section: 'A',
       subject: 'Science',
-      title: 'Refraction of Light Numericals',
-      description: 'Complete lens formula practice sheet Q1–Q10.',
+      title: 'Light & Reflection Lab Worksheet',
+      description: 'Complete concave/convex mirror diagram sheet Q1–Q10.',
       dueDate: toISODateString(new Date(Date.now() + 2 * 86400000)),
       teacherId: createdTeachers[1]._id,
       teacherName: createdTeachers[1].name,
@@ -870,9 +842,9 @@ async function seed() {
   // 10. Notices & Events
   await Notice.insertMany([
     {
-      title: 'Admissions Open for Session 2026-27 (Nursery to Class 12)',
+      title: 'Admissions Open for Session 2026-27 (Nursery to Class 8)',
       content:
-        'Registration forms for the new academic session 2026-27 are available at the School Reception (Bambawar Campus) and online via our website. Scholarship merit test for Classes 6–11 is scheduled on Saturday.',
+        'Registration forms for the new academic session 2026-27 are available at the School Reception (Bambawar Campus) and online via our website. Scholarship merit test for Classes 4–8 is scheduled on Saturday.',
       category: 'General',
       targetAudience: 'All',
       eventDate: '2026-12-20',
@@ -882,7 +854,7 @@ async function seed() {
     {
       title: 'Parent-Teacher Meeting (PTM) & Half-Yearly Progress Review',
       content:
-        'Parents of Nursery to Class 12 are cordially invited to review Half-Yearly answer scripts and progress cards on Saturday from 9:00 AM to 1:00 PM in respective classrooms.',
+        'Parents of Nursery to Class 8 are cordially invited to review Half-Yearly answer scripts, academic reports, and behaviour feedback on Saturday from 9:00 AM to 1:00 PM in respective classrooms.',
       category: 'Circular',
       targetAudience: 'Parents',
       eventDate: '2026-12-19',
@@ -910,9 +882,9 @@ async function seed() {
       createdBy: 'Principal Office',
     },
     {
-      title: 'Pre-Board & Unit Test-II Datesheet Released',
+      title: 'Unit Test-II & Annual Exam Preparation Datesheet Released',
       content:
-        'Unit Test-II for Classes 1 to 9 & 11 and Pre-Board I for Classes 10 & 12 will commence from January 12, 2027. Syllabus copies have been shared by Class Teachers.',
+        'Unit Test-II for Classes 1 to 8 will commence from January 12, 2027. Syllabus copies have been shared by Class Teachers.',
       category: 'Exam',
       targetAudience: 'Students',
       eventDate: '2027-01-12',
@@ -945,13 +917,13 @@ async function seed() {
     },
     {
       studentName: 'Yashvardhan Nagar',
-      applyingClass: 'Class 9',
+      applyingClass: 'Class 8',
       parentName: 'Shri Brijesh Nagar',
       phone: '9910332244',
       villageAddress: 'Badalpur, GT Road',
       previousSchool: 'St. Xavier High School',
       status: 'Called',
-      notes: 'Asked about Science stream & transport fee',
+      notes: 'Asked about transport route & Class 8 syllabus',
     },
     {
       studentName: 'Navya Tongar',
@@ -964,6 +936,65 @@ async function seed() {
       notes: 'Documents verified and admission confirmed',
     },
   ]);
+
+  // 11B. Student Behaviour & Conduct Reports
+  const behaviourInserts = [];
+  for (let i = 0; i < class8Students.length; i++) {
+    const st = class8Students[i];
+    behaviourInserts.push(
+      {
+        studentId: st._id,
+        className: st.className,
+        section: st.section,
+        academicYear: '2026-27',
+        term: 'Term 2 (Oct–Mar)',
+        reportDate: toISODateString(),
+        punctuality: i % 3 === 0 ? 'Excellent' : 'Good',
+        classroomConduct: 'Excellent',
+        uniformAndNeatness: 'Neat & Proper',
+        homeworkRegularity: i % 4 === 2 ? 'Mostly Regular' : 'Always Regular',
+        peerInteraction: i === 0 ? 'Helpful & Polite' : 'Cooperative',
+        coCurricular:
+          i === 0
+            ? 'House Captain nominee; active in Science Quiz & Morning Assembly anchoring.'
+            : 'Active participation in Sports Meet & Art Exhibition.',
+        overallConductGrade: i === 0 ? 'A+ (Exemplary)' : 'A (Very Good)',
+        strengths:
+          i === 0
+            ? 'Highly respectful towards teachers, neat notebook presentation, and helps classmates.'
+            : 'Attentive listener, polite conduct, and punctual in class.',
+        improvementAreas:
+          i === 0
+            ? 'Encourage continued leadership in inter-house debate competitions.'
+            : 'Keep improving speed in written classwork.',
+        teacherRemarks:
+          i === 0
+            ? 'Aarav is a role-model student in Class 8-A. Parents are appreciated for strong support.'
+            : 'Consistent discipline and positive attitude in class.',
+        enteredBy: 'Mrs. Anita Verma',
+      },
+      {
+        studentId: st._id,
+        className: st.className,
+        section: st.section,
+        academicYear: '2026-27',
+        term: 'Term 1 (Apr–Sep)',
+        reportDate: '2026-09-25',
+        punctuality: 'Excellent',
+        classroomConduct: 'Excellent',
+        uniformAndNeatness: 'Neat & Proper',
+        homeworkRegularity: 'Always Regular',
+        peerInteraction: 'Helpful & Polite',
+        coCurricular: 'Participated in Independence Day cultural programme.',
+        overallConductGrade: 'A+ (Exemplary)',
+        strengths: 'Polite behaviour, clean uniform, and active participation in group activities.',
+        improvementAreas: 'Keep practicing spoken English daily.',
+        teacherRemarks: 'Very good start to Session 2026-27.',
+        enteredBy: 'Mrs. Anita Verma',
+      }
+    );
+  }
+  await BehaviourReport.insertMany(behaviourInserts);
 
   // 12. Campus Photo Gallery (Custom local generated imagery)
   await GalleryPhoto.insertMany([

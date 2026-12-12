@@ -10,7 +10,7 @@ export function AboutPage() {
     <PublicLayout
       badge="Our Heritage & Leadership"
       pageTitle="About Lotus Convent School"
-      pageSubtitle="Serving Bambawar, Dujana, Badalpur, Dadri & Greater Noida with disciplined, value-based English-medium education from Nursery to Class 12."
+      pageSubtitle="Serving Bambawar, Dujana, Badalpur, Dadri & Greater Noida with disciplined, value-based English-medium education from Nursery to Class 8."
     >
       <AboutAndPrincipal />
       <NoticeTickerAndEvents notices={data?.notices || []} />

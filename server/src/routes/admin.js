@@ -117,20 +117,20 @@ router.get('/dashboard', async (_req, res) => {
       amount: monthlyTotals.get(m.key) || 0,
     }));
 
-    // Enrollment by wing
+    // Enrollment by wing (Nursery to Class 8)
     const wingCounts = {
       'Pre-Primary (Nur-UKG)': 0,
-      'Primary (1-5)': 0,
+      'Junior Primary (1-2)': 0,
+      'Preparatory (3-5)': 0,
       'Middle (6-8)': 0,
-      'Sr. Wings (9-12)': 0,
     };
     for (const st of students) {
       if (['Nursery', 'LKG', 'UKG'].includes(st.className)) wingCounts['Pre-Primary (Nur-UKG)'] += 1;
-      else if (['Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5'].includes(st.className))
-        wingCounts['Primary (1-5)'] += 1;
-      else if (['Class 6', 'Class 7', 'Class 8'].includes(st.className))
-        wingCounts['Middle (6-8)'] += 1;
-      else wingCounts['Sr. Wings (9-12)'] += 1;
+      else if (['Class 1', 'Class 2'].includes(st.className))
+        wingCounts['Junior Primary (1-2)'] += 1;
+      else if (['Class 3', 'Class 4', 'Class 5'].includes(st.className))
+        wingCounts['Preparatory (3-5)'] += 1;
+      else wingCounts['Middle (6-8)'] += 1;
     }
     const enrollmentByWing = Object.entries(wingCounts).map(([wing, count]) => ({ wing, count }));
 

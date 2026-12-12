@@ -10,7 +10,7 @@ export function Footer() {
           <div className="lg:col-span-2 space-y-4">
             <SchoolLogo size="md" lightText />
             <p className="text-sm text-blue-100/80 max-w-md leading-relaxed">
-              "{SCHOOL_META.tagline}" — Providing quality English-medium education from Nursery to Class 12 at
+              "{SCHOOL_META.tagline}" — Providing quality English-medium education from Nursery to Class 8 at
               Bambawar (Dujana), Greater Noida.
             </p>
             <p className="text-xs text-slate-400">{SCHOOL_META.fullAddress}</p>

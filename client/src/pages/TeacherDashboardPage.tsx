@@ -5,6 +5,7 @@ import {
   BookOpen,
   Award,
   Clock,
+  ShieldCheck,
 } from 'lucide-react';
 import { ErpLayout, NavItem } from '../components/erp/ErpLayout';
 import { TeacherOverview, TeacherDashboardData } from '../components/erp/teacher/TeacherOverview';
@@ -12,6 +13,7 @@ import { AttendanceMarking } from '../components/erp/teacher/AttendanceMarking';
 import { HomeworkManager } from '../components/erp/teacher/HomeworkManager';
 import { MarksEntry } from '../components/erp/teacher/MarksEntry';
 import { TeacherTimetable } from '../components/erp/teacher/TeacherTimetable';
+import { BehaviourManager } from '../components/erp/teacher/BehaviourManager';
 import { apiRequest } from '../lib/api';
 import { ToastContainer, ToastMessage } from '../components/common/Toast';
 
@@ -48,6 +50,7 @@ export function TeacherDashboardPage() {
     { id: 'attendance', label: 'Mark Daily Attendance', icon: <CalendarCheck className="w-4 h-4" /> },
     { id: 'homework', label: 'Homework & Assignments', icon: <BookOpen className="w-4 h-4" /> },
     { id: 'marks', label: 'Exam Marks & Results', icon: <Award className="w-4 h-4" /> },
+    { id: 'behaviour', label: 'Behaviour & Conduct', icon: <ShieldCheck className="w-4 h-4" /> },
     { id: 'timetable', label: 'Class Timetable', icon: <Clock className="w-4 h-4" /> },
   ];
 
@@ -76,6 +79,9 @@ export function TeacherDashboardPage() {
       )}
       {activeTab === 'homework' && <HomeworkManager onToast={pushToast} />}
       {activeTab === 'marks' && <MarksEntry onToast={pushToast} />}
+      {activeTab === 'behaviour' && (
+        <BehaviourManager defaultClass={defaultClass} onToast={pushToast} />
+      )}
       {activeTab === 'timetable' && <TeacherTimetable />}
 
       <ToastContainer

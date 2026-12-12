@@ -57,31 +57,31 @@ const ACADEMIC_WINGS = [
     classes: 'Nursery • LKG • UKG',
     desc: 'Joyful play-way & Montessori-inspired early literacy, phonics, storytelling, art, and motor-skill building.',
     icon: Baby,
-    badge: 'Foundation Years',
+    badge: 'Foundational Years',
     border: 'border-t-rose-500',
   },
   {
-    wing: 'Primary Wing',
-    classes: 'Classes 1 to 5',
-    desc: 'Strong foundation in English reading/writing, Mathematics, EVS, Hindi, computer basics, and good habits.',
+    wing: 'Junior Primary Wing',
+    classes: 'Classes 1 & 2',
+    desc: 'Strong foundation in English reading/writing, foundational numeracy, Hindi, nature awareness, and good habits.',
     icon: BookOpen,
-    badge: 'Core Skills',
+    badge: 'Early Literacy',
     border: 'border-t-[#F59E0B]',
   },
   {
-    wing: 'Middle Wing',
-    classes: 'Classes 6 to 8',
-    desc: 'Conceptual mastery in Science, Mathematics, Social Studies, Coding, Olympiads, and project-based learning.',
-    icon: Microscope,
-    badge: 'Exploratory Stage',
+    wing: 'Preparatory Primary',
+    classes: 'Classes 3 to 5',
+    desc: 'Concept-driven learning in Mathematics, EVS/Science, English grammar, Computer basics, and creative projects.',
+    icon: BookOpen,
+    badge: 'Core Mastery',
     border: 'border-t-[#1E3A8A]',
   },
   {
-    wing: 'Secondary & Sr. Secondary',
-    classes: 'Classes 9 to 12',
-    desc: 'Board exam excellence, Science/Commerce/Humanities preparation, practical lab mastery, and career guidance.',
-    icon: GraduationCap,
-    badge: 'Board Readiness',
+    wing: 'Middle School Wing',
+    classes: 'Classes 6 to 8',
+    desc: 'NCERT-aligned mastery in Science, Mathematics, Social Studies, Coding, Science Labs, and Olympiad readiness.',
+    icon: Microscope,
+    badge: 'Upper Primary',
     border: 'border-t-emerald-600',
   },
 ];
@@ -101,8 +101,8 @@ export function FacilitiesAndWings({ mode = 'both' }: { mode?: 'both' | 'academi
               Four Structured Academic Wings
             </h2>
             <p className="mt-3 text-slate-600 text-base">
-              Age-appropriate curriculum from Nursery to Class 12 designed to nurture curiosity, confidence, and strong
-              board results.
+              Age-appropriate curriculum from Nursery to Class 8 designed to nurture curiosity, discipline, and strong
+              academic fundamentals.
             </p>
           </Reveal>
 

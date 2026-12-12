@@ -8,6 +8,7 @@ import Homework from '../models/Homework.js';
 import Notice from '../models/Notice.js';
 import ExamResult from '../models/ExamResult.js';
 import Timetable from '../models/Timetable.js';
+import BehaviourReport from '../models/BehaviourReport.js';
 import { computeStudentFeeSummary, SCHOOL_INFO } from '../config/constants.js';
 
 const router = express.Router();
@@ -35,7 +36,7 @@ router.get('/dashboard', async (req, res) => {
       return res.status(404).json({ message: 'Student profile not linked to this account.' });
     }
 
-    const [attendanceDocs, feeStructure, payments, homework, notices, results] = await Promise.all([
+    const [attendanceDocs, feeStructure, payments, homework, notices, results, behaviourReports] = await Promise.all([
       Attendance.find({
         className: student.className,
         section: student.section,
@@ -52,16 +53,22 @@ router.get('/dashboard', async (req, res) => {
         .limit(6)
         .lean(),
       ExamResult.find({ studentId: student._id }).sort({ createdAt: -1 }).lean(),
+      BehaviourReport.find({ studentId: student._id }).sort({ createdAt: -1 }).lean(),
     ]);
 
     let present = 0;
     let late = 0;
     let absent = 0;
+    const recentAttendance = [];
     for (const doc of attendanceDocs) {
       const rec = doc.records.find((r) => String(r.studentId) === String(student._id));
-      if (rec?.status === 'Present') present += 1;
-      else if (rec?.status === 'Late') late += 1;
-      else if (rec?.status === 'Absent') absent += 1;
+      const stStatus = rec?.status || 'Present';
+      if (stStatus === 'Present') present += 1;
+      else if (stStatus === 'Late') late += 1;
+      else if (stStatus === 'Absent') absent += 1;
+      if (recentAttendance.length < 7) {
+        recentAttendance.push({ date: doc.date, status: stStatus });
+      }
     }
     const totalDays = attendanceDocs.length;
     const attendancePct = totalDays > 0
@@ -79,10 +86,14 @@ router.get('/dashboard', async (req, res) => {
         absent,
         percentage: attendancePct,
       },
+      recentAttendance,
       feeSummary,
+      recentPayments: payments.slice(0, 3),
       recentHomework: homework,
       notices,
       latestResult: results[0] || null,
+      results,
+      latestBehaviour: behaviourReports[0] || null,
     });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to load student dashboard.', error: error.message });
@@ -231,6 +242,23 @@ router.get('/timetable', async (req, res) => {
     return res.json({ student, timetable });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to load timetable.', error: error.message });
+  }
+});
+
+/**
+ * GET /api/student/behaviour
+ */
+router.get('/behaviour', async (req, res) => {
+  try {
+    const student = await getStudentForUser(req);
+    if (!student) return res.status(404).json({ message: 'Student not found.' });
+
+    const reports = await BehaviourReport.find({ studentId: student._id })
+      .sort({ createdAt: -1 })
+      .lean();
+    return res.json({ student, reports, school: SCHOOL_INFO });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to load behaviour reports.', error: error.message });
   }
 });
 

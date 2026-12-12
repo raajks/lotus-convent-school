@@ -56,7 +56,7 @@ export function AdmissionEnquiryForm() {
               Begin Your Child’s Journey at Lotus Convent School
             </h2>
             <p className="text-slate-600 text-base leading-relaxed">
-              Submit an online enquiry for <strong>Nursery to Class 12</strong>. Our Admissions Counsellor at the
+              Submit an online enquiry for <strong>Nursery to Class 8</strong>. Our Admissions Counsellor at the
               Bambawar campus will call you within 24 hours to schedule a campus tour and interaction.
             </p>
 

@@ -8,7 +8,7 @@ const teacherSchema = new mongoose.Schema(
     phone: { type: String, required: true, trim: true },
     qualification: { type: String, required: true, trim: true },
     subjects: [{ type: String, trim: true }],
-    assignedClasses: [{ type: String, trim: true }], // e.g., ["Class 8-A", "Class 9-A"]
+    assignedClasses: [{ type: String, trim: true }], // e.g., ["Class 7-A", "Class 8-A"]
     classTeacherOf: { type: String, default: 'None', trim: true }, // e.g., "Class 8-A" or "None"
     experienceYears: { type: Number, default: 3, min: 0 },
     joiningDate: { type: String, trim: true },

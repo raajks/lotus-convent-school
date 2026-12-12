@@ -5,6 +5,8 @@ import {
   IndianRupee,
   BookOpen,
   Award,
+  TrendingUp,
+  ShieldCheck,
 } from 'lucide-react';
 import { ErpLayout, NavItem } from '../components/erp/ErpLayout';
 import { StudentOverview, StudentDashboardData } from '../components/erp/student/StudentOverview';
@@ -12,6 +14,8 @@ import { StudentAttendance } from '../components/erp/student/StudentAttendance';
 import { StudentFees } from '../components/erp/student/StudentFees';
 import { StudentHomeworkNotices } from '../components/erp/student/StudentHomeworkNotices';
 import { StudentReportCard } from '../components/erp/student/StudentReportCard';
+import { StudentAcademicReport } from '../components/erp/student/StudentAcademicReport';
+import { StudentBehaviourReport } from '../components/erp/student/StudentBehaviourReport';
 import { apiRequest } from '../lib/api';
 
 export function StudentDashboardPage() {
@@ -25,11 +29,13 @@ export function StudentDashboardPage() {
   }, [activeTab]);
 
   const navItems: NavItem[] = [
-    { id: 'overview', label: 'Scholar Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
-    { id: 'attendance', label: 'Attendance Calendar', icon: <CalendarCheck className="w-4 h-4" /> },
+    { id: 'overview', label: 'Parent Overview (All-in-One)', icon: <LayoutDashboard className="w-4 h-4" /> },
     { id: 'fees', label: 'Fee Ledger & Receipts', icon: <IndianRupee className="w-4 h-4" /> },
-    { id: 'homework', label: 'Homework & Notices', icon: <BookOpen className="w-4 h-4" /> },
-    { id: 'report-card', label: 'Progress Report Card', icon: <Award className="w-4 h-4" /> },
+    { id: 'homework', label: 'Daily Homework & Notices', icon: <BookOpen className="w-4 h-4" /> },
+    { id: 'attendance', label: 'Attendance Calendar', icon: <CalendarCheck className="w-4 h-4" /> },
+    { id: 'report-card', label: 'Exam Result & Report Card', icon: <Award className="w-4 h-4" /> },
+    { id: 'academic-report', label: 'Academic Progress Report', icon: <TrendingUp className="w-4 h-4" /> },
+    { id: 'behaviour', label: 'Behaviour & Conduct Report', icon: <ShieldCheck className="w-4 h-4" /> },
   ];
 
   return (
@@ -51,6 +57,10 @@ export function StudentDashboardPage() {
       {activeTab === 'fees' && <StudentFees />}
       {activeTab === 'homework' && <StudentHomeworkNotices />}
       {activeTab === 'report-card' && <StudentReportCard />}
+      {activeTab === 'academic-report' && (
+        <StudentAcademicReport onOpenReportCard={() => setActiveTab('report-card')} />
+      )}
+      {activeTab === 'behaviour' && <StudentBehaviourReport />}
     </ErpLayout>
   );
 }

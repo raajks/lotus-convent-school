@@ -31,7 +31,7 @@ router.get('/home-data', async (_req, res) => {
       stats: {
         students: studentCount,
         teachers: teacherCount,
-        classes: 'Nursery to XII',
+        classes: 'Nursery to VIII',
         villagesCovered: '18+ Routes',
       },
       notices,

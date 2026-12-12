@@ -288,7 +288,7 @@ export function TeacherManager({ onToast }: TeacherManagerProps) {
               type="text"
               value={form.assignedClasses}
               onChange={(e) => setForm({ ...form, assignedClasses: e.target.value })}
-              placeholder="Class 8-A, Class 9-A"
+              placeholder="Class 6-A, Class 7-A, Class 8-A"
               className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
             />
           </div>

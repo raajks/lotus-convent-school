@@ -45,7 +45,7 @@ export function HeroSection({ stats }: HeroSectionProps) {
             <p className="text-base sm:text-lg text-blue-100/90 max-w-2xl leading-relaxed">
               Welcome to <strong className="text-white">Lotus Convent School</strong> — an English-medium institution
               in Bambawar (Dujana), Greater Noida committed to academic rigour, moral values, smart classrooms, and
-              holistic growth from <strong className="text-amber-300">Nursery to Class 12</strong>.
+              holistic growth from <strong className="text-amber-300">Nursery to Class 8</strong>.
             </p>
 
             <div className="flex flex-wrap items-center gap-4 pt-2">
@@ -68,8 +68,8 @@ export function HeroSection({ stats }: HeroSectionProps) {
             {/* Key Quick Metrics */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
               {[
-                { val: stats?.classes || 'Nursery–XII', label: 'English Medium Wings', gold: true },
-                { val: stats ? `${stats.students}+` : '24+', label: 'Active ERP Scholars', gold: false },
+                { val: stats?.classes || 'Nursery–VIII', label: 'English Medium Wings', gold: true },
+                { val: stats ? `${stats.students}+` : '22+', label: 'Active ERP Scholars', gold: false },
                 { val: stats ? `${stats.teachers}+` : '7+', label: 'Qualified Educators', gold: true },
                 { val: '100%', label: 'Safe Transport & CCTV', gold: false },
               ].map((m, idx) => (

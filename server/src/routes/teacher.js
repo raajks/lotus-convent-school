@@ -7,6 +7,7 @@ import Homework from '../models/Homework.js';
 import ExamResult from '../models/ExamResult.js';
 import Timetable from '../models/Timetable.js';
 import Notice from '../models/Notice.js';
+import BehaviourReport from '../models/BehaviourReport.js';
 import {
   CLASS_LIST,
   DAYS_OF_WEEK,
@@ -355,6 +356,89 @@ router.get('/timetable', async (req, res) => {
     });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to fetch timetable.', error: error.message });
+  }
+});
+
+/**
+ * GET /api/teacher/behaviour?className=Class 8&section=A&term=Term 2 (Oct–Mar)
+ */
+router.get('/behaviour', async (req, res) => {
+  try {
+    const { className, section = 'A', term = 'Term 2 (Oct–Mar)' } = req.query;
+    if (!className) {
+      return res.status(400).json({ message: 'className is required.' });
+    }
+
+    const [students, reports] = await Promise.all([
+      Student.find({ className, section, status: 'Active' }).sort({ rollNo: 1 }).lean(),
+      BehaviourReport.find({ className, section, term }).lean(),
+    ]);
+
+    const reportMap = new Map(reports.map((r) => [String(r.studentId), r]));
+    const rows = students.map((s) => ({
+      student: s,
+      report: reportMap.get(String(s._id)) || null,
+    }));
+
+    return res.json({ className, section, term, rows });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to load behaviour reports.', error: error.message });
+  }
+});
+
+/**
+ * POST /api/teacher/behaviour
+ */
+router.post('/behaviour', async (req, res) => {
+  try {
+    const {
+      studentId,
+      className,
+      section = 'A',
+      term = 'Term 2 (Oct–Mar)',
+      punctuality,
+      classroomConduct,
+      uniformAndNeatness,
+      homeworkRegularity,
+      peerInteraction,
+      coCurricular,
+      overallConductGrade,
+      strengths,
+      improvementAreas,
+      teacherRemarks,
+    } = req.body;
+
+    if (!studentId || !className) {
+      return res.status(400).json({ message: 'Student and class are required.' });
+    }
+
+    const saved = await BehaviourReport.findOneAndUpdate(
+      { studentId, term, academicYear: '2026-27' },
+      {
+        studentId,
+        className,
+        section,
+        academicYear: '2026-27',
+        term,
+        reportDate: toISODateString(),
+        punctuality,
+        classroomConduct,
+        uniformAndNeatness,
+        homeworkRegularity,
+        peerInteraction,
+        coCurricular: coCurricular?.trim() || '',
+        overallConductGrade,
+        strengths: strengths?.trim() || '',
+        improvementAreas: improvementAreas?.trim() || '',
+        teacherRemarks: teacherRemarks?.trim() || '',
+        enteredBy: req.user.name,
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+
+    return res.json({ message: 'Student behaviour & conduct report saved.', report: saved });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to save behaviour report.', error: error.message });
   }
 });
 

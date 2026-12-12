@@ -10,7 +10,7 @@ A complete, production-ready **Public School Website + Role-Based School Managem
 - **Theme:** Deep Academic Navy (`#1E3A8A`), Lotus Gold (`#F59E0B`), Soft Lotus Rose (`#E11D48`), Slate (`#F8FAFC`)
 - **Frontend:** React 18, Vite, TypeScript, Tailwind CSS, Lucide React, Framer Motion, Recharts
 - **Backend:** Node.js, Express.js, JWT Authentication with Role-Based Access Control (`admin`, `teacher`, `student`), Multer file uploads
-- **Database:** MongoDB (Mongoose ODM) with realistic Greater Noida / Bambawar / Dadri seed data (`Nursery` to `Class 12`, `₹` INR currency)
+- **Database:** MongoDB (Mongoose ODM) with realistic Greater Noida / Bambawar / Dadri seed data (`Nursery` to `Class 8`, `₹` INR currency)
 
 ---
 
@@ -71,7 +71,7 @@ npm run install:all
 ```
 
 ### 4. Seed the Database
-Populate realistic Greater Noida / Bambawar / Dadri students (Nursery–Class 12), teachers, fee structures (`₹`), receipts, attendance registers, homework, exam results, timetables, notices, admission leads, and gallery photos:
+Populate realistic Greater Noida / Bambawar / Dadri students (Nursery–Class 8), teachers, fee structures (`₹`), receipts, attendance registers, homework, exam results, behaviour reports, timetables, notices, admission leads, and gallery photos:
 ```bash
 npm run seed
 ```
@@ -140,7 +140,7 @@ git push -u origin main
 - Hero banner with headline, **Admissions Open 2026-27**, and **Student / Staff Login** CTAs
 - Live Notice Board & Circulars synced from MongoDB
 - About Us, Vision & Mission, and Principal's Welcome Desk
-- 4 Academic Wings (Pre-Primary, Primary, Middle, Secondary/Sr. Secondary) & 6 Campus Facilities
+- 4 Academic Wings (Pre-Primary, Junior Primary 1–2, Preparatory 3–5, Middle School 6–8) & 6 Campus Facilities
 - Categorized Photo Gallery (*Campus & Building, Classrooms & Labs, Annual Function, Sports & Activities*) with lightbox preview
 - Online Admission Enquiry Form submitting directly to the Admin Leads CRM
 - Contact & Location section with embedded Google Map centered at `28.6249, 77.5374` and **Get Directions** link

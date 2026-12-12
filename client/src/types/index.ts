@@ -178,3 +178,29 @@ export interface TimetableDay {
   day: string;
   periods: TimetablePeriod[];
 }
+
+export interface BehaviourReport {
+  _id: string;
+  studentId: string;
+  className: string;
+  section: string;
+  academicYear: string;
+  term: 'Term 1 (Apr–Sep)' | 'Term 2 (Oct–Mar)' | 'Monthly Review';
+  reportDate: string;
+  punctuality: 'Excellent' | 'Good' | 'Needs Improvement';
+  classroomConduct: 'Excellent' | 'Good' | 'Satisfactory' | 'Needs Guidance';
+  uniformAndNeatness: 'Neat & Proper' | 'Satisfactory' | 'Needs Attention';
+  homeworkRegularity: 'Always Regular' | 'Mostly Regular' | 'Needs Follow-up';
+  peerInteraction: 'Helpful & Polite' | 'Cooperative' | 'Reserved' | 'Needs Guidance';
+  coCurricular: string;
+  overallConductGrade:
+    | 'A+ (Exemplary)'
+    | 'A (Very Good)'
+    | 'B+ (Good)'
+    | 'B (Satisfactory)'
+    | 'C (Needs Guidance)';
+  strengths: string;
+  improvementAreas: string;
+  teacherRemarks: string;
+  enteredBy: string;
+}
