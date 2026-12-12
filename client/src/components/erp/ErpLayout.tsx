@@ -36,7 +36,7 @@ export function ErpLayout({
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col lg:flex-row overflow-x-hidden">
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col lg:flex-row overflow-x-clip">
       {/* Mobile Header */}
       <div className="no-print lg:hidden bg-[#0F2152] text-white px-4 py-3 flex items-center justify-between gap-2 sticky top-0 z-30 shadow-md">
         <div className="min-w-0 flex-1">
@@ -79,9 +79,9 @@ export function ErpLayout({
         />
       )}
 
-      {/* Sidebar */}
+      {/* Sidebar (fixed on desktop so it never scrolls with right-side content) */}
       <aside
-        className={`no-print fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-[#0F2152] text-white flex flex-col justify-between transition-transform duration-200 ${
+        className={`no-print fixed inset-y-0 left-0 z-40 w-72 bg-[#0F2152] text-white flex flex-col justify-between transition-transform duration-200 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
@@ -155,7 +155,7 @@ export function ErpLayout({
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 flex flex-col lg:pl-72 print:pl-0">
         <header className="no-print hidden lg:flex items-center justify-between bg-white border-b border-slate-200 px-8 py-4 sticky top-0 z-20">
           <div>
             <h1 className="text-xl font-extrabold text-[#1E3A8A]">
