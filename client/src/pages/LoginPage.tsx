@@ -97,26 +97,26 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-br from-[#0F2152] via-[#1E3A8A] to-[#172554] flex items-start lg:items-center justify-center px-3 py-5 sm:p-6 overflow-x-hidden">
-      <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 rounded-2xl sm:rounded-3xl overflow-hidden bg-white shadow-2xl border border-white/20">
-        {/* Block 1: Brand Header (Top on both Mobile and Desktop Left) */}
-        <div className="min-w-0 lg:col-span-6 lg:col-start-1 lg:row-start-1 bg-[#F8FAFC] px-5 pt-5 pb-4 sm:px-9 sm:pt-9 sm:pb-5 border-b lg:border-b-0 lg:border-r border-slate-200">
+    <div className="min-h-screen w-full bg-gradient-to-br from-[#0F2152] via-[#1E3A8A] to-[#172554] flex items-start lg:items-center justify-center px-3 py-4 sm:p-6 overflow-x-hidden">
+      <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-2 rounded-2xl sm:rounded-3xl overflow-hidden bg-white shadow-2xl border border-white/20">
+        {/* Block 1: Brand Header (Top on Mobile, Left-Top on Laptop/Desktop) */}
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1 bg-[#F8FAFC] px-4 pt-4 pb-3 sm:px-8 sm:pt-7 sm:pb-4 border-b lg:border-b-0 lg:border-r border-slate-200">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E3A8A] hover:text-[#E11D48] transition-colors mb-4 sm:mb-6"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E3A8A] hover:text-[#E11D48] transition-colors mb-3 sm:mb-4"
           >
             <ArrowLeft className="w-4 h-4 shrink-0" />
             <span>Back to Lotus Convent School Website</span>
           </Link>
 
           <SchoolLogo size="md" />
-          <p className="mt-2.5 text-xs text-slate-500 leading-relaxed">
+          <p className="mt-2 text-xs text-slate-500 leading-relaxed">
             255, Near Pani Ki Tanki, Bambawar (Dujana), Greater Noida, UP - 203207
           </p>
         </div>
 
-        {/* Block 2: Standard Sign In Form (Shown right below Header on Phone, Right Column on Desktop) */}
-        <div className="min-w-0 lg:col-span-6 lg:col-start-2 lg:row-start-1 lg:row-span-2 p-5 sm:p-8 lg:p-10 flex flex-col justify-center bg-white border-b lg:border-b-0 border-slate-200">
+        {/* Block 2: Standard Sign In Form (Right below Header on Mobile, Full Right Column on Laptop/Desktop) */}
+        <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 p-5 sm:p-8 lg:p-9 flex flex-col justify-center bg-white border-b lg:border-b-0 border-slate-200">
           <div className="mb-5">
             <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-blue-50 text-[#1E3A8A] flex items-center justify-center mb-3">
               <KeyRound className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -179,8 +179,8 @@ export function LoginPage() {
           </p>
         </div>
 
-        {/* Block 3: One-Click Demo Login Switcher (Below Form on Phone, Left Bottom on Desktop) */}
-        <div className="min-w-0 lg:col-span-6 lg:col-start-1 lg:row-start-2 bg-[#F8FAFC] px-5 py-5 sm:px-9 sm:pb-9 sm:pt-3 lg:border-r border-slate-200 flex flex-col justify-end space-y-3">
+        {/* Block 3: One-Click Demo Login Switcher (Below Form on Mobile, Left-Bottom on Laptop/Desktop) */}
+        <div className="min-w-0 lg:col-start-1 lg:row-start-2 bg-[#F8FAFC] px-4 py-4 sm:px-8 sm:pb-7 sm:pt-2 lg:border-r border-slate-200 flex flex-col justify-end space-y-2.5">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold w-fit">
             <Sparkles className="w-3.5 h-3.5 text-[#E11D48] shrink-0" />
             <span>One-Click Demo Login Switcher</span>
@@ -189,20 +189,20 @@ export function LoginPage() {
             Instantly sign into any ERP portal below to demonstrate Principal, Teacher, and Student/Parent views:
           </p>
 
-          <div className="space-y-2.5 pt-1">
+          <div className="space-y-2 pt-0.5">
             {DEMO_ACCOUNTS.map((demo) => (
               <button
                 key={demo.role}
                 type="button"
                 disabled={loading}
                 onClick={() => handleDemoQuickLogin(demo)}
-                className={`w-full text-left p-3 sm:p-3.5 rounded-2xl border-2 transition-colors flex items-start gap-3 disabled:opacity-60 ${demo.badgeColor}`}
+                className={`w-full text-left p-3 rounded-2xl border-2 transition-colors flex items-start gap-3 disabled:opacity-60 ${demo.badgeColor}`}
               >
                 <div className="mt-0.5 shrink-0">{demo.icon}</div>
                 <div className="min-w-0 flex-1">
                   <div className="font-extrabold text-sm">{demo.buttonLabel}</div>
                   <div className="text-xs opacity-85 mt-0.5 leading-snug">{demo.subtitle}</div>
-                  <div className="text-[11px] font-mono opacity-80 mt-1.5 flex flex-wrap gap-x-2 gap-y-0.5 break-all">
+                  <div className="text-[11px] font-mono opacity-80 mt-1 flex flex-wrap gap-x-2 gap-y-0.5 break-all">
                     <span>ID: {demo.identifier}</span>
                     <span>• Pass: {demo.password}</span>
                   </div>
