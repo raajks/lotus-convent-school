@@ -27,12 +27,9 @@ export function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) 
   }
 
   if (!allowedRoles.includes(user.role)) {
-    const redirectMap: Record<UserRole, string> = {
-      admin: '/admin',
-      teacher: '/teacher',
-      student: '/student',
-    };
-    return <Navigate to={redirectMap[user.role]} replace />;
+    if (user.role === 'admin') return <Navigate to="/admin" replace />;
+    if (user.role === 'teacher') return <Navigate to="/teacher" replace />;
+    return <Navigate to="/student" replace />;
   }
 
   return <>{children}</>;

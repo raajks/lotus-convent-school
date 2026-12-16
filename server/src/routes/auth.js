@@ -63,6 +63,14 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ message: 'Invalid credentials. Please check and try again.' });
     }
 
+    const clientPlatform = String(req.headers['x-client-platform'] || '').toLowerCase();
+    if (clientPlatform === 'web' && user.role === 'student') {
+      return res.status(403).json({
+        message:
+          'Student & Parent access is available only on the Lotus Convent School Android Mobile App. Website ERP is strictly for Admin and Teachers.',
+      });
+    }
+
     const token = signToken(user);
     const userPayload = await buildUserPayload(user);
 
@@ -77,6 +85,13 @@ router.post('/login', async (req, res) => {
  */
 router.get('/me', authenticate, async (req, res) => {
   try {
+    const clientPlatform = String(req.headers['x-client-platform'] || '').toLowerCase();
+    if (clientPlatform === 'web' && req.user.role === 'student') {
+      return res.status(403).json({
+        message:
+          'Student & Parent access is available only on the Lotus Convent School Android Mobile App.',
+      });
+    }
     const userPayload = await buildUserPayload(req.user);
     return res.json({ user: userPayload });
   } catch (error) {

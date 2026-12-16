@@ -18,7 +18,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(() => {
     const raw = localStorage.getItem('lcs_user');
     try {
-      return raw ? (JSON.parse(raw) as AuthUser) : null;
+      const parsed = raw ? (JSON.parse(raw) as AuthUser) : null;
+      if (parsed?.role === 'student') {
+        localStorage.removeItem('lcs_token');
+        localStorage.removeItem('lcs_user');
+        return null;
+      }
+      return parsed;
     } catch {
       return null;
     }
@@ -35,6 +41,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     try {
       const res = await apiRequest<{ user: AuthUser }>('/auth/me');
+      if (res.user.role === 'student') {
+        throw new Error('Student portal is available on the Mobile App only.');
+      }
       setUser(res.user);
       localStorage.setItem('lcs_user', JSON.stringify(res.user));
     } catch {
@@ -56,6 +65,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       method: 'POST',
       body: JSON.stringify({ identifier, password }),
     });
+    if (res.user.role === 'student') {
+      localStorage.removeItem('lcs_token');
+      localStorage.removeItem('lcs_user');
+      throw new Error(
+        'Students & Parents must use the Lotus Convent School Android Mobile App. Website ERP is for Admin & Teachers only.'
+      );
+    }
     localStorage.setItem('lcs_token', res.token);
     localStorage.setItem('lcs_user', JSON.stringify(res.user));
     setToken(res.token);

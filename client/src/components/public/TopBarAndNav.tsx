@@ -24,7 +24,7 @@ export function TopBarAndNav() {
       ? '/admin'
       : user.role === 'teacher'
       ? '/teacher'
-      : '/student'
+      : '/login'
     : '/login';
 
   return (
@@ -136,7 +136,7 @@ export function TopBarAndNav() {
                 onClick={() => setMobileOpen(false)}
                 className="w-full text-center px-4 py-2.5 rounded-xl bg-[#1E3A8A] text-white font-bold text-sm"
               >
-                {user ? 'Open ERP Dashboard' : 'Student / Staff ERP Login'}
+                {user ? 'Open ERP Dashboard' : 'Staff / Admin ERP Login'}
               </Link>
             </div>
           </div>

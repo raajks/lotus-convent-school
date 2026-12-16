@@ -32,7 +32,7 @@ export function Footer() {
             <ul className="space-y-2 text-sm">
               <li><Link to="/login" className="hover:text-white transition-colors">Principal / Admin Login</Link></li>
               <li><Link to="/login" className="hover:text-white transition-colors">Teacher ERP Portal</Link></li>
-              <li><Link to="/login" className="hover:text-white transition-colors">Student / Parent Portal</Link></li>
+              <li><Link to="/student" className="hover:text-white transition-colors">Student / Parent Android App</Link></li>
               <li><Link to="/contact" className="hover:text-white transition-colors">Route Map & Directions</Link></li>
             </ul>
           </div>

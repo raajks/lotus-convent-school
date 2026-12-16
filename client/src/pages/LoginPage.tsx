@@ -4,12 +4,14 @@ import {
   ArrowLeft,
   KeyRound,
   ShieldCheck,
-  GraduationCap,
+  Smartphone,
   Users,
   Sparkles,
   LogIn,
+  Download,
 } from 'lucide-react';
 import { SchoolLogo } from '../components/common/SchoolLogo';
+import { SCHOOL_META } from '../lib/constants';
 import { useAuth } from '../context/AuthContext';
 import { UserRole } from '../types';
 
@@ -41,15 +43,6 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
     password: 'Lotus@Teacher2026',
     badgeColor: 'border-amber-400 bg-amber-50/70 hover:bg-amber-100/80 text-amber-900',
     icon: <Users className="w-5 h-5 text-amber-600" />,
-  },
-  {
-    role: 'student',
-    buttonLabel: 'Login as Student/Parent',
-    subtitle: 'Aarav Nagar (LCS-2026-041) • Attendance, Fees & Report Card',
-    identifier: 'LCS-2026-041',
-    password: 'Lotus@Student2026',
-    badgeColor: 'border-rose-300 bg-rose-50/70 hover:bg-rose-100/70 text-rose-900',
-    icon: <GraduationCap className="w-5 h-5 text-[#E11D48]" />,
   },
 ];
 
@@ -122,10 +115,10 @@ export function LoginPage() {
               <KeyRound className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
             <h1 className="font-serif text-xl sm:text-3xl font-extrabold text-[#1E3A8A]">
-              ERP Portal Sign In
+              Staff & Admin ERP Sign In
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              Enter your School Email, Admission No. (e.g. LCS-2026-041), or Employee ID.
+              Website ERP is for Principal / Admin & Teachers only. Enter your School Email or Employee ID.
             </p>
           </div>
 
@@ -138,14 +131,14 @@ export function LoginPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                Email / Admission No. / Employee ID
+                Staff / Admin Email or Employee ID
               </label>
               <input
                 type="text"
                 required
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="principal@lotusconventschool.in or LCS-2026-041"
+                placeholder="principal@lotusconventschool.in or LCS-EMP-101"
                 className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl border border-slate-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]"
               />
             </div>
@@ -186,7 +179,7 @@ export function LoginPage() {
             <span>One-Click Demo Login Switcher</span>
           </div>
           <p className="text-xs text-slate-600">
-            Instantly sign into any ERP portal below to demonstrate Principal, Teacher, and Student/Parent views:
+            Instantly sign into the Principal or Teacher web portal below:
           </p>
 
           <div className="space-y-2 pt-0.5">
@@ -209,6 +202,33 @@ export function LoginPage() {
                 </div>
               </button>
             ))}
+          </div>
+
+          <div className="mt-2 p-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/80 space-y-2">
+            <div className="flex items-center gap-2 text-emerald-950 font-extrabold text-xs sm:text-sm">
+              <Smartphone className="w-4 h-4 text-emerald-700 shrink-0" />
+              <span>Students & Parents: Use Official Android App</span>
+            </div>
+            <p className="text-xs text-emerald-900/85 leading-relaxed">
+              Fee Receipts, Attendance, Homework, Results & Behaviour Reports are available exclusively on our mobile app.
+            </p>
+            <div className="flex flex-wrap gap-2 pt-0.5">
+              <a
+                href={SCHOOL_META.androidApkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Download Android App (.apk)</span>
+              </a>
+              <Link
+                to="/student"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-emerald-300 bg-white text-emerald-900 font-bold text-xs hover:bg-emerald-100 transition-colors"
+              >
+                <span>App Details</span>
+              </Link>
+            </div>
           </div>
         </div>
       </div>

@@ -57,14 +57,7 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
-            <Route
-              path="/student"
-              element={
-                <ProtectedRoute allowedRoles={['student']}>
-                  <StudentDashboardPage />
-                </ProtectedRoute>
-              }
-            />
+            <Route path="/student" element={<StudentDashboardPage />} />
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

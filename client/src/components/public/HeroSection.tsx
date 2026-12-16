@@ -61,7 +61,13 @@ export function HeroSection({ stats }: HeroSectionProps) {
                 className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/25 font-bold text-sm sm:text-base backdrop-blur-sm transition-all"
               >
                 <LogIn className="w-4 h-4 text-amber-300" />
-                <span>Student / Staff Login</span>
+                <span>Staff / Admin Login</span>
+              </Link>
+              <Link
+                to="/student"
+                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 border border-emerald-300/35 font-bold text-sm sm:text-base backdrop-blur-sm transition-all"
+              >
+                <span>Student / Parent Mobile App</span>
               </Link>
             </div>
 

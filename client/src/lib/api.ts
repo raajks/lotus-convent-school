@@ -14,6 +14,7 @@ export async function apiRequest<T>(
 ): Promise<T> {
   const token = localStorage.getItem('lcs_token');
   const headers = new Headers(options.headers || {});
+  headers.set('X-Client-Platform', 'web');
 
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
