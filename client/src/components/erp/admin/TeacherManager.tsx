@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Pencil, Trash2, Award, Mail, Phone } from 'lucide-react';
+import { Plus, Pencil, Trash2, Award, Mail, Phone, Eye } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
 import { CLASS_LIST } from '../../../lib/constants';
 import { Teacher } from '../../../types';
 import { Modal } from '../../common/Modal';
+import { TeacherProfileModal } from '../PersonProfileModals';
 
 interface TeacherManagerProps {
   onToast: (type: 'success' | 'error', text: string) => void;
@@ -26,6 +27,7 @@ export function TeacherManager({ onToast }: TeacherManagerProps) {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [profileTeacher, setProfileTeacher] = useState<Teacher | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_TEACHER);
   const [saving, setSaving] = useState(false);
@@ -147,6 +149,14 @@ export function TeacherManager({ onToast }: TeacherManagerProps) {
                     <p className="text-xs font-semibold text-[#1E3A8A]">{t.qualification}</p>
                   </div>
                   <div className="flex gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setProfileTeacher(t)}
+                      className="p-1.5 rounded-lg text-slate-500 hover:bg-blue-50 hover:text-[#1E3A8A]"
+                      title="View Profile"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </button>
                     <button
                       type="button"
                       onClick={() => openEdit(t)}
@@ -326,6 +336,12 @@ export function TeacherManager({ onToast }: TeacherManagerProps) {
           </div>
         </form>
       </Modal>
+
+      <TeacherProfileModal
+        teacher={profileTeacher}
+        onClose={() => setProfileTeacher(null)}
+        onEdit={openEdit}
+      />
     </div>
   );
 }

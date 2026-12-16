@@ -21,6 +21,7 @@ import type {
   StudentProfile,
   SubjectMark,
   TeacherDashboardResponse,
+  TeacherProfile,
 } from '@/types';
 import { SCHOOL_INFO } from '@/constants/school';
 
@@ -259,6 +260,7 @@ export const adminApi = {
   getDashboard: () => request<AdminDashboardResponse>('/admin/dashboard'),
   getStudents: (params?: { className?: string; section?: string; search?: string; status?: string }) =>
     request<{ students: StudentProfile[] }>('/admin/students', { query: params }),
+  getTeachers: () => request<{ teachers: TeacherProfile[] }>('/admin/teachers'),
   getFeeLedger: (params?: { className?: string; search?: string }) =>
     request<{ ledger: AdminLedgerRow[]; recentPayments: FeePaymentItem[]; school: typeof SCHOOL_INFO }>(
       '/admin/fees/ledger',
@@ -307,6 +309,8 @@ export const adminApi = {
 
 export const teacherApi = {
   getDashboard: () => request<TeacherDashboardResponse>('/teacher/dashboard'),
+  getStudents: (params?: { className?: string; section?: string }) =>
+    request<{ students: StudentProfile[] }>('/teacher/students', { query: params }),
   getAttendance: (className: string, section: string, date: string) =>
     request<{
       date: string;

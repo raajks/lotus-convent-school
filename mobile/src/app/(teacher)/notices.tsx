@@ -82,16 +82,27 @@ export default function TeacherNoticesProfileScreen() {
         <Card style={{ gap: 8 }}>
           <View style={styles.rowBetween}>
             <Text style={styles.profileName}>{teacher?.name || user?.name}</Text>
-            <Badge label="Faculty" tone="gold" />
+            <Badge label={teacher?.status || 'Faculty'} tone="gold" />
           </View>
           <Text style={styles.metaText}>
-            Employee ID: {teacher?.employeeId || user?.loginId} • Email: {user?.email}
+            Employee ID: {teacher?.employeeId || user?.loginId}
           </Text>
+          <Text style={styles.metaText}>Email: {teacher?.email || user?.email}</Text>
           {teacher ? (
             <>
+              <Text style={styles.metaText}>Phone: {teacher.phone}</Text>
               <Text style={styles.metaText}>Qualification: {teacher.qualification}</Text>
               <Text style={styles.metaText}>
+                Experience:{' '}
+                {teacher.experienceYears !== undefined
+                  ? `${teacher.experienceYears} years${teacher.joiningDate ? ` (Joined ${teacher.joiningDate})` : ''}`
+                  : 'Active'}
+              </Text>
+              <Text style={styles.metaText}>
                 Subjects: {teacher.subjects.join(', ') || 'General'}
+              </Text>
+              <Text style={styles.metaText}>
+                Assigned Classes: {teacher.assignedClasses.join(', ') || 'All Junior Wings'}
               </Text>
               <Text style={styles.metaText}>
                 Class Teacher Of: {teacher.classTeacherOf || 'None'}

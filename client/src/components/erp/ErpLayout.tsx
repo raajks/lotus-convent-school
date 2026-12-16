@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LogOut, Home, Menu, X } from 'lucide-react';
+import { LogOut, Home, Menu, X, UserCircle } from 'lucide-react';
 import { SchoolLogo } from '../common/SchoolLogo';
 import { useAuth } from '../../context/AuthContext';
 
@@ -66,9 +66,13 @@ export function ErpLayout({
         <div className="text-sm font-extrabold text-[#1E3A8A] truncate">
           {navItems.find((n) => n.id === activeTab)?.label || portalTitle}
         </div>
-        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1E3A8A] shrink-0">
+        <button
+          type="button"
+          onClick={() => navItems.some((n) => n.id === 'profile') && onSelectTab('profile')}
+          className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1E3A8A] shrink-0"
+        >
           {user?.role.toUpperCase()}
-        </span>
+        </button>
       </div>
 
       {/* Mobile Backdrop Overlay */}
@@ -88,7 +92,16 @@ export function ErpLayout({
         <div className="flex flex-col h-full overflow-y-auto">
           <div className="p-5 border-b border-white/10">
             <SchoolLogo size="sm" lightText />
-            <div className="mt-4 px-3 py-2 rounded-xl bg-white/10 border border-amber-400/20">
+            <button
+              type="button"
+              onClick={() => {
+                if (navItems.some((n) => n.id === 'profile')) {
+                  onSelectTab('profile');
+                  setSidebarOpen(false);
+                }
+              }}
+              className="mt-4 w-full text-left px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-amber-400/20 transition-colors"
+            >
               <div className="text-[11px] uppercase tracking-wider font-bold text-amber-300">
                 {portalTitle}
               </div>
@@ -96,7 +109,7 @@ export function ErpLayout({
               <div className="text-xs text-blue-200 truncate">
                 {user?.designation || user?.role.toUpperCase()}
               </div>
-            </div>
+            </button>
           </div>
 
           <nav className="p-3 space-y-1 flex-1">
@@ -166,9 +179,15 @@ export function ErpLayout({
             </p>
           </div>
           <div className="flex items-center gap-3">
-            <span className="px-3 py-1 rounded-full bg-blue-50 text-[#1E3A8A] text-xs font-bold border border-blue-200">
-              {user?.loginId || user?.email}
-            </span>
+            <button
+              type="button"
+              onClick={() => navItems.some((n) => n.id === 'profile') && onSelectTab('profile')}
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 hover:bg-blue-100 text-[#1E3A8A] text-xs font-bold border border-blue-200 transition-colors"
+              title="View My Profile"
+            >
+              <UserCircle className="w-4 h-4 text-[#F59E0B]" />
+              <span>{user?.name} ({user?.loginId || user?.email})</span>
+            </button>
           </div>
         </header>
 

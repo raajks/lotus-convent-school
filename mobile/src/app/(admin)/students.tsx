@@ -14,7 +14,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { IndianRupee, PhoneCall, Receipt, Search, X } from 'lucide-react-native';
+import { Eye, IndianRupee, PhoneCall, Receipt, Search, X } from 'lucide-react-native';
 import {
   AppHeader,
   Badge,
@@ -26,6 +26,7 @@ import {
 } from '@/components/AppUI';
 import { FeeReceiptModal } from '@/components/FeeReceiptModal';
 import { OptionPicker } from '@/components/OptionPicker';
+import { StudentProfileModal, TeacherProfileModal } from '@/components/PersonProfileModal';
 import {
   CLASS_LIST,
   COLORS,
@@ -35,14 +36,22 @@ import {
 } from '@/constants/school';
 import { usePortalBackHandler } from '@/hooks/usePortalBackHandler';
 import { adminApi, showApiError } from '@/services/api';
-import type { AdminLedgerRow, FeePaymentItem, PaymentMode } from '@/types';
+import type {
+  AdminLedgerRow,
+  FeePaymentItem,
+  PaymentMode,
+  StudentProfile,
+  TeacherProfile,
+} from '@/types';
 
 const CLASS_FILTERS = ['All', ...CLASS_LIST] as const;
 
 export default function AdminStudentsFeesScreen() {
   usePortalBackHandler({ isHomeTab: false, homeRoute: '/(admin)' });
 
+  const [directoryTab, setDirectoryTab] = useState<'students' | 'teachers'>('students');
   const [ledger, setLedger] = useState<AdminLedgerRow[]>([]);
+  const [teachers, setTeachers] = useState<TeacherProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
@@ -52,6 +61,8 @@ export default function AdminStudentsFeesScreen() {
   const [onlyPending, setOnlyPending] = useState(false);
 
   const [selectedRow, setSelectedRow] = useState<AdminLedgerRow | null>(null);
+  const [profileStudent, setProfileStudent] = useState<StudentProfile | null>(null);
+  const [profileTeacher, setProfileTeacher] = useState<TeacherProfile | null>(null);
   const [receiptModal, setReceiptModal] = useState<FeePaymentItem | null>(null);
 
   // Collect Fee Form state
@@ -67,10 +78,14 @@ export default function AdminStudentsFeesScreen() {
   const loadLedger = useCallback(async () => {
     try {
       setError('');
-      const res = await adminApi.getFeeLedger();
-      setLedger(res.ledger);
+      const [ledRes, teachRes] = await Promise.all([
+        adminApi.getFeeLedger(),
+        adminApi.getTeachers(),
+      ]);
+      setLedger(ledRes.ledger);
+      setTeachers(teachRes.teachers);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load student ledger');
+      setError(err instanceof Error ? err.message : 'Failed to load directory');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -95,6 +110,18 @@ export default function AdminStudentsFeesScreen() {
       );
     });
   }, [classFilter, ledger, onlyPending, search]);
+
+  const filteredTeachers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return teachers;
+    return teachers.filter(
+      (t) =>
+        t.name.toLowerCase().includes(q) ||
+        t.employeeId.toLowerCase().includes(q) ||
+        t.qualification.toLowerCase().includes(q) ||
+        t.subjects.some((s) => s.toLowerCase().includes(q))
+    );
+  }, [search, teachers]);
 
   const openStudentModal = (row: AdminLedgerRow) => {
     setSelectedRow(row);
@@ -152,18 +179,45 @@ export default function AdminStudentsFeesScreen() {
   return (
     <View style={styles.root}>
       <AppHeader
-        title="Students & Fee Desk"
-        subtitle={`${filtered.length} students displayed`}
+        title="Directory & Fee Desk"
+        subtitle={
+          directoryTab === 'students'
+            ? `${filtered.length} students displayed`
+            : `${filteredTeachers.length} faculty profiles`
+        }
       />
 
       <View style={styles.filterSection}>
+        <View style={styles.segmentWrap}>
+          <Pressable
+            onPress={() => setDirectoryTab('students')}
+            style={[styles.segBtn, directoryTab === 'students' && styles.segBtnActive]}
+          >
+            <Text style={[styles.segText, directoryTab === 'students' && styles.segTextActive]}>
+              Students & Fees ({ledger.length})
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setDirectoryTab('teachers')}
+            style={[styles.segBtn, directoryTab === 'teachers' && styles.segBtnActive]}
+          >
+            <Text style={[styles.segText, directoryTab === 'teachers' && styles.segTextActive]}>
+              Staff Profiles ({teachers.length})
+            </Text>
+          </Pressable>
+        </View>
+
         <View style={styles.searchBox}>
           <Search size={17} color={COLORS.muted} />
           <TextInput
             style={styles.searchInput}
             value={search}
             onChangeText={setSearch}
-            placeholder="Search student, admission no., village..."
+            placeholder={
+              directoryTab === 'students'
+                ? 'Search student, admission no., village...'
+                : 'Search teacher name, Emp ID, subject...'
+            }
             placeholderTextColor="#94A3B8"
           />
           {search ? (
@@ -173,26 +227,79 @@ export default function AdminStudentsFeesScreen() {
           ) : null}
         </View>
 
-        <View style={styles.filterRow}>
-          <OptionPicker
-            value={classFilter}
-            options={CLASS_FILTERS}
-            onSelect={setClassFilter}
-            placeholder="All Classes"
-          />
-          <Pressable
-            onPress={() => setOnlyPending((v) => !v)}
-            style={[styles.duesChip, onlyPending && styles.duesChipActive]}
-          >
-            <Text style={[styles.duesChipText, onlyPending && styles.duesChipTextActive]}>
-              {onlyPending ? 'Pending Dues ✓' : 'With Dues'}
-            </Text>
-          </Pressable>
-        </View>
+        {directoryTab === 'students' ? (
+          <View style={styles.filterRow}>
+            <OptionPicker
+              value={classFilter}
+              options={CLASS_FILTERS}
+              onSelect={setClassFilter}
+              placeholder="All Classes"
+            />
+            <Pressable
+              onPress={() => setOnlyPending((v) => !v)}
+              style={[styles.duesChip, onlyPending && styles.duesChipActive]}
+            >
+              <Text style={[styles.duesChipText, onlyPending && styles.duesChipTextActive]}>
+                {onlyPending ? 'Pending Dues ✓' : 'With Dues'}
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
 
       {loading && ledger.length === 0 ? (
-        <LoadingView message="Loading student directory & fee ledger..." />
+        <LoadingView message="Loading directory..." />
+      ) : directoryTab === 'teachers' ? (
+        <FlatList
+          data={filteredTeachers}
+          keyExtractor={(item) => item._id}
+          contentContainerStyle={styles.listContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => {
+                setRefreshing(true);
+                void loadLedger();
+              }}
+              colors={[COLORS.navy]}
+            />
+          }
+          ListEmptyComponent={
+            <EmptyState
+              title="No matching teachers"
+              subtitle="Adjust your search query above."
+            />
+          }
+          renderItem={({ item }) => (
+            <Card style={styles.studentCard}>
+              <View style={styles.cardTop}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.studentName}>{item.name}</Text>
+                  <Text style={styles.studentSub}>
+                    {item.employeeId} • {item.qualification}
+                  </Text>
+                </View>
+                <Badge label={item.status} tone={item.status === 'Active' ? 'success' : 'warning'} />
+              </View>
+              <Text style={styles.metaText}>
+                Class Teacher: {item.classTeacherOf || 'None'} • Subjects: {item.subjects.join(', ')}
+              </Text>
+              <View style={styles.cardActions}>
+                <Pressable
+                  onPress={() => void Linking.openURL(`tel:${item.phone.replace(/\s+/g, '')}`)}
+                  style={styles.callBtn}
+                >
+                  <PhoneCall size={14} color={COLORS.navy} />
+                  <Text style={styles.callBtnText}>{item.phone}</Text>
+                </Pressable>
+                <Pressable onPress={() => setProfileTeacher(item)} style={styles.collectBtn}>
+                  <Eye size={14} color={COLORS.white} />
+                  <Text style={styles.collectBtnText}>Full Profile</Text>
+                </Pressable>
+              </View>
+            </Card>
+          )}
+        />
       ) : (
         <FlatList
           data={filtered}
@@ -267,17 +374,24 @@ export default function AdminStudentsFeesScreen() {
 
               <View style={styles.cardActions}>
                 <Pressable
+                  onPress={() => setProfileStudent(item.student)}
+                  style={styles.callBtn}
+                >
+                  <Eye size={14} color={COLORS.navy} />
+                  <Text style={styles.callBtnText}>Profile</Text>
+                </Pressable>
+                <Pressable
                   onPress={() =>
                     void Linking.openURL(`tel:${item.student.contactNo.replace(/\s+/g, '')}`)
                   }
                   style={styles.callBtn}
                 >
                   <PhoneCall size={14} color={COLORS.navy} />
-                  <Text style={styles.callBtnText}>{item.student.contactNo}</Text>
+                  <Text style={styles.callBtnText}>Call</Text>
                 </Pressable>
                 <Pressable onPress={() => openStudentModal(item)} style={styles.collectBtn}>
                   <IndianRupee size={14} color={COLORS.white} />
-                  <Text style={styles.collectBtnText}>Fee / Receipts</Text>
+                  <Text style={styles.collectBtnText}>Fee</Text>
                 </Pressable>
               </View>
             </Card>
@@ -415,6 +529,8 @@ export default function AdminStudentsFeesScreen() {
       </Modal>
 
       <FeeReceiptModal receipt={receiptModal} onClose={() => setReceiptModal(null)} />
+      <StudentProfileModal student={profileStudent} onClose={() => setProfileStudent(null)} />
+      <TeacherProfileModal teacher={profileTeacher} onClose={() => setProfileTeacher(null)} />
     </View>
   );
 }
@@ -430,6 +546,28 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
     gap: 10,
+  },
+  segmentWrap: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  segBtn: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: 10,
+    alignItems: 'center',
+    backgroundColor: COLORS.background,
+  },
+  segBtnActive: {
+    backgroundColor: COLORS.navy,
+  },
+  segText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+  },
+  segTextActive: {
+    color: COLORS.white,
   },
   searchBox: {
     flexDirection: 'row',

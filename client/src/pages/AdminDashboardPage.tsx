@@ -7,8 +7,10 @@ import {
   IndianRupee,
   ImagePlus,
   UserPlus,
+  UserCircle,
 } from 'lucide-react';
 import { ErpLayout, NavItem } from '../components/erp/ErpLayout';
+import { UserProfilePanel } from '../components/erp/UserProfilePanel';
 import { AdminOverview, AdminDashboardData } from '../components/erp/admin/AdminOverview';
 import { StudentManager } from '../components/erp/admin/StudentManager';
 import { TeacherManager } from '../components/erp/admin/TeacherManager';
@@ -60,6 +62,7 @@ export function AdminDashboardPage() {
       icon: <UserPlus className="w-4 h-4" />,
       badge: dashboardData?.kpis.newEnquiriesCount,
     },
+    { id: 'profile', label: 'My Profile', icon: <UserCircle className="w-4 h-4" /> },
   ];
 
   return (
@@ -83,6 +86,7 @@ export function AdminDashboardPage() {
       {activeTab === 'fees' && <FeeManager onToast={pushToast} />}
       {activeTab === 'content' && <ContentGalleryManager onToast={pushToast} />}
       {activeTab === 'enquiries' && <AdmissionCrm onToast={pushToast} />}
+      {activeTab === 'profile' && <UserProfilePanel />}
 
       <ToastContainer
         toasts={toasts}

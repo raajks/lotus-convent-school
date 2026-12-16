@@ -20,6 +20,7 @@ import {
   PrimaryButton,
 } from '@/components/AppUI';
 import { OptionPicker } from '@/components/OptionPicker';
+import { StudentProfileModal } from '@/components/PersonProfileModal';
 import {
   ATTENDANCE_STATUSES,
   CLASS_LIST,
@@ -30,7 +31,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { usePortalBackHandler } from '@/hooks/usePortalBackHandler';
 import { showApiError, teacherApi } from '@/services/api';
-import type { AttendanceRosterItem, AttendanceStatus } from '@/types';
+import type { AttendanceRosterItem, AttendanceStatus, StudentProfile } from '@/types';
 
 export default function TeacherAttendanceScreen() {
   usePortalBackHandler({ isHomeTab: false, homeRoute: '/(teacher)' });
@@ -53,6 +54,8 @@ export default function TeacherAttendanceScreen() {
   const [section, setSection] = useState<string>('A');
   const [date, setDate] = useState<string>(getTodayISO());
   const [roster, setRoster] = useState<AttendanceRosterItem[]>([]);
+  const [studentMap, setStudentMap] = useState<Record<string, StudentProfile>>({});
+  const [profileStudent, setProfileStudent] = useState<StudentProfile | null>(null);
   const [alreadyMarked, setAlreadyMarked] = useState(false);
   const [markedByName, setMarkedByName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -63,7 +66,15 @@ export default function TeacherAttendanceScreen() {
   const loadRoster = useCallback(async () => {
     try {
       setError('');
-      const res = await teacherApi.getAttendance(className, section, date.trim() || getTodayISO());
+      const [res, rosterStudents] = await Promise.all([
+        teacherApi.getAttendance(className, section, date.trim() || getTodayISO()),
+        teacherApi.getStudents({ className, section }),
+      ]);
+      const nextMap: Record<string, StudentProfile> = {};
+      for (const st of rosterStudents.students) {
+        nextMap[st._id] = st;
+      }
+      setStudentMap(nextMap);
       setRoster(res.roster);
       setAlreadyMarked(res.alreadyMarked);
       setMarkedByName(res.markedByName);
@@ -213,14 +224,23 @@ export default function TeacherAttendanceScreen() {
           }
           renderItem={({ item }) => (
             <Card style={styles.studentRow}>
-              <View style={{ flex: 1 }}>
+              <Pressable
+                onPress={() => {
+                  const full = studentMap[item.studentId];
+                  if (full) setProfileStudent(full);
+                }}
+                style={{ flex: 1 }}
+              >
                 <Text style={styles.studentName}>
                   #{item.rollNo} {item.name}
                 </Text>
                 <Text style={styles.studentMeta}>
                   {item.admissionNo} • Father: {item.fatherName}
                 </Text>
-              </View>
+                <Text style={{ fontSize: 10, fontWeight: '700', color: COLORS.navy, marginTop: 2 }}>
+                  Tap for profile →
+                </Text>
+              </Pressable>
               <View style={styles.toggleGroup}>
                 {ATTENDANCE_STATUSES.map((st) => {
                   const active = item.status === st;
@@ -261,6 +281,8 @@ export default function TeacherAttendanceScreen() {
           />
         </View>
       ) : null}
+
+      <StudentProfileModal student={profileStudent} onClose={() => setProfileStudent(null)} />
     </View>
   );
 }

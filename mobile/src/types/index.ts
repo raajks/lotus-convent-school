@@ -31,6 +31,8 @@ export interface TeacherProfile {
   subjects: string[];
   assignedClasses: string[];
   classTeacherOf?: string;
+  experienceYears?: number;
+  joiningDate?: string;
   status: string;
 }
 

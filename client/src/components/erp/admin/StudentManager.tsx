@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Search, Pencil, Trash2, Bus } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, Bus, Eye } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
 import { CLASS_LIST, SECTIONS, TRANSPORT_ROUTES } from '../../../lib/constants';
 import { Student } from '../../../types';
 import { Modal } from '../../common/Modal';
+import { StudentProfileModal } from '../PersonProfileModals';
 
 interface StudentManagerProps {
   onToast: (type: 'success' | 'error', text: string) => void;
@@ -33,6 +34,7 @@ export function StudentManager({ onToast }: StudentManagerProps) {
   const [sectionFilter, setSectionFilter] = useState('All');
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [profileStudent, setProfileStudent] = useState<Student | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
@@ -219,7 +221,13 @@ export function StudentManager({ onToast }: StudentManagerProps) {
                   <tr key={st._id} className="hover:bg-slate-50/70">
                     <td className="py-3 px-4 font-bold text-[#1E3A8A] whitespace-nowrap">{st.admissionNo}</td>
                     <td className="py-3 px-4">
-                      <div className="font-bold text-slate-900">{st.name}</div>
+                      <button
+                        type="button"
+                        onClick={() => setProfileStudent(st)}
+                        className="font-bold text-slate-900 hover:text-[#1E3A8A] text-left"
+                      >
+                        {st.name}
+                      </button>
                       <div className="text-xs text-slate-500">{st.gender}</div>
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap">
@@ -250,6 +258,14 @@ export function StudentManager({ onToast }: StudentManagerProps) {
                       </span>
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                      <button
+                        type="button"
+                        onClick={() => setProfileStudent(st)}
+                        className="p-2 rounded-lg text-slate-600 hover:bg-blue-50 hover:text-[#1E3A8A]"
+                        title="View Full Profile"
+                      >
+                        <Eye className="w-4 h-4" />
+                      </button>
                       <button
                         type="button"
                         onClick={() => openEdit(st)}
@@ -440,6 +456,12 @@ export function StudentManager({ onToast }: StudentManagerProps) {
           </div>
         </form>
       </Modal>
+
+      <StudentProfileModal
+        student={profileStudent}
+        onClose={() => setProfileStudent(null)}
+        onEdit={openEdit}
+      />
     </div>
   );
 }

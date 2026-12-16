@@ -29,6 +29,7 @@ import {
   LoadingView,
 } from '@/components/AppUI';
 import { FeeReceiptModal } from '@/components/FeeReceiptModal';
+import { StudentProfileModal } from '@/components/PersonProfileModal';
 import { COLORS, SCHOOL_INFO, formatINR } from '@/constants/school';
 import { useAuth } from '@/context/AuthContext';
 import { usePortalBackHandler } from '@/hooks/usePortalBackHandler';
@@ -42,6 +43,7 @@ export default function StudentHomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [activeReceipt, setActiveReceipt] = useState<FeePaymentItem | null>(null);
+  const [showProfileModal, setShowProfileModal] = useState(false);
 
   usePortalBackHandler({ isHomeTab: true, confirmExit: true });
 
@@ -113,20 +115,28 @@ export default function StudentHomeScreen() {
         {error ? <ErrorBanner message={error} onRetry={() => void loadDashboard()} /> : null}
 
         {st ? (
-          <Card style={styles.profileCard}>
-            <View style={styles.rowBetween}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.studentName}>{st.name}</Text>
-                <Text style={styles.studentMeta}>
-                  {st.className} - Sec {st.section} • Roll No. #{st.rollNo}
-                </Text>
-                <Text style={styles.studentMeta}>
-                  Father: {st.fatherName} • {st.villageOrSector}
-                </Text>
+          <Pressable
+            onPress={() => setShowProfileModal(true)}
+            style={({ pressed }) => [pressed && { opacity: 0.9 }]}
+          >
+            <Card style={styles.profileCard}>
+              <View style={styles.rowBetween}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.studentName}>{st.name}</Text>
+                  <Text style={styles.studentMeta}>
+                    {st.className} - Sec {st.section} • Roll No. #{st.rollNo}
+                  </Text>
+                  <Text style={styles.studentMeta}>
+                    Father: {st.fatherName} • {st.villageOrSector}
+                  </Text>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: COLORS.navy, marginTop: 6 }}>
+                    Tap to View Full Student Profile →
+                  </Text>
+                </View>
+                <Badge label={st.admissionNo} tone="navy" />
               </View>
-              <Badge label={st.admissionNo} tone="navy" />
-            </View>
-          </Card>
+            </Card>
+          </Pressable>
         ) : null}
 
         {fee && fee.pendingDue > 0 ? (
@@ -271,6 +281,10 @@ export default function StudentHomeScreen() {
       </ScrollView>
 
       <FeeReceiptModal receipt={activeReceipt} onClose={() => setActiveReceipt(null)} />
+      <StudentProfileModal
+        student={showProfileModal ? st || null : null}
+        onClose={() => setShowProfileModal(false)}
+      />
     </View>
   );
 }

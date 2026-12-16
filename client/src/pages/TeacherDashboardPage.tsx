@@ -6,8 +6,12 @@ import {
   Award,
   Clock,
   ShieldCheck,
+  Users,
+  UserCircle,
 } from 'lucide-react';
 import { ErpLayout, NavItem } from '../components/erp/ErpLayout';
+import { UserProfilePanel } from '../components/erp/UserProfilePanel';
+import { ClassStudentsDirectory } from '../components/erp/teacher/ClassStudentsDirectory';
 import { TeacherOverview, TeacherDashboardData } from '../components/erp/teacher/TeacherOverview';
 import { AttendanceMarking } from '../components/erp/teacher/AttendanceMarking';
 import { HomeworkManager } from '../components/erp/teacher/HomeworkManager';
@@ -52,6 +56,8 @@ export function TeacherDashboardPage() {
     { id: 'marks', label: 'Exam Marks & Results', icon: <Award className="w-4 h-4" /> },
     { id: 'behaviour', label: 'Behaviour & Conduct', icon: <ShieldCheck className="w-4 h-4" /> },
     { id: 'timetable', label: 'Class Timetable', icon: <Clock className="w-4 h-4" /> },
+    { id: 'students', label: 'Student Profiles', icon: <Users className="w-4 h-4" /> },
+    { id: 'profile', label: 'My Profile', icon: <UserCircle className="w-4 h-4" /> },
   ];
 
   const defaultClass =
@@ -83,6 +89,10 @@ export function TeacherDashboardPage() {
         <BehaviourManager defaultClass={defaultClass} onToast={pushToast} />
       )}
       {activeTab === 'timetable' && <TeacherTimetable />}
+      {activeTab === 'students' && (
+        <ClassStudentsDirectory defaultClass={defaultClass} onToast={pushToast} />
+      )}
+      {activeTab === 'profile' && <UserProfilePanel />}
 
       <ToastContainer
         toasts={toasts}
