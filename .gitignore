@@ -3,6 +3,11 @@ node_modules/
 client/node_modules/
 server/node_modules/
 api/node_modules/
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/android/
+mobile/ios/
 
 # Environment variables (keep secrets out of Git)
 .env
@@ -11,6 +16,8 @@ api/node_modules/
 server/.env
 client/.env
 client/.env.local
+mobile/.env
+mobile/.env.local
 
 # Build outputs
 client/dist/

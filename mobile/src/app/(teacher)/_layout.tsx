@@ -1,0 +1,70 @@
+import React, { useEffect } from 'react';
+import { Tabs, router } from 'expo-router';
+import { Bell, BookOpenCheck, ClipboardCheck, LayoutDashboard } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { COLORS } from '@/constants/school';
+import { getHomeRouteForRole, useAuth } from '@/context/AuthContext';
+
+export default function TeacherTabLayout() {
+  const { user, isLoading } = useAuth();
+  const insets = useSafeAreaInsets();
+
+  useEffect(() => {
+    if (isLoading) return;
+    if (!user) {
+      router.replace('/login');
+    } else if (user.role !== 'teacher') {
+      router.replace(getHomeRouteForRole(user.role));
+    }
+  }, [isLoading, user]);
+
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: COLORS.navy,
+        tabBarInactiveTintColor: COLORS.muted,
+        tabBarStyle: {
+          backgroundColor: COLORS.white,
+          borderTopColor: COLORS.border,
+          height: 60 + insets.bottom,
+          paddingBottom: Math.max(8, insets.bottom),
+          paddingTop: 6,
+        },
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '700',
+        },
+      }}
+    >
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Dashboard',
+          tabBarIcon: ({ color, size }) => <LayoutDashboard size={size} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="attendance"
+        options={{
+          title: 'Attendance',
+          tabBarIcon: ({ color, size }) => <ClipboardCheck size={size} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="academics"
+        options={{
+          title: 'HW & Marks',
+          tabBarIcon: ({ color, size }) => <BookOpenCheck size={size} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="notices"
+        options={{
+          title: 'Notices & Me',
+          tabBarIcon: ({ color, size }) => <Bell size={size} color={color} />,
+        }}
+      />
+    </Tabs>
+  );
+}

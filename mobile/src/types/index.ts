@@ -1,0 +1,273 @@
+export type UserRole = 'admin' | 'teacher' | 'student';
+export type AttendanceStatus = 'Present' | 'Absent' | 'Late';
+export type EnquiryStatus = 'New' | 'Called' | 'Campus Visit Scheduled' | 'Admitted';
+export type PaymentMode = 'Cash' | 'UPI' | 'Bank Transfer';
+
+export interface StudentProfile {
+  _id: string;
+  admissionNo: string;
+  rollNo: number;
+  name: string;
+  className: string;
+  section: string;
+  gender?: string;
+  dob?: string;
+  fatherName: string;
+  motherName?: string;
+  contactNo: string;
+  villageOrSector: string;
+  transportRoute?: string;
+  bloodGroup?: string;
+  status: string;
+}
+
+export interface TeacherProfile {
+  _id: string;
+  employeeId: string;
+  name: string;
+  email: string;
+  phone: string;
+  qualification: string;
+  subjects: string[];
+  assignedClasses: string[];
+  classTeacherOf?: string;
+  status: string;
+}
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  loginId: string;
+  role: UserRole;
+  designation: string;
+  studentProfile?: StudentProfile | null;
+  teacherProfile?: TeacherProfile | null;
+}
+
+export interface NoticeItem {
+  _id: string;
+  title: string;
+  content: string;
+  category: 'General' | 'Exam' | 'Holiday' | 'Event' | 'Circular';
+  targetAudience: 'All' | 'Students' | 'Teachers' | 'Parents';
+  eventDate?: string;
+  isPinned?: boolean;
+  createdBy?: string;
+  createdAt?: string;
+}
+
+export interface EnquiryItem {
+  _id: string;
+  studentName: string;
+  applyingClass: string;
+  parentName: string;
+  phone: string;
+  villageAddress: string;
+  previousSchool?: string;
+  status: EnquiryStatus;
+  notes?: string;
+  createdAt?: string;
+}
+
+export interface FeeStructureItem {
+  _id: string;
+  className: string;
+  academicYear: string;
+  admissionFee: number;
+  monthlyTuitionFee: number;
+  transportFee: number;
+  examFee: number;
+  annualCharges: number;
+}
+
+export interface FeeHeadLine {
+  head: string;
+  amount: number;
+}
+
+export interface FeePaymentItem {
+  _id: string;
+  receiptNo: string;
+  studentId: string;
+  admissionNo: string;
+  studentName: string;
+  fatherName?: string;
+  className: string;
+  section: string;
+  academicYear?: string;
+  monthsCovered: string;
+  feeHeads: FeeHeadLine[];
+  totalAmount: number;
+  paymentMode: PaymentMode;
+  transactionRef?: string;
+  paidDate: string;
+  collectedBy?: string;
+  remarks?: string;
+}
+
+export interface FeeSummary {
+  totalBilled: number;
+  totalPaid: number;
+  pendingDue: number;
+  usesTransport: boolean;
+  breakdown?: {
+    tuitionBilled: number;
+    transportBilled: number;
+    examBilled: number;
+    annualCharges: number;
+    monthsElapsed: number;
+  };
+}
+
+export interface AdminLedgerRow {
+  student: StudentProfile;
+  feeStructure: FeeStructureItem | null;
+  totalBilled: number;
+  totalPaid: number;
+  pendingDue: number;
+  usesTransport: boolean;
+  payments: FeePaymentItem[];
+}
+
+export interface AdminDashboardResponse {
+  kpis: {
+    totalStudents: number;
+    totalTeachers: number;
+    todayAttendancePct: number;
+    attendanceDateUsed: string;
+    presentCount: number;
+    absentCount: number;
+    lateCount: number;
+    totalMarked: number;
+    totalFeeCollected: number;
+    totalPendingDues: number;
+    newEnquiriesCount: number;
+    totalEnquiriesCount: number;
+    noticesCount: number;
+    galleryCount: number;
+  };
+  monthlyFeeCollection: { month: string; amount: number }[];
+  enrollmentByWing: { wing: string; count: number }[];
+  enquiryBreakdown: { status: string; count: number }[];
+  recentEnquiries: EnquiryItem[];
+  recentPayments: FeePaymentItem[];
+}
+
+export interface TeacherLecture {
+  className: string;
+  section: string;
+  periodNo: number;
+  timeSlot: string;
+  subject: string;
+  teacherName?: string;
+}
+
+export interface TeacherDashboardResponse {
+  teacher: TeacherProfile | null;
+  stats: {
+    classTeacherStudents: number;
+    homeworkPosted: number;
+    markedClassesTodayCount: number;
+    todayLecturesCount: number;
+  };
+  markedClassesToday: string[];
+  todayLectures: TeacherLecture[];
+  notices: NoticeItem[];
+}
+
+export interface AttendanceRosterItem {
+  studentId: string;
+  admissionNo: string;
+  rollNo: number;
+  name: string;
+  fatherName: string;
+  status: AttendanceStatus;
+  remarks?: string;
+}
+
+export interface HomeworkItem {
+  _id: string;
+  className: string;
+  section: string;
+  subject: string;
+  title: string;
+  description: string;
+  dueDate: string;
+  teacherName?: string;
+  createdAt?: string;
+}
+
+export interface SubjectMark {
+  subject: string;
+  maxMarks: number;
+  obtainedMarks: number;
+}
+
+export interface ExamResultItem {
+  _id: string;
+  studentId: string;
+  className: string;
+  section: string;
+  examType: 'Unit Test' | 'Half-Yearly' | 'Annual Exam';
+  academicYear?: string;
+  subjects: SubjectMark[];
+  totalMax: number;
+  totalObtained: number;
+  percentage: number;
+  grade: string;
+  remarks?: string;
+  enteredBy?: string;
+  createdAt?: string;
+}
+
+export interface BehaviourReportItem {
+  _id: string;
+  studentId: string;
+  className: string;
+  section: string;
+  academicYear?: string;
+  term: string;
+  reportDate: string;
+  punctuality: string;
+  classroomConduct: string;
+  uniformAndNeatness: string;
+  homeworkRegularity: string;
+  peerInteraction: string;
+  coCurricular?: string;
+  overallConductGrade: string;
+  strengths?: string;
+  improvementAreas?: string;
+  teacherRemarks?: string;
+  enteredBy?: string;
+}
+
+export interface StudentDashboardResponse {
+  student: StudentProfile;
+  attendanceSummary: {
+    totalDays: number;
+    present: number;
+    late: number;
+    absent: number;
+    percentage: number;
+  };
+  recentAttendance: { date: string; status: AttendanceStatus }[];
+  feeSummary: FeeSummary;
+  recentPayments: FeePaymentItem[];
+  recentHomework: HomeworkItem[];
+  notices: NoticeItem[];
+  latestResult: ExamResultItem | null;
+  results: ExamResultItem[];
+  latestBehaviour: BehaviourReportItem | null;
+}
+
+export interface PublicHomeData {
+  school: typeof import('../constants/school').SCHOOL_INFO;
+  stats: {
+    students: number;
+    teachers: number;
+    classes: string;
+    villagesCovered: number;
+  };
+  notices: NoticeItem[];
+}

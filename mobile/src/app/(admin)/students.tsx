@@ -1,0 +1,650 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Alert,
+  FlatList,
+  KeyboardAvoidingView,
+  Linking,
+  Modal,
+  Platform,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { IndianRupee, PhoneCall, Receipt, Search, X } from 'lucide-react-native';
+import {
+  AppHeader,
+  Badge,
+  Card,
+  EmptyState,
+  ErrorBanner,
+  LoadingView,
+  PrimaryButton,
+} from '@/components/AppUI';
+import { FeeReceiptModal } from '@/components/FeeReceiptModal';
+import { OptionPicker } from '@/components/OptionPicker';
+import {
+  CLASS_LIST,
+  COLORS,
+  PAYMENT_MODES,
+  formatINR,
+  getTodayISO,
+} from '@/constants/school';
+import { usePortalBackHandler } from '@/hooks/usePortalBackHandler';
+import { adminApi, showApiError } from '@/services/api';
+import type { AdminLedgerRow, FeePaymentItem, PaymentMode } from '@/types';
+
+const CLASS_FILTERS = ['All', ...CLASS_LIST] as const;
+
+export default function AdminStudentsFeesScreen() {
+  usePortalBackHandler({ isHomeTab: false, homeRoute: '/(admin)' });
+
+  const [ledger, setLedger] = useState<AdminLedgerRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
+
+  const [search, setSearch] = useState('');
+  const [classFilter, setClassFilter] = useState<string>('All');
+  const [onlyPending, setOnlyPending] = useState(false);
+
+  const [selectedRow, setSelectedRow] = useState<AdminLedgerRow | null>(null);
+  const [receiptModal, setReceiptModal] = useState<FeePaymentItem | null>(null);
+
+  // Collect Fee Form state
+  const [monthsCovered, setMonthsCovered] = useState('Jan–Mar 2027');
+  const [tuitionAmt, setTuitionAmt] = useState('');
+  const [transportAmt, setTransportAmt] = useState('');
+  const [examOtherAmt, setExamOtherAmt] = useState('');
+  const [paymentMode, setPaymentMode] = useState<PaymentMode>('UPI');
+  const [transactionRef, setTransactionRef] = useState('');
+  const [remarks, setRemarks] = useState('');
+  const [collecting, setCollecting] = useState(false);
+
+  const loadLedger = useCallback(async () => {
+    try {
+      setError('');
+      const res = await adminApi.getFeeLedger();
+      setLedger(res.ledger);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load student ledger');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadLedger();
+  }, [loadLedger]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return ledger.filter((row) => {
+      if (classFilter !== 'All' && row.student.className !== classFilter) return false;
+      if (onlyPending && row.pendingDue <= 0) return false;
+      if (!q) return true;
+      return (
+        row.student.name.toLowerCase().includes(q) ||
+        row.student.admissionNo.toLowerCase().includes(q) ||
+        row.student.fatherName.toLowerCase().includes(q) ||
+        row.student.villageOrSector.toLowerCase().includes(q)
+      );
+    });
+  }, [classFilter, ledger, onlyPending, search]);
+
+  const openStudentModal = (row: AdminLedgerRow) => {
+    setSelectedRow(row);
+    setMonthsCovered('Jan–Mar 2027');
+    setTuitionAmt(String(row.feeStructure?.monthlyTuitionFee || 1200));
+    setTransportAmt(row.usesTransport ? String(row.feeStructure?.transportFee || 600) : '0');
+    setExamOtherAmt('0');
+    setPaymentMode('UPI');
+    setTransactionRef('');
+    setRemarks('');
+  };
+
+  const handleCollectFee = async () => {
+    if (!selectedRow) return;
+    if (!monthsCovered.trim()) {
+      Alert.alert('Validation', 'Please enter months covered (e.g. Jan–Mar 2027).');
+      return;
+    }
+
+    const heads: { head: string; amount: number }[] = [];
+    const tAmt = Number(tuitionAmt) || 0;
+    const trAmt = Number(transportAmt) || 0;
+    const exAmt = Number(examOtherAmt) || 0;
+
+    if (tAmt > 0) heads.push({ head: 'Tuition Fee', amount: tAmt });
+    if (trAmt > 0) heads.push({ head: 'Transport Fee', amount: trAmt });
+    if (exAmt > 0) heads.push({ head: 'Exam / Annual Charges', amount: exAmt });
+
+    if (heads.length === 0) {
+      Alert.alert('Validation', 'Enter at least one fee head amount greater than ₹0.');
+      return;
+    }
+
+    setCollecting(true);
+    try {
+      const res = await adminApi.collectFee({
+        studentId: selectedRow.student._id,
+        monthsCovered: monthsCovered.trim(),
+        feeHeads: heads,
+        paymentMode,
+        transactionRef: transactionRef.trim(),
+        paidDate: getTodayISO(),
+        remarks: remarks.trim(),
+      });
+      setSelectedRow(null);
+      setReceiptModal(res.receipt);
+      void loadLedger();
+    } catch (err) {
+      showApiError(err, 'Fee Collection Failed');
+    } finally {
+      setCollecting(false);
+    }
+  };
+
+  return (
+    <View style={styles.root}>
+      <AppHeader
+        title="Students & Fee Desk"
+        subtitle={`${filtered.length} students displayed`}
+      />
+
+      <View style={styles.filterSection}>
+        <View style={styles.searchBox}>
+          <Search size={17} color={COLORS.muted} />
+          <TextInput
+            style={styles.searchInput}
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Search student, admission no., village..."
+            placeholderTextColor="#94A3B8"
+          />
+          {search ? (
+            <Pressable onPress={() => setSearch('')} hitSlop={8}>
+              <X size={16} color={COLORS.muted} />
+            </Pressable>
+          ) : null}
+        </View>
+
+        <View style={styles.filterRow}>
+          <OptionPicker
+            value={classFilter}
+            options={CLASS_FILTERS}
+            onSelect={setClassFilter}
+            placeholder="All Classes"
+          />
+          <Pressable
+            onPress={() => setOnlyPending((v) => !v)}
+            style={[styles.duesChip, onlyPending && styles.duesChipActive]}
+          >
+            <Text style={[styles.duesChipText, onlyPending && styles.duesChipTextActive]}>
+              {onlyPending ? 'Pending Dues ✓' : 'With Dues'}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+
+      {loading && ledger.length === 0 ? (
+        <LoadingView message="Loading student directory & fee ledger..." />
+      ) : (
+        <FlatList
+          data={filtered}
+          keyExtractor={(item) => item.student._id}
+          contentContainerStyle={styles.listContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => {
+                setRefreshing(true);
+                void loadLedger();
+              }}
+              colors={[COLORS.navy]}
+            />
+          }
+          ListHeaderComponent={
+            error ? (
+              <View style={{ marginBottom: 12 }}>
+                <ErrorBanner message={error} onRetry={() => void loadLedger()} />
+              </View>
+            ) : undefined
+          }
+          ListEmptyComponent={
+            <EmptyState
+              title="No matching students"
+              subtitle="Adjust your search query or class filter."
+            />
+          }
+          renderItem={({ item }) => (
+            <Card style={styles.studentCard}>
+              <View style={styles.cardTop}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.studentName}>{item.student.name}</Text>
+                  <Text style={styles.studentSub}>
+                    {item.student.className} - Sec {item.student.section} • Roll #{item.student.rollNo} •{' '}
+                    {item.student.admissionNo}
+                  </Text>
+                </View>
+                <Badge
+                  label={item.pendingDue > 0 ? `Due ${formatINR(item.pendingDue)}` : 'No Dues'}
+                  tone={item.pendingDue > 0 ? 'warning' : 'success'}
+                />
+              </View>
+
+              <Text style={styles.metaText}>
+                Father: {item.student.fatherName} • {item.student.villageOrSector}
+              </Text>
+
+              <View style={styles.feeStrip}>
+                <View style={styles.feeCol}>
+                  <Text style={styles.feeLbl}>Billed</Text>
+                  <Text style={styles.feeVal}>{formatINR(item.totalBilled)}</Text>
+                </View>
+                <View style={styles.feeCol}>
+                  <Text style={styles.feeLbl}>Paid</Text>
+                  <Text style={[styles.feeVal, { color: COLORS.success }]}>
+                    {formatINR(item.totalPaid)}
+                  </Text>
+                </View>
+                <View style={styles.feeCol}>
+                  <Text style={styles.feeLbl}>Balance</Text>
+                  <Text
+                    style={[
+                      styles.feeVal,
+                      { color: item.pendingDue > 0 ? COLORS.danger : COLORS.success },
+                    ]}
+                  >
+                    {formatINR(item.pendingDue)}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.cardActions}>
+                <Pressable
+                  onPress={() =>
+                    void Linking.openURL(`tel:${item.student.contactNo.replace(/\s+/g, '')}`)
+                  }
+                  style={styles.callBtn}
+                >
+                  <PhoneCall size={14} color={COLORS.navy} />
+                  <Text style={styles.callBtnText}>{item.student.contactNo}</Text>
+                </Pressable>
+                <Pressable onPress={() => openStudentModal(item)} style={styles.collectBtn}>
+                  <IndianRupee size={14} color={COLORS.white} />
+                  <Text style={styles.collectBtnText}>Fee / Receipts</Text>
+                </Pressable>
+              </View>
+            </Card>
+          )}
+        />
+      )}
+
+      <Modal
+        visible={Boolean(selectedRow)}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setSelectedRow(null)}
+      >
+        <KeyboardAvoidingView
+          style={styles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.modalTitle}>{selectedRow?.student.name}</Text>
+                <Text style={styles.modalSub}>
+                  {selectedRow?.student.className}-{selectedRow?.student.section} •{' '}
+                  {selectedRow?.student.admissionNo}
+                </Text>
+              </View>
+              <Pressable onPress={() => setSelectedRow(null)} hitSlop={10}>
+                <X size={20} color={COLORS.muted} />
+              </Pressable>
+            </View>
+
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <Text style={styles.subHeading}>Record New Fee Payment</Text>
+              <Text style={styles.inputLbl}>Months Covered *</Text>
+              <TextInput
+                style={styles.input}
+                value={monthsCovered}
+                onChangeText={setMonthsCovered}
+                placeholder="e.g. Jan–Mar 2027"
+              />
+
+              <View style={styles.amountGrid}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.inputLbl}>Tuition (₹)</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={tuitionAmt}
+                    onChangeText={setTuitionAmt}
+                    keyboardType="numeric"
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.inputLbl}>Transport (₹)</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={transportAmt}
+                    onChangeText={setTransportAmt}
+                    keyboardType="numeric"
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.inputLbl}>Exam/Other (₹)</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={examOtherAmt}
+                    onChangeText={setExamOtherAmt}
+                    keyboardType="numeric"
+                  />
+                </View>
+              </View>
+
+              <View style={{ marginTop: 10 }}>
+                <OptionPicker
+                  label="Payment Mode"
+                  value={paymentMode}
+                  options={PAYMENT_MODES}
+                  onSelect={(val) => setPaymentMode(val as PaymentMode)}
+                />
+              </View>
+
+              <Text style={[styles.inputLbl, { marginTop: 10 }]}>Transaction Ref (UPI / Bank)</Text>
+              <TextInput
+                style={styles.input}
+                value={transactionRef}
+                onChangeText={setTransactionRef}
+                placeholder="Optional UPI / UTR number"
+              />
+
+              <Text style={[styles.inputLbl, { marginTop: 10 }]}>Remarks</Text>
+              <TextInput
+                style={styles.input}
+                value={remarks}
+                onChangeText={setRemarks}
+                placeholder="Optional note"
+              />
+
+              <PrimaryButton
+                title={`Collect Fee (${formatINR((Number(tuitionAmt) || 0) + (Number(transportAmt) || 0) + (Number(examOtherAmt) || 0))})`}
+                onPress={() => void handleCollectFee()}
+                loading={collecting}
+                style={{ marginTop: 14 }}
+              />
+
+              <Text style={[styles.subHeading, { marginTop: 20 }]}>
+                Payment History ({selectedRow?.payments.length || 0})
+              </Text>
+              {selectedRow?.payments.length ? (
+                <View style={{ gap: 8, marginTop: 8 }}>
+                  {selectedRow.payments.map((pay) => (
+                    <Pressable
+                      key={pay._id}
+                      onPress={() => {
+                        setSelectedRow(null);
+                        setReceiptModal(pay);
+                      }}
+                      style={styles.historyRow}
+                    >
+                      <Receipt size={16} color={COLORS.navy} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.historyNo}>{pay.receiptNo}</Text>
+                        <Text style={styles.historyMeta}>
+                          {pay.monthsCovered} • {pay.paidDate} • {pay.paymentMode}
+                        </Text>
+                      </View>
+                      <Text style={styles.historyAmt}>{formatINR(pay.totalAmount)}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : (
+                <Text style={styles.noHistory}>No receipts recorded for this student yet.</Text>
+              )}
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      <FeeReceiptModal receipt={receiptModal} onClose={() => setReceiptModal(null)} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  filterSection: {
+    padding: 12,
+    backgroundColor: COLORS.white,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+    gap: 10,
+  },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.background,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 12,
+    minHeight: 42,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 13,
+    color: COLORS.text,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    gap: 10,
+    alignItems: 'center',
+  },
+  duesChip: {
+    height: 44,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  duesChipActive: {
+    backgroundColor: COLORS.goldSoft,
+    borderColor: COLORS.gold,
+  },
+  duesChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+  },
+  duesChipTextActive: {
+    color: COLORS.warning,
+  },
+  listContent: {
+    padding: 14,
+    gap: 12,
+    paddingBottom: 28,
+  },
+  studentCard: {
+    padding: 14,
+    gap: 10,
+  },
+  cardTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  studentName: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: COLORS.navyDark,
+  },
+  studentSub: {
+    fontSize: 12,
+    color: COLORS.muted,
+    marginTop: 2,
+  },
+  metaText: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+  },
+  feeStrip: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.background,
+    borderRadius: 10,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  feeCol: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  feeLbl: {
+    fontSize: 10,
+    color: COLORS.muted,
+    fontWeight: '600',
+  },
+  feeVal: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: COLORS.text,
+    marginTop: 2,
+  },
+  cardActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  callBtn: {
+    flex: 1,
+    backgroundColor: COLORS.blueSoft,
+    borderRadius: 10,
+    paddingVertical: 9,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  callBtnText: {
+    color: COLORS.navy,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  collectBtn: {
+    flex: 1,
+    backgroundColor: COLORS.navy,
+    borderRadius: 10,
+    paddingVertical: 9,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  collectBtnText: {
+    color: COLORS.white,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    backgroundColor: COLORS.white,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    maxHeight: '90%',
+    padding: 18,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  modalTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: COLORS.navyDark,
+  },
+  modalSub: {
+    fontSize: 12,
+    color: COLORS.muted,
+  },
+  subHeading: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: COLORS.navyDark,
+    marginBottom: 8,
+  },
+  inputLbl: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+    marginBottom: 4,
+  },
+  input: {
+    backgroundColor: COLORS.background,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 10,
+    paddingHorizontal: 11,
+    minHeight: 42,
+    fontSize: 13,
+    color: COLORS.text,
+  },
+  amountGrid: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 10,
+  },
+  historyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: COLORS.background,
+    borderRadius: 10,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  historyNo: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.navy,
+  },
+  historyMeta: {
+    fontSize: 11,
+    color: COLORS.muted,
+    marginTop: 2,
+  },
+  historyAmt: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: COLORS.success,
+  },
+  noHistory: {
+    fontSize: 12,
+    color: COLORS.muted,
+    marginBottom: 16,
+  },
+});
