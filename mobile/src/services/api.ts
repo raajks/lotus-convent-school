@@ -13,6 +13,7 @@ import type {
   FeePaymentItem,
   FeeStructureItem,
   FeeSummary,
+  GalleryPhotoItem,
   HomeworkItem,
   NoticeItem,
   PaymentMode,
@@ -29,6 +30,13 @@ const RAW_API_URL =
   process.env.EXPO_PUBLIC_API_URL?.trim() || 'https://lotusconventschool.vercel.app/api';
 
 export const API_BASE_URL = RAW_API_URL.replace(/\/+$/, '');
+export const SERVER_ROOT_URL = API_BASE_URL.replace(/\/api$/, '');
+
+export function resolveImageUrl(url: string): string {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  return `${SERVER_ROOT_URL}${url.startsWith('/') ? '' : '/'}${url}`;
+}
 
 const TOKEN_KEY = 'lcs_erp_jwt_token';
 const USER_KEY = 'lcs_erp_user_json';
@@ -230,6 +238,11 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
 export const publicApi = {
   getHomeData: () => request<PublicHomeData>('/public/home-data', { skipAuth: true }),
+  getGallery: (category?: string) =>
+    request<{ photos: GalleryPhotoItem[] }>('/public/gallery', {
+      query: category && category !== 'All' ? { category } : undefined,
+      skipAuth: true,
+    }),
   submitEnquiry: (payload: {
     studentName: string;
     applyingClass: string;

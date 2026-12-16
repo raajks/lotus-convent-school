@@ -2,13 +2,15 @@ export const COLORS = {
   navy: '#1E3A8A',
   navyDark: '#0F2152',
   royalBlue: '#2563EB',
+  skyCanvas: '#F3F7FE',
+  skyTint: '#E5EEFF',
   blueSoft: '#EFF6FF',
   gold: '#D97706',
   goldBright: '#F59E0B',
   goldSoft: '#FEF3C7',
   rose: '#E11D48',
   white: '#FFFFFF',
-  background: '#F8FAFC',
+  background: '#F4F7FE',
   surface: '#FFFFFF',
   border: '#E2E8F0',
   text: '#0F172A',
@@ -21,6 +23,14 @@ export const COLORS = {
   danger: '#BE123C',
   dangerBg: '#FFE4E6',
 } as const;
+
+export const GALLERY_CATEGORIES = [
+  'All',
+  'Campus & Building',
+  'Classrooms & Labs',
+  'Annual Function',
+  'Sports & Activities',
+] as const;
 
 export const SCHOOL_INFO = {
   name: 'Lotus Convent School',

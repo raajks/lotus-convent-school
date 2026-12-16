@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CalendarCheck, CheckCircle2, Clock, XCircle } from 'lucide-react-native';
 import {
-  AppHeader,
   Badge,
   Card,
   EmptyState,
@@ -10,6 +9,7 @@ import {
   LoadingView,
   StatTile,
 } from '@/components/AppUI';
+import { SoftBlueBackground, StudentTopBar } from '@/components/StudentThemeUI';
 import { OptionPicker } from '@/components/OptionPicker';
 import { COLORS, getCurrentMonthISO } from '@/constants/school';
 import { usePortalBackHandler } from '@/hooks/usePortalBackHandler';
@@ -66,8 +66,8 @@ export default function StudentAttendanceScreen() {
   }, [loadAttendance]);
 
   return (
-    <View style={styles.root}>
-      <AppHeader title="Attendance Record" subtitle={`Overall: ${summary.percentage}%`} />
+    <SoftBlueBackground>
+      <StudentTopBar title={`Attendance (${summary.percentage}%)`} leftMode="back" rightMode="bell" />
 
       <View style={styles.filterBar}>
         <OptionPicker
@@ -163,7 +163,7 @@ export default function StudentAttendanceScreen() {
           </Card>
         </ScrollView>
       )}
-    </View>
+    </SoftBlueBackground>
   );
 }
 
@@ -173,10 +173,10 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   filterBar: {
-    backgroundColor: COLORS.white,
+    backgroundColor: 'rgba(255,255,255,0.85)',
     padding: 12,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: '#E5EDFC',
   },
   scrollContent: {
     padding: 16,

@@ -11,13 +11,13 @@ import {
 import { useLocalSearchParams } from 'expo-router';
 import { Award, Share2 } from 'lucide-react-native';
 import {
-  AppHeader,
   Badge,
   Card,
   EmptyState,
   ErrorBanner,
   LoadingView,
 } from '@/components/AppUI';
+import { SoftBlueBackground, StudentTopBar } from '@/components/StudentThemeUI';
 import { COLORS, SCHOOL_INFO } from '@/constants/school';
 import { usePortalBackHandler } from '@/hooks/usePortalBackHandler';
 import { studentApi } from '@/services/api';
@@ -116,10 +116,11 @@ export default function StudentAcademicsScreen() {
   };
 
   return (
-    <View style={styles.root}>
-      <AppHeader
-        title="Homework, Results & Conduct"
-        subtitle={student ? `${student.className} - Sec ${student.section}` : SCHOOL_INFO.name}
+    <SoftBlueBackground>
+      <StudentTopBar
+        title={mode === 'homework' ? 'Homework' : mode === 'results' ? 'Result & Report Card' : 'Behaviour Report'}
+        leftMode="back"
+        rightMode="bell"
       />
 
       <View style={styles.segmentWrap}>
@@ -286,7 +287,7 @@ export default function StudentAcademicsScreen() {
           )}
         </ScrollView>
       )}
-    </View>
+    </SoftBlueBackground>
   );
 }
 

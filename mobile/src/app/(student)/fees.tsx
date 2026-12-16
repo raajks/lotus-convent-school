@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CheckCircle2, IndianRupee, Receipt, Share2 } from 'lucide-react-native';
 import {
-  AppHeader,
   Badge,
   Card,
   EmptyState,
@@ -11,6 +10,7 @@ import {
   StatTile,
 } from '@/components/AppUI';
 import { FeeReceiptModal, shareFeeReceipt } from '@/components/FeeReceiptModal';
+import { SoftBlueBackground, StudentTopBar } from '@/components/StudentThemeUI';
 import { COLORS, SCHOOL_INFO, formatINR } from '@/constants/school';
 import { usePortalBackHandler } from '@/hooks/usePortalBackHandler';
 import { studentApi } from '@/services/api';
@@ -48,19 +48,16 @@ export default function StudentFeesScreen() {
 
   if (loading && !summary) {
     return (
-      <View style={styles.root}>
-        <AppHeader title="Fees & Receipts" subtitle={SCHOOL_INFO.name} />
+      <SoftBlueBackground>
+        <StudentTopBar title="Finance & Fee Receipts" leftMode="back" rightMode="bell" />
         <LoadingView />
-      </View>
+      </SoftBlueBackground>
     );
   }
 
   return (
-    <View style={styles.root}>
-      <AppHeader
-        title="Fees & Official Receipts"
-        subtitle={`Session ${SCHOOL_INFO.academicYear}`}
-      />
+    <SoftBlueBackground>
+      <StudentTopBar title="Finance & Fee Receipts" leftMode="back" rightMode="bell" />
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -176,7 +173,7 @@ export default function StudentFeesScreen() {
       </ScrollView>
 
       <FeeReceiptModal receipt={activeReceipt} onClose={() => setActiveReceipt(null)} />
-    </View>
+    </SoftBlueBackground>
   );
 }
 

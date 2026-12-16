@@ -263,6 +263,16 @@ export interface StudentDashboardResponse {
   latestBehaviour: BehaviourReportItem | null;
 }
 
+export interface GalleryPhotoItem {
+  _id: string;
+  title: string;
+  category: string;
+  imageUrl: string;
+  description?: string;
+  uploadedBy?: string;
+  createdAt?: string;
+}
+
 export interface PublicHomeData {
   school: typeof import('../constants/school').SCHOOL_INFO;
   stats: {
@@ -272,4 +282,5 @@ export interface PublicHomeData {
     villagesCovered: number;
   };
   notices: NoticeItem[];
+  gallery?: GalleryPhotoItem[];
 }
