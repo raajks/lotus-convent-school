@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   Award,
-  Bus,
   Calendar,
   Droplets,
   GraduationCap,
@@ -84,13 +83,6 @@ export function StudentProfileModal({
               label="Village / Sector"
               value={student.villageOrSector}
             />
-            <div className="sm:col-span-2">
-              <DetailCard
-                icon={<Bus className="w-4 h-4 text-amber-600" />}
-                label="Transport Route"
-                value={student.transportRoute || 'Self / Walk'}
-              />
-            </div>
           </div>
 
           <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">

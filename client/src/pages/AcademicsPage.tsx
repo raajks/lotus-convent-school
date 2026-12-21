@@ -35,7 +35,6 @@ export function AcademicsPage() {
                     <th className="py-3.5 px-4">Class</th>
                     <th className="py-3.5 px-4">Admission Fee (One-Time)</th>
                     <th className="py-3.5 px-4">Monthly Tuition</th>
-                    <th className="py-3.5 px-4">Transport (Optional / Mo)</th>
                     <th className="py-3.5 px-4">Exam Fee (Per Term)</th>
                     <th className="py-3.5 px-4">Annual Charges</th>
                   </tr>
@@ -46,7 +45,6 @@ export function AcademicsPage() {
                       <td className="py-3 px-4 font-extrabold text-[#1E3A8A]">{fs.className}</td>
                       <td className="py-3 px-4">{formatINR(fs.admissionFee)}</td>
                       <td className="py-3 px-4 font-bold text-slate-900">{formatINR(fs.monthlyTuitionFee)}</td>
-                      <td className="py-3 px-4">{formatINR(fs.transportFee)}</td>
                       <td className="py-3 px-4">{formatINR(fs.examFee)}</td>
                       <td className="py-3 px-4">{formatINR(fs.annualCharges)}</td>
                     </tr>

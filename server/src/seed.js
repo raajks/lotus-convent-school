@@ -1,4 +1,4 @@
-import path from 'path';
+﻿import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
@@ -22,14 +22,6 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
-const TRANSPORT_ROUTES = [
-  'Route 1 - Bambawar & Dujana',
-  'Route 2 - Badalpur & Chhapraula',
-  'Route 3 - Dadri Bypass & GT Road',
-  'Route 4 - Greater Noida West / Sector 16B',
-  'Self / Walk',
-];
-
 const DEMO_STUDENTS = [
   // Highlighted Demo Student (Class 8-A)
   {
@@ -44,7 +36,6 @@ const DEMO_STUDENTS = [
     motherName: 'Smt. Sunita Nagar',
     contactNo: '9811445521',
     villageOrSector: 'Bambawar, Greater Noida',
-    transportRoute: 'Self / Walk',
     bloodGroup: 'B+',
   },
   {
@@ -59,7 +50,6 @@ const DEMO_STUDENTS = [
     motherName: 'Smt. Kavita Bhati',
     contactNo: '9818223344',
     villageOrSector: 'Dujana, Greater Noida',
-    transportRoute: 'Route 1 - Bambawar & Dujana',
     bloodGroup: 'O+',
   },
   {
@@ -74,7 +64,6 @@ const DEMO_STUDENTS = [
     motherName: 'Smt. Meena Rawal',
     contactNo: '9717884412',
     villageOrSector: 'Badalpur, GT Road',
-    transportRoute: 'Route 2 - Badalpur & Chhapraula',
     bloodGroup: 'A+',
   },
   {
@@ -89,7 +78,6 @@ const DEMO_STUDENTS = [
     motherName: 'Smt. Rekha Tongar',
     contactNo: '9899661123',
     villageOrSector: 'Dadri, Gautam Buddha Nagar',
-    transportRoute: 'Route 3 - Dadri Bypass & GT Road',
     bloodGroup: 'AB+',
   },
   {
@@ -104,7 +92,6 @@ const DEMO_STUDENTS = [
     motherName: 'Smt. Pooja Kasana',
     contactNo: '9910557788',
     villageOrSector: 'Chhapraula, Greater Noida',
-    transportRoute: 'Route 2 - Badalpur & Chhapraula',
     bloodGroup: 'B+',
   },
   {
@@ -119,7 +106,6 @@ const DEMO_STUDENTS = [
     motherName: 'Smt. Suman Verma',
     contactNo: '9871332211',
     villageOrSector: 'Bambawar, Near Shiv Mandir',
-    transportRoute: 'Self / Walk',
     bloodGroup: 'O+',
   },
   // Pre-Primary (Nursery, LKG, UKG)
@@ -135,7 +121,6 @@ const DEMO_STUDENTS = [
     motherName: 'Smt. Neha Sharma',
     contactNo: '9811901122',
     villageOrSector: 'Bambawar, Greater Noida',
-    transportRoute: 'Self / Walk',
     bloodGroup: 'O+',
   },
   {
@@ -150,7 +135,6 @@ const DEMO_STUDENTS = [
     motherName: 'Smt. Ritu Chaudhary',
     contactNo: '9811776655',
     villageOrSector: 'Dujana, Greater Noida',
-    transportRoute: 'Route 1 - Bambawar & Dujana',
     bloodGroup: 'A+',
   },
   {
@@ -165,7 +149,6 @@ const DEMO_STUDENTS = [
     motherName: 'Smt. Anju Yadav',
     contactNo: '9958112233',
     villageOrSector: 'Badalpur, Greater Noida',
-    transportRoute: 'Route 2 - Badalpur & Chhapraula',
     bloodGroup: 'B+',
   },
   {
@@ -180,7 +163,6 @@ const DEMO_STUDENTS = [
     motherName: 'Smt. Shashi Rajput',
     contactNo: '9873221144',
     villageOrSector: 'Sector 16B, Greater Noida West',
-    transportRoute: 'Route 4 - Greater Noida West / Sector 16B',
     bloodGroup: 'O+',
   },
   // Primary (Classes 1 - 5)
@@ -196,7 +178,6 @@ const DEMO_STUDENTS = [
     motherName: 'Smt. Babita Singh',
     contactNo: '9810998877',
     villageOrSector: 'Dujana, Greater Noida',
-    transportRoute: 'Route 1 - Bambawar & Dujana',
     bloodGroup: 'A+',
   },
   {
@@ -211,7 +192,6 @@ const DEMO_STUDENTS = [
     motherName: 'Smt. Geeta Solanki',
     contactNo: '9891445566',
     villageOrSector: 'Dadri, Gautam Buddha Nagar',
-    transportRoute: 'Route 3 - Dadri Bypass & GT Road',
     bloodGroup: 'B+',
   },
   {
@@ -226,7 +206,6 @@ const DEMO_STUDENTS = [
     motherName: 'Smt. Seema Tyagi',
     contactNo: '9818554433',
     villageOrSector: 'Bisrakh, Greater Noida',
-    transportRoute: 'Route 4 - Greater Noida West / Sector 16B',
     bloodGroup: 'AB+',
   },
   {
@@ -241,7 +220,6 @@ const DEMO_STUDENTS = [
     motherName: 'Smt. Mamta Dedha',
     contactNo: '9711223399',
     villageOrSector: 'Bambawar, Greater Noida',
-    transportRoute: 'Self / Walk',
     bloodGroup: 'O+',
   },
   {
@@ -256,7 +234,6 @@ const DEMO_STUDENTS = [
     motherName: 'Smt. Shalini Gupta',
     contactNo: '9871887766',
     villageOrSector: 'Dadri Main Market',
-    transportRoute: 'Route 3 - Dadri Bypass & GT Road',
     bloodGroup: 'B+',
   },
   {
@@ -271,7 +248,6 @@ const DEMO_STUDENTS = [
     motherName: 'Smt. Vandana Chauhan',
     contactNo: '9811334477',
     villageOrSector: 'Badalpur, Greater Noida',
-    transportRoute: 'Route 2 - Badalpur & Chhapraula',
     bloodGroup: 'A+',
   },
   // Middle (Classes 6 - 7)
@@ -287,7 +263,6 @@ const DEMO_STUDENTS = [
     motherName: 'Smt. Kamlesh Sharma',
     contactNo: '9911667722',
     villageOrSector: 'Dujana, Greater Noida',
-    transportRoute: 'Route 1 - Bambawar & Dujana',
     bloodGroup: 'O+',
   },
   {
@@ -302,7 +277,6 @@ const DEMO_STUDENTS = [
     motherName: 'Smt. Pushpa Gurjar',
     contactNo: '9810224488',
     villageOrSector: 'Bambawar, Greater Noida',
-    transportRoute: 'Self / Walk',
     bloodGroup: 'B+',
   },
   // Middle Wing Extra Scholars (Classes 6 - 8)
@@ -318,7 +292,6 @@ const DEMO_STUDENTS = [
     motherName: 'Smt. Kusum Tomar',
     contactNo: '9873445599',
     villageOrSector: 'Chhapraula, GT Road',
-    transportRoute: 'Route 2 - Badalpur & Chhapraula',
     bloodGroup: 'A+',
   },
   {
@@ -333,7 +306,6 @@ const DEMO_STUDENTS = [
     motherName: 'Smt. Rashmi Mishra',
     contactNo: '9818669900',
     villageOrSector: 'Dadri, Greater Noida',
-    transportRoute: 'Route 3 - Dadri Bypass & GT Road',
     bloodGroup: 'AB+',
   },
   {
@@ -348,7 +320,6 @@ const DEMO_STUDENTS = [
     motherName: 'Smt. Neeru Bansal',
     contactNo: '9811552200',
     villageOrSector: 'Sector Zeta, Greater Noida',
-    transportRoute: 'Route 4 - Greater Noida West / Sector 16B',
     bloodGroup: 'O+',
   },
   {
@@ -363,7 +334,6 @@ const DEMO_STUDENTS = [
     motherName: 'Smt. Preeti Tiwari',
     contactNo: '9717334455',
     villageOrSector: 'Dujana, Greater Noida',
-    transportRoute: 'Route 1 - Bambawar & Dujana',
     bloodGroup: 'B+',
   },
 ];
@@ -462,7 +432,6 @@ function buildFeeStructureForClass(className) {
       academicYear: '2026-27',
       admissionFee: 3000,
       monthlyTuitionFee: 1100,
-      transportFee: 700,
       examFee: 600,
       annualCharges: 1200,
     };
@@ -473,7 +442,6 @@ function buildFeeStructureForClass(className) {
       academicYear: '2026-27',
       admissionFee: 3500,
       monthlyTuitionFee: 1350,
-      transportFee: 750,
       examFee: 750,
       annualCharges: 1500,
     };
@@ -484,7 +452,6 @@ function buildFeeStructureForClass(className) {
       academicYear: '2026-27',
       admissionFee: 4000,
       monthlyTuitionFee: 1650,
-      transportFee: 800,
       examFee: 900,
       annualCharges: 1800,
     };
@@ -494,7 +461,6 @@ function buildFeeStructureForClass(className) {
     academicYear: '2026-27',
     admissionFee: 5000,
     monthlyTuitionFee: 2100,
-    transportFee: 850,
     examFee: 1100,
     annualCharges: 2200,
   };
@@ -588,7 +554,6 @@ async function seed() {
   for (let idx = 0; idx < createdStudents.length; idx++) {
     const st = createdStudents[idx];
     const fs = structureMap.get(st.className);
-    const usesBus = st.transportRoute !== 'Self / Walk';
 
     // Give first 3 quarters to most students; leave Dec dues pending so Pending Dues Tracker shines
     const quartersToPay = idx % 4 === 0 ? 3 : idx % 3 === 0 ? 2 : 3;
@@ -597,9 +562,6 @@ async function seed() {
       const feeHeads = [
         { head: `Tuition Fee (${pm.month})`, amount: fs.monthlyTuitionFee * pm.count },
       ];
-      if (usesBus) {
-        feeHeads.push({ head: `Transport Fee (${pm.month})`, amount: fs.transportFee * pm.count });
-      }
       if (q === 0) {
         feeHeads.push({ head: 'Annual Charges (2026-27)', amount: fs.annualCharges });
       }
@@ -716,7 +678,7 @@ async function seed() {
       section: 'A',
       subject: 'Science',
       title: 'Force & Pressure Lab Diagram',
-      description: 'Draw neat labelled diagrams illustrating atmospheric pressure and Pascal’s law experiment on A4 sheet.',
+      description: 'Draw neat labelled diagrams illustrating atmospheric pressure and Pascalâ€™s law experiment on A4 sheet.',
       dueDate: toISODateString(new Date(Date.now() + 3 * 86400000)),
       teacherId: createdTeachers[1]._id,
       teacherName: createdTeachers[1].name,
@@ -746,7 +708,7 @@ async function seed() {
       section: 'A',
       subject: 'Science',
       title: 'Light & Reflection Lab Worksheet',
-      description: 'Complete concave/convex mirror diagram sheet Q1–Q10.',
+      description: 'Complete concave/convex mirror diagram sheet Q1â€“Q10.',
       dueDate: toISODateString(new Date(Date.now() + 2 * 86400000)),
       teacherId: createdTeachers[1]._id,
       teacherName: createdTeachers[1].name,
@@ -844,7 +806,7 @@ async function seed() {
     {
       title: 'Admissions Open for Session 2026-27 (Nursery to Class 8)',
       content:
-        'Registration forms for the new academic session 2026-27 are available at the School Reception (Bambawar Campus) and online via our website. Scholarship merit test for Classes 4–8 is scheduled on Saturday.',
+        'Registration forms for the new academic session 2026-27 are available at the School Reception (Bambawar Campus) and online via our website. Scholarship merit test for Classes 4â€“8 is scheduled on Saturday.',
       category: 'General',
       targetAudience: 'All',
       eventDate: '2026-12-20',
@@ -862,7 +824,7 @@ async function seed() {
       createdBy: 'Dr. Rajeshwari Sharma',
     },
     {
-      title: 'Annual Sports Meet & Cultural Fest — "Lotus Utsav 2026"',
+      title: 'Annual Sports Meet & Cultural Fest â€” "Lotus Utsav 2026"',
       content:
         'Practice schedules for track events, Kho-Kho, Kabaddi, and cultural performances are live. Students must wear house uniforms during practice hours.',
       category: 'Event',
@@ -903,7 +865,7 @@ async function seed() {
       villageAddress: 'Bambawar, Near Main Chauraha',
       previousSchool: 'Delhi Public Academy, Dadri',
       status: 'New',
-      notes: 'Interested in school bus from Bambawar',
+      notes: 'Interested in Class 6 admission from Bambawar',
     },
     {
       studentName: 'Avni Sharma',
@@ -923,7 +885,7 @@ async function seed() {
       villageAddress: 'Badalpur, GT Road',
       previousSchool: 'St. Xavier High School',
       status: 'Called',
-      notes: 'Asked about transport route & Class 8 syllabus',
+      notes: 'Asked about Class 8 syllabus & school timings',
     },
     {
       studentName: 'Navya Tongar',
@@ -947,7 +909,7 @@ async function seed() {
         className: st.className,
         section: st.section,
         academicYear: '2026-27',
-        term: 'Term 2 (Oct–Mar)',
+        term: 'Term 2 (Octâ€“Mar)',
         reportDate: toISODateString(),
         punctuality: i % 3 === 0 ? 'Excellent' : 'Good',
         classroomConduct: 'Excellent',
@@ -978,7 +940,7 @@ async function seed() {
         className: st.className,
         section: st.section,
         academicYear: '2026-27',
-        term: 'Term 1 (Apr–Sep)',
+        term: 'Term 1 (Aprâ€“Sep)',
         reportDate: '2026-09-25',
         punctuality: 'Excellent',
         classroomConduct: 'Excellent',
@@ -1020,7 +982,7 @@ async function seed() {
       uploadedBy: 'Admin',
     },
     {
-      title: 'Annual Cultural Function — Lotus Utsav',
+      title: 'Annual Cultural Function â€” Lotus Utsav',
       category: 'Annual Function',
       imageUrl: '/images/annual-function.jpg',
       description: 'Students showcasing classical dance, drama, and academic awards on our Annual Day stage.',

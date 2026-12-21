@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Search, Pencil, Trash2, Bus, Eye } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, Eye } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
-import { CLASS_LIST, SECTIONS, TRANSPORT_ROUTES } from '../../../lib/constants';
+import { CLASS_LIST, SECTIONS } from '../../../lib/constants';
 import { Student } from '../../../types';
 import { Modal } from '../../common/Modal';
 import { StudentProfileModal } from '../PersonProfileModals';
@@ -22,7 +22,6 @@ const EMPTY_FORM = {
   motherName: '',
   contactNo: '',
   villageOrSector: '',
-  transportRoute: 'Self / Walk',
   status: 'Active',
 };
 
@@ -83,7 +82,6 @@ export function StudentManager({ onToast }: StudentManagerProps) {
       motherName: st.motherName || '',
       contactNo: st.contactNo,
       villageOrSector: st.villageOrSector,
-      transportRoute: st.transportRoute,
       status: st.status,
     });
     setModalOpen(true);
@@ -198,7 +196,7 @@ export function StudentManager({ onToast }: StudentManagerProps) {
                 <th className="py-3.5 px-4">Student Name</th>
                 <th className="py-3.5 px-4">Class & Roll</th>
                 <th className="py-3.5 px-4">Father / Contact</th>
-                <th className="py-3.5 px-4">Village & Transport</th>
+                <th className="py-3.5 px-4">Village / Sector</th>
                 <th className="py-3.5 px-4">Status</th>
                 <th className="py-3.5 px-4 text-right">Actions</th>
               </tr>
@@ -242,9 +240,6 @@ export function StudentManager({ onToast }: StudentManagerProps) {
                     </td>
                     <td className="py-3 px-4">
                       <div className="text-slate-800 text-xs font-semibold">{st.villageOrSector}</div>
-                      <div className="inline-flex items-center gap-1 text-[11px] text-amber-700 font-medium mt-0.5">
-                        <Bus className="w-3 h-3" /> {st.transportRoute}
-                      </div>
                     </td>
                     <td className="py-3 px-4">
                       <span
@@ -410,20 +405,6 @@ export function StudentManager({ onToast }: StudentManagerProps) {
               placeholder="e.g., Bambawar, Greater Noida"
               className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
             />
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-slate-600 mb-1">Transport Route</label>
-            <select
-              value={form.transportRoute}
-              onChange={(e) => setForm({ ...form, transportRoute: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
-            >
-              {TRANSPORT_ROUTES.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
           </div>
           <div>
             <label className="block text-xs font-bold text-slate-600 mb-1">Status</label>

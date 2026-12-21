@@ -68,7 +68,6 @@ export default function AdminStudentsFeesScreen() {
   // Collect Fee Form state
   const [monthsCovered, setMonthsCovered] = useState('Jan–Mar 2027');
   const [tuitionAmt, setTuitionAmt] = useState('');
-  const [transportAmt, setTransportAmt] = useState('');
   const [examOtherAmt, setExamOtherAmt] = useState('');
   const [paymentMode, setPaymentMode] = useState<PaymentMode>('UPI');
   const [transactionRef, setTransactionRef] = useState('');
@@ -127,7 +126,6 @@ export default function AdminStudentsFeesScreen() {
     setSelectedRow(row);
     setMonthsCovered('Jan–Mar 2027');
     setTuitionAmt(String(row.feeStructure?.monthlyTuitionFee || 1200));
-    setTransportAmt(row.usesTransport ? String(row.feeStructure?.transportFee || 600) : '0');
     setExamOtherAmt('0');
     setPaymentMode('UPI');
     setTransactionRef('');
@@ -143,11 +141,9 @@ export default function AdminStudentsFeesScreen() {
 
     const heads: { head: string; amount: number }[] = [];
     const tAmt = Number(tuitionAmt) || 0;
-    const trAmt = Number(transportAmt) || 0;
     const exAmt = Number(examOtherAmt) || 0;
 
     if (tAmt > 0) heads.push({ head: 'Tuition Fee', amount: tAmt });
-    if (trAmt > 0) heads.push({ head: 'Transport Fee', amount: trAmt });
     if (exAmt > 0) heads.push({ head: 'Exam / Annual Charges', amount: exAmt });
 
     if (heads.length === 0) {
@@ -444,15 +440,6 @@ export default function AdminStudentsFeesScreen() {
                   />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.inputLbl}>Transport (₹)</Text>
-                  <TextInput
-                    style={styles.input}
-                    value={transportAmt}
-                    onChangeText={setTransportAmt}
-                    keyboardType="numeric"
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
                   <Text style={styles.inputLbl}>Exam/Other (₹)</Text>
                   <TextInput
                     style={styles.input}
@@ -489,7 +476,7 @@ export default function AdminStudentsFeesScreen() {
               />
 
               <PrimaryButton
-                title={`Collect Fee (${formatINR((Number(tuitionAmt) || 0) + (Number(transportAmt) || 0) + (Number(examOtherAmt) || 0))})`}
+                title={`Collect Fee (${formatINR((Number(tuitionAmt) || 0) + (Number(examOtherAmt) || 0))})`}
                 onPress={() => void handleCollectFee()}
                 loading={collecting}
                 style={{ marginTop: 14 }}

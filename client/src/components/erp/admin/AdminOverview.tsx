@@ -105,7 +105,7 @@ export function AdminOverview({
                 <TrendingUp className="w-5 h-5 text-[#F59E0B]" />
                 Monthly Fee Collection (Session 2026-27)
               </h3>
-              <p className="text-xs text-slate-500">Collected tuition, transport & exam fees in INR (₹)</p>
+              <p className="text-xs text-slate-500">Collected tuition, exam & annual fees in INR (₹)</p>
             </div>
             <button
               type="button"

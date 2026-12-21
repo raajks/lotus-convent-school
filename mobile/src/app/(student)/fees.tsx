@@ -109,14 +109,6 @@ export default function StudentFeesScreen() {
             <Text style={styles.sectionTitle}>Class Fee Structure ({feeStructure.className})</Text>
             <View style={{ gap: 6, marginTop: 10 }}>
               <Row label="Monthly Tuition Fee" value={formatINR(feeStructure.monthlyTuitionFee)} />
-              <Row
-                label="Monthly Transport Fee"
-                value={
-                  summary?.usesTransport
-                    ? formatINR(feeStructure.transportFee)
-                    : 'Not Availed (Self)'
-                }
-              />
               <Row label="Exam Fee" value={formatINR(feeStructure.examFee)} />
               <Row label="Annual Charges" value={formatINR(feeStructure.annualCharges)} />
             </View>

@@ -14,7 +14,6 @@ const studentSchema = new mongoose.Schema(
     motherName: { type: String, trim: true, default: '' },
     contactNo: { type: String, required: true, trim: true },
     villageOrSector: { type: String, required: true, trim: true },
-    transportRoute: { type: String, default: 'Self / Walk', trim: true },
     bloodGroup: { type: String, default: 'B+', trim: true },
     status: {
       type: String,

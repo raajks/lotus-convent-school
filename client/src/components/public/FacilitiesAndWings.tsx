@@ -3,7 +3,7 @@ import {
   Cpu,
   FlaskConical,
   Library,
-  Bus,
+  ShieldCheck,
   Trophy,
   Baby,
   BookOpen,
@@ -38,9 +38,9 @@ const FACILITIES = [
     color: 'bg-emerald-50 text-emerald-700',
   },
   {
-    title: 'Safe School Transport',
-    desc: 'Reliable bus & van routes covering Bambawar, Dujana, Badalpur, Dadri, Chhapraula & Greater Noida sectors.',
-    icon: Bus,
+    title: 'Safe & CCTV Campus',
+    desc: '24×7 CCTV surveillance, disciplined gated premises, pure RO drinking water, and attentive care.',
+    icon: ShieldCheck,
     color: 'bg-indigo-50 text-[#1E3A8A]',
   },
   {

@@ -180,7 +180,6 @@ export default function StudentProfileScreen() {
             value={st ? `${st.className} - ${st.section}` : '-'}
           />
           <DetailRow label="Session" value="2026 - 2027" />
-          <DetailRow label="Transport Route" value={st?.transportRoute || 'Self / Walk'} />
           <DetailRow label="School" value={SCHOOL_INFO.name} last />
         </View>
 

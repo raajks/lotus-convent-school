@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, GraduationCap, ShieldCheck, Bus, Award, LogIn } from 'lucide-react';
+import { ArrowRight, GraduationCap, ShieldCheck, MapPin, Award, LogIn } from 'lucide-react';
 import { SCHOOL_META } from '../../lib/constants';
 
 interface HeroSectionProps {
@@ -77,7 +77,7 @@ export function HeroSection({ stats }: HeroSectionProps) {
                 { val: stats?.classes || 'Nursery–VIII', label: 'English Medium Wings', gold: true },
                 { val: stats ? `${stats.students}+` : '22+', label: 'Active ERP Scholars', gold: false },
                 { val: stats ? `${stats.teachers}+` : '7+', label: 'Qualified Educators', gold: true },
-                { val: '100%', label: 'Safe Transport & CCTV', gold: false },
+                { val: '100%', label: 'CCTV Secured Campus', gold: false },
               ].map((m, idx) => (
                 <motion.div
                   key={m.label}
@@ -124,8 +124,8 @@ export function HeroSection({ stats }: HeroSectionProps) {
                     <span>Smart Classes</span>
                   </div>
                   <div className="flex items-center gap-1.5 text-blue-100">
-                    <Bus className="w-4 h-4 text-amber-400 shrink-0" />
-                    <span>Dadri & Dujana</span>
+                    <MapPin className="w-4 h-4 text-amber-400 shrink-0" />
+                    <span>Bambawar Campus</span>
                   </div>
                   <div className="flex items-center gap-1.5 text-blue-100">
                     <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />

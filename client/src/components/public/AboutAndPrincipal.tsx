@@ -80,7 +80,7 @@ export function AboutAndPrincipal() {
                   elders, and culture.
                 </p>
                 <p>
-                  With our dedicated faculty, smart classrooms, safe transport network across Dadri and Greater Noida,
+                  With our dedicated faculty, smart classrooms, disciplined campus environment,
                   and transparent digital School ERP portal, parents remain connected with their child’s attendance,
                   homework, and progress every single day.
                 </p>

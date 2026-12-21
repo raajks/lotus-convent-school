@@ -4,7 +4,6 @@ import {
   IndianRupee,
   BookOpen,
   Award,
-  Bus,
   BellRing,
   Printer,
   TrendingUp,
@@ -84,9 +83,9 @@ export function StudentOverview({
         </div>
         <div className="px-4 py-2.5 rounded-2xl bg-white/10 border border-white/15 text-xs space-y-1">
           <div className="inline-flex items-center gap-1.5 text-amber-300 font-bold">
-            <Bus className="w-4 h-4" /> Transport Route
+            <ShieldCheck className="w-4 h-4" /> Academic Session
           </div>
-          <div className="text-white font-semibold">{student.transportRoute}</div>
+          <div className="text-white font-semibold">2026-27 • {student.status}</div>
         </div>
       </div>
 

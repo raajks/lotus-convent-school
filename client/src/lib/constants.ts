@@ -31,14 +31,6 @@ export const CLASS_LIST = [
 
 export const SECTIONS = ['A', 'B'] as const;
 
-export const TRANSPORT_ROUTES = [
-  'Self / Walk',
-  'Route 1 - Bambawar & Dujana',
-  'Route 2 - Badalpur & Chhapraula',
-  'Route 3 - Dadri Bypass & GT Road',
-  'Route 4 - Greater Noida West / Sector 16B',
-] as const;
-
 export const GALLERY_CATEGORIES = [
   'Campus & Building',
   'Classrooms & Labs',

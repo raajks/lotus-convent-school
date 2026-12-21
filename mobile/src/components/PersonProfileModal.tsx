@@ -47,7 +47,6 @@ export function StudentProfileModal({
               <InfoRow label="Date of Birth" value={student.dob || 'Not Recorded'} />
               <InfoRow label="Blood Group" value={student.bloodGroup || 'Not Specified'} />
               <InfoRow label="Village / Sector" value={student.villageOrSector} />
-              <InfoRow label="Transport Route" value={student.transportRoute || 'Self / Walk'} />
               <InfoRow label="Contact Number" value={student.contactNo} />
               <InfoRow label="Academic Session" value={SCHOOL_INFO.academicYear} />
             </View>

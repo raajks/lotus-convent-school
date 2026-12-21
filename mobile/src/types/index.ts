@@ -14,9 +14,8 @@ export interface StudentProfile {
   dob?: string;
   fatherName: string;
   motherName?: string;
-  contactNo: string;
+    contactNo: string;
   villageOrSector: string;
-  transportRoute?: string;
   bloodGroup?: string;
   status: string;
 }
@@ -78,7 +77,6 @@ export interface FeeStructureItem {
   academicYear: string;
   admissionFee: number;
   monthlyTuitionFee: number;
-  transportFee: number;
   examFee: number;
   annualCharges: number;
 }
@@ -112,10 +110,8 @@ export interface FeeSummary {
   totalBilled: number;
   totalPaid: number;
   pendingDue: number;
-  usesTransport: boolean;
   breakdown?: {
     tuitionBilled: number;
-    transportBilled: number;
     examBilled: number;
     annualCharges: number;
     monthsElapsed: number;
@@ -128,7 +124,6 @@ export interface AdminLedgerRow {
   totalBilled: number;
   totalPaid: number;
   pendingDue: number;
-  usesTransport: boolean;
   payments: FeePaymentItem[];
 }
 

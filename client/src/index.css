@@ -50,6 +50,11 @@
     print-color-adjust: exact !important;
   }
 
+  /* When printing an official receipt/report modal, hide everything else on the page */
+  body.is-printing-modal > *:not(.print-modal-wrapper) {
+    display: none !important;
+  }
+
   .no-print {
     display: none !important;
   }
@@ -67,6 +72,7 @@
     max-width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
+    overflow: visible !important;
     box-shadow: none !important;
     border-radius: 0 !important;
   }
@@ -74,8 +80,11 @@
   .print-modal-wrapper {
     position: static !important;
     inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
     background: transparent !important;
     padding: 0 !important;
+    margin: 0 !important;
     overflow: visible !important;
     display: block !important;
   }
@@ -84,9 +93,12 @@
     max-width: 100% !important;
     width: 100% !important;
     max-height: none !important;
+    height: auto !important;
     overflow: visible !important;
     box-shadow: none !important;
     border: none !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
     padding: 0 !important;
   }
 }

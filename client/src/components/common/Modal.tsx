@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 interface ModalProps {
@@ -18,12 +19,20 @@ export function Modal({
   isPrintModal = false,
   children,
 }: ModalProps) {
+  useEffect(() => {
+    if (!open || !isPrintModal) return undefined;
+    document.body.classList.add('is-printing-modal');
+    return () => {
+      document.body.classList.remove('is-printing-modal');
+    };
+  }, [open, isPrintModal]);
+
   if (!open) return null;
 
-  return (
+  const modalContent = (
     <div
       className={`fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto ${
-        isPrintModal ? 'print-modal-wrapper' : ''
+        isPrintModal ? 'print-modal-wrapper' : 'no-print'
       }`}
     >
       <div
@@ -46,4 +55,6 @@ export function Modal({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }

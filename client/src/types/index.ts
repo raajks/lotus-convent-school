@@ -13,7 +13,6 @@ export interface Student {
   motherName?: string;
   contactNo: string;
   villageOrSector: string;
-  transportRoute: string;
   bloodGroup?: string;
   status: 'Active' | 'Inactive' | 'TC Issued';
 }
@@ -50,7 +49,6 @@ export interface FeeStructure {
   academicYear: string;
   admissionFee: number;
   monthlyTuitionFee: number;
-  transportFee: number;
   examFee: number;
   annualCharges: number;
 }
@@ -84,10 +82,8 @@ export interface FeeSummary {
   totalBilled: number;
   totalPaid: number;
   pendingDue: number;
-  usesTransport: boolean;
   breakdown: {
     tuitionBilled: number;
-    transportBilled: number;
     examBilled: number;
     annualCharges: number;
     monthsElapsed: number;

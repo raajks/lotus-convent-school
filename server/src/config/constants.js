@@ -78,19 +78,14 @@ export function toISODateString(dateInput = new Date()) {
 
 /**
  * Computes expected fee billed to date (9 months Apr-Dec for 2026-27 session)
- * plus one term exam fee and transport fee if student uses school transport.
+ * plus one term exam fee and annual charges.
  */
-export function computeStudentFeeSummary(student, feeStructure, payments = [], monthsElapsed = 9) {
+export function computeStudentFeeSummary(_student, feeStructure, payments = [], monthsElapsed = 9) {
   const baseTuition = (feeStructure?.monthlyTuitionFee || 0) * monthsElapsed;
-  const usesTransport =
-    student?.transportRoute &&
-    student.transportRoute !== 'Self / Walk' &&
-    student.transportRoute !== 'None';
-  const transportBilled = usesTransport ? (feeStructure?.transportFee || 0) * monthsElapsed : 0;
   const examBilled = feeStructure?.examFee || 0;
   const annualCharges = feeStructure?.annualCharges || 0;
 
-  const totalBilled = baseTuition + transportBilled + examBilled + annualCharges;
+  const totalBilled = baseTuition + examBilled + annualCharges;
   const totalPaid = payments.reduce((sum, p) => sum + (p.totalAmount || 0), 0);
   const pendingDue = Math.max(0, totalBilled - totalPaid);
 
@@ -98,10 +93,8 @@ export function computeStudentFeeSummary(student, feeStructure, payments = [], m
     totalBilled,
     totalPaid,
     pendingDue,
-    usesTransport,
     breakdown: {
       tuitionBilled: baseTuition,
-      transportBilled,
       examBilled,
       annualCharges,
       monthsElapsed,

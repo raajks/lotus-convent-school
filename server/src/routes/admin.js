@@ -215,7 +215,6 @@ router.post('/students', async (req, res) => {
       motherName = '',
       contactNo,
       villageOrSector,
-      transportRoute = 'Self / Walk',
       status = 'Active',
     } = req.body;
 
@@ -240,7 +239,6 @@ router.post('/students', async (req, res) => {
       motherName: motherName.trim(),
       contactNo: contactNo.trim(),
       villageOrSector: villageOrSector.trim(),
-      transportRoute: transportRoute.trim() || 'Self / Walk',
       status,
     });
 
@@ -543,13 +541,12 @@ router.get('/fee-structures', async (_req, res) => {
 
 router.put('/fee-structures/:id', async (req, res) => {
   try {
-    const { admissionFee, monthlyTuitionFee, transportFee, examFee, annualCharges } = req.body;
+    const { admissionFee, monthlyTuitionFee, examFee, annualCharges } = req.body;
     const updated = await FeeStructure.findByIdAndUpdate(
       req.params.id,
       {
         admissionFee: Number(admissionFee),
         monthlyTuitionFee: Number(monthlyTuitionFee),
-        transportFee: Number(transportFee),
         examFee: Number(examFee),
         annualCharges: Number(annualCharges || 0),
       },

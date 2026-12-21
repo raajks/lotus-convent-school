@@ -12,7 +12,6 @@ interface LedgerEntry {
   totalBilled: number;
   totalPaid: number;
   pendingDue: number;
-  usesTransport: boolean;
   payments: FeePayment[];
 }
 
@@ -79,11 +78,6 @@ export function FeeManager({ onToast }: FeeManagerProps) {
         head: 'Monthly Tuition Fee',
         amount: fs?.monthlyTuitionFee || 1500,
         checked: true,
-      },
-      {
-        head: 'Transport Fee',
-        amount: fs?.transportFee || 750,
-        checked: entry.usesTransport,
       },
       {
         head: 'Exam Fee',
@@ -159,6 +153,7 @@ export function FeeManager({ onToast }: FeeManagerProps) {
 
   return (
     <div className="space-y-5">
+      <div className="no-print space-y-5">
       {/* Sub-navigation & Summary Banner */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2">
@@ -324,7 +319,6 @@ export function FeeManager({ onToast }: FeeManagerProps) {
                   <th className="py-3.5 px-4">Class</th>
                   <th className="py-3.5 px-4">Admission Fee</th>
                   <th className="py-3.5 px-4">Monthly Tuition</th>
-                  <th className="py-3.5 px-4">Transport (Monthly)</th>
                   <th className="py-3.5 px-4">Exam Fee</th>
                   <th className="py-3.5 px-4">Annual Charges</th>
                   <th className="py-3.5 px-4 text-right">Action</th>
@@ -336,7 +330,6 @@ export function FeeManager({ onToast }: FeeManagerProps) {
                     <td className="py-3 px-4 font-extrabold text-[#1E3A8A]">{fs.className}</td>
                     <td className="py-3 px-4">{formatINR(fs.admissionFee)}</td>
                     <td className="py-3 px-4 font-bold">{formatINR(fs.monthlyTuitionFee)}</td>
-                    <td className="py-3 px-4">{formatINR(fs.transportFee)}</td>
                     <td className="py-3 px-4">{formatINR(fs.examFee)}</td>
                     <td className="py-3 px-4">{formatINR(fs.annualCharges)}</td>
                     <td className="py-3 px-4 text-right">
@@ -530,18 +523,6 @@ export function FeeManager({ onToast }: FeeManagerProps) {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">Monthly Transport Fee (₹)</label>
-              <input
-                type="number"
-                required
-                value={editingStruct.transportFee}
-                onChange={(e) =>
-                  setEditingStruct({ ...editingStruct, transportFee: Number(e.target.value) })
-                }
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-              />
-            </div>
-            <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">Exam Fee (₹)</label>
               <input
                 type="number"
@@ -553,7 +534,7 @@ export function FeeManager({ onToast }: FeeManagerProps) {
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
               />
             </div>
-            <div className="col-span-2">
+            <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">Annual Charges (₹)</label>
               <input
                 type="number"
@@ -583,6 +564,7 @@ export function FeeManager({ onToast }: FeeManagerProps) {
           </form>
         )}
       </Modal>
+      </div>
 
       {/* Printable Fee Receipt Modal */}
       <Modal
