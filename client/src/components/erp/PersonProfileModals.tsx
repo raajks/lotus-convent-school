@@ -83,6 +83,13 @@ export function StudentProfileModal({
               label="Village / Sector"
               value={student.villageOrSector}
             />
+            {student.accountEmail && (
+              <DetailCard
+                icon={<Mail className="w-4 h-4 text-[#1E3A8A]" />}
+                label="App Login Email"
+                value={student.accountEmail}
+              />
+            )}
           </div>
 
           <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">

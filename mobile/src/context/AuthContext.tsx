@@ -9,6 +9,7 @@ interface AuthContextValue {
   signIn: (identifier: string, password: string) => Promise<AuthUser>;
   signOut: () => Promise<void>;
   refreshSession: () => Promise<void>;
+  updateUser: (nextUser: AuthUser) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -78,8 +79,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     router.replace('/login');
   }, []);
 
+  const updateUser = useCallback(async (nextUser: AuthUser) => {
+    setUser(nextUser);
+    await tokenStorage.setUser(nextUser);
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ user, isLoading, signIn, signOut, refreshSession }}>
+    <AuthContext.Provider value={{ user, isLoading, signIn, signOut, refreshSession, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

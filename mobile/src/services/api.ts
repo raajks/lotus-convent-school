@@ -267,13 +267,33 @@ export const authApi = {
       suppressUnauthorizedEvent: true,
     }),
   me: () => request<{ user: AuthUser }>('/auth/me'),
+  updateProfile: (payload: Record<string, unknown>) =>
+    request<{ message: string; user: AuthUser }>('/auth/profile', {
+      method: 'PUT',
+      body: payload,
+    }),
+  changePassword: (payload: { currentPassword: string; newPassword: string }) =>
+    request<{ message: string }>('/auth/password', {
+      method: 'PUT',
+      body: payload,
+    }),
 };
 
 export const adminApi = {
   getDashboard: () => request<AdminDashboardResponse>('/admin/dashboard'),
   getStudents: (params?: { className?: string; section?: string; search?: string; status?: string }) =>
     request<{ students: StudentProfile[] }>('/admin/students', { query: params }),
+  updateStudent: (id: string, payload: Record<string, unknown>) =>
+    request<{ message: string; student: StudentProfile }>(`/admin/students/${id}`, {
+      method: 'PUT',
+      body: payload,
+    }),
   getTeachers: () => request<{ teachers: TeacherProfile[] }>('/admin/teachers'),
+  updateTeacher: (id: string, payload: Record<string, unknown>) =>
+    request<{ message: string; teacher: TeacherProfile }>(`/admin/teachers/${id}`, {
+      method: 'PUT',
+      body: payload,
+    }),
   getFeeLedger: (params?: { className?: string; search?: string }) =>
     request<{ ledger: AdminLedgerRow[]; recentPayments: FeePaymentItem[]; school: typeof SCHOOL_INFO }>(
       '/admin/fees/ledger',

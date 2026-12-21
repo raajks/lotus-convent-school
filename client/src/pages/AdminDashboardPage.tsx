@@ -86,7 +86,7 @@ export function AdminDashboardPage() {
       {activeTab === 'fees' && <FeeManager onToast={pushToast} />}
       {activeTab === 'content' && <ContentGalleryManager onToast={pushToast} />}
       {activeTab === 'enquiries' && <AdmissionCrm onToast={pushToast} />}
-      {activeTab === 'profile' && <UserProfilePanel />}
+      {activeTab === 'profile' && <UserProfilePanel onToast={pushToast} />}
 
       <ToastContainer
         toasts={toasts}

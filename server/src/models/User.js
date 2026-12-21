@@ -13,6 +13,8 @@ const userSchema = new mongoose.Schema(
       required: true,
     },
     designation: { type: String, trim: true },
+    phone: { type: String, trim: true, default: '' },
+    address: { type: String, trim: true, default: '' },
     studentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Student' },
     teacherId: { type: mongoose.Schema.Types.ObjectId, ref: 'Teacher' },
     isActive: { type: Boolean, default: true },

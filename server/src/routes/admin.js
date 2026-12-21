@@ -168,6 +168,19 @@ router.get('/dashboard', async (_req, res) => {
   }
 });
 
+async function attachStudentAccountEmails(students) {
+  if (!students.length) return students;
+  const studentIds = students.map((s) => s._id);
+  const linkedUsers = await User.find({ studentId: { $in: studentIds } })
+    .select('studentId email')
+    .lean();
+  const emailMap = new Map(linkedUsers.map((u) => [String(u.studentId), u.email]));
+  return students.map((s) => ({
+    ...s,
+    accountEmail: emailMap.get(String(s._id)) || '',
+  }));
+}
+
 // ======================== STUDENTS CRUD ========================
 router.get('/students', async (req, res) => {
   try {
@@ -195,7 +208,8 @@ router.get('/students', async (req, res) => {
       return a.rollNo - b.rollNo;
     });
 
-    return res.json({ students });
+    const enriched = await attachStudentAccountEmails(students);
+    return res.json({ students: enriched });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to load students.', error: error.message });
   }
@@ -211,30 +225,48 @@ router.post('/students', async (req, res) => {
       section = 'A',
       gender = 'Male',
       dob = '',
+      bloodGroup = 'B+',
       fatherName,
       motherName = '',
       contactNo,
       villageOrSector,
       status = 'Active',
+      accountEmail,
+      newPassword,
     } = req.body;
 
     if (!admissionNo?.trim() || !name?.trim() || !className || !fatherName?.trim() || !contactNo?.trim() || !villageOrSector?.trim()) {
       return res.status(400).json({ message: 'Please fill all required student fields.' });
     }
 
-    const exists = await Student.findOne({ admissionNo: admissionNo.trim() });
+    if (newPassword && String(newPassword).trim().length < 6) {
+      return res.status(400).json({ message: 'Login password must be at least 6 characters.' });
+    }
+
+    const cleanAdmNo = admissionNo.trim();
+    const exists = await Student.findOne({ admissionNo: cleanAdmNo });
     if (exists) {
-      return res.status(409).json({ message: `Admission No. ${admissionNo} already exists.` });
+      return res.status(409).json({ message: `Admission No. ${cleanAdmNo} already exists.` });
+    }
+
+    const studentEmail = accountEmail?.trim()
+      ? accountEmail.trim().toLowerCase()
+      : `${cleanAdmNo.toLowerCase().replace(/[^a-z0-9]/g, '')}@student.lotusconventschool.in`;
+
+    const emailExists = await User.findOne({ email: studentEmail });
+    if (emailExists) {
+      return res.status(409).json({ message: `Email ${studentEmail} is already linked to another user.` });
     }
 
     const student = await Student.create({
-      admissionNo: admissionNo.trim(),
+      admissionNo: cleanAdmNo,
       rollNo: Number(rollNo) || 1,
       name: name.trim(),
       className,
       section,
       gender,
-      dob,
+      dob: String(dob || '').trim(),
+      bloodGroup: String(bloodGroup || 'B+').trim(),
       fatherName: fatherName.trim(),
       motherName: motherName.trim(),
       contactNo: contactNo.trim(),
@@ -242,12 +274,11 @@ router.post('/students', async (req, res) => {
       status,
     });
 
-    const studentEmail = `${student.admissionNo.toLowerCase().replace(/[^a-z0-9]/g, '')}@student.lotusconventschool.in`;
     const user = await User.create({
       name: student.name,
       email: studentEmail,
       loginId: student.admissionNo,
-      password: process.env.DEFAULT_STUDENT_PASSWORD || 'Lotus@Student2026',
+      password: newPassword?.trim() || process.env.DEFAULT_STUDENT_PASSWORD || 'Lotus@Student2026',
       role: 'student',
       designation: `${student.className}-${student.section}`,
       studentId: student._id,
@@ -256,7 +287,10 @@ router.post('/students', async (req, res) => {
     student.userId = user._id;
     await student.save();
 
-    return res.status(201).json({ message: 'Student added successfully.', student });
+    return res.status(201).json({
+      message: 'Student added successfully.',
+      student: { ...student.toObject(), accountEmail: user.email },
+    });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to create student.', error: error.message });
   }
@@ -264,22 +298,115 @@ router.post('/students', async (req, res) => {
 
 router.put('/students/:id', async (req, res) => {
   try {
-    const updated = await Student.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true,
-    });
-    if (!updated) return res.status(404).json({ message: 'Student not found.' });
+    const existingStudent = await Student.findById(req.params.id);
+    if (!existingStudent) return res.status(404).json({ message: 'Student not found.' });
 
-    if (updated.userId) {
-      await User.findByIdAndUpdate(updated.userId, {
-        name: updated.name,
-        loginId: updated.admissionNo,
-        designation: `${updated.className}-${updated.section}`,
-        isActive: updated.status === 'Active',
+    const {
+      admissionNo,
+      rollNo,
+      name,
+      className,
+      section,
+      gender,
+      dob,
+      bloodGroup,
+      fatherName,
+      motherName,
+      contactNo,
+      villageOrSector,
+      status,
+      accountEmail,
+      email,
+      newPassword,
+    } = req.body || {};
+
+    if (newPassword !== undefined && String(newPassword).trim() !== '' && String(newPassword).trim().length < 6) {
+      return res.status(400).json({ message: 'New password must be at least 6 characters.' });
+    }
+
+    const cleanAdmNo = admissionNo !== undefined ? String(admissionNo).trim() : existingStudent.admissionNo;
+    if (cleanAdmNo !== existingStudent.admissionNo) {
+      const admExists = await Student.findOne({ admissionNo: cleanAdmNo, _id: { $ne: existingStudent._id } });
+      if (admExists) {
+        return res.status(409).json({ message: `Admission No. ${cleanAdmNo} already exists.` });
+      }
+    }
+
+    const userLookupQuery = [
+      ...(existingStudent.userId ? [{ _id: existingStudent.userId }] : []),
+      { studentId: existingStudent._id },
+      { loginId: existingStudent.admissionNo },
+    ];
+    let linkedUser = await User.findOne({ $or: userLookupQuery });
+
+    const requestedEmail = accountEmail !== undefined ? accountEmail : email;
+    let nextEmail = linkedUser?.email || `${cleanAdmNo.toLowerCase().replace(/[^a-z0-9]/g, '')}@student.lotusconventschool.in`;
+    if (requestedEmail !== undefined && String(requestedEmail).trim()) {
+      nextEmail = String(requestedEmail).trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+        return res.status(400).json({ message: 'Please enter a valid account email address.' });
+      }
+      const emailOwner = await User.findOne({
+        email: nextEmail,
+        ...(linkedUser ? { _id: { $ne: linkedUser._id } } : {}),
+      });
+      if (emailOwner) {
+        return res.status(409).json({ message: `Email ${nextEmail} is already linked to another user.` });
+      }
+    }
+
+    const prevAdmNo = existingStudent.admissionNo;
+    if (admissionNo !== undefined && cleanAdmNo) existingStudent.admissionNo = cleanAdmNo;
+    if (rollNo !== undefined) existingStudent.rollNo = Number(rollNo) || existingStudent.rollNo;
+    if (name !== undefined && String(name).trim()) existingStudent.name = String(name).trim();
+    if (className !== undefined) existingStudent.className = className;
+    if (section !== undefined) existingStudent.section = section;
+    if (gender !== undefined) existingStudent.gender = gender;
+    if (dob !== undefined) existingStudent.dob = String(dob).trim();
+    if (bloodGroup !== undefined) existingStudent.bloodGroup = String(bloodGroup).trim();
+    if (fatherName !== undefined && String(fatherName).trim()) existingStudent.fatherName = String(fatherName).trim();
+    if (motherName !== undefined) existingStudent.motherName = String(motherName).trim();
+    if (contactNo !== undefined && String(contactNo).trim()) existingStudent.contactNo = String(contactNo).trim();
+    if (villageOrSector !== undefined && String(villageOrSector).trim()) existingStudent.villageOrSector = String(villageOrSector).trim();
+    if (status !== undefined) existingStudent.status = status;
+
+    await existingStudent.save();
+
+    if (linkedUser) {
+      linkedUser.name = existingStudent.name;
+      linkedUser.loginId = existingStudent.admissionNo;
+      linkedUser.designation = `${existingStudent.className}-${existingStudent.section}`;
+      linkedUser.isActive = existingStudent.status === 'Active';
+      linkedUser.studentId = existingStudent._id;
+      linkedUser.email = nextEmail;
+      if (newPassword && String(newPassword).trim()) {
+        linkedUser.password = String(newPassword).trim();
+      }
+      await linkedUser.save();
+    } else {
+      linkedUser = await User.create({
+        name: existingStudent.name,
+        email: nextEmail,
+        loginId: existingStudent.admissionNo || prevAdmNo,
+        password: newPassword?.trim() || process.env.DEFAULT_STUDENT_PASSWORD || 'Lotus@Student2026',
+        role: 'student',
+        designation: `${existingStudent.className}-${existingStudent.section}`,
+        studentId: existingStudent._id,
+        isActive: existingStudent.status === 'Active',
       });
     }
 
-    return res.json({ message: 'Student updated.', student: updated });
+    if (!existingStudent.userId || String(existingStudent.userId) !== String(linkedUser._id)) {
+      existingStudent.userId = linkedUser._id;
+      await existingStudent.save();
+    }
+
+    return res.json({
+      message: newPassword?.trim()
+        ? 'Student profile & login password updated.'
+        : 'Student profile updated.',
+      student: { ...existingStudent.toObject(), accountEmail: linkedUser.email },
+    });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to update student.', error: error.message });
   }
@@ -322,16 +449,25 @@ router.post('/teachers', async (req, res) => {
       experienceYears = 3,
       joiningDate = toISODateString(),
       status = 'Active',
+      newPassword,
     } = req.body;
 
     if (!employeeId?.trim() || !name?.trim() || !email?.trim() || !phone?.trim() || !qualification?.trim()) {
       return res.status(400).json({ message: 'Please complete all required teacher fields.' });
     }
 
-    const existing = await Teacher.findOne({
-      $or: [{ employeeId: employeeId.trim() }, { email: email.trim().toLowerCase() }],
-    });
-    if (existing) {
+    if (newPassword && String(newPassword).trim().length < 6) {
+      return res.status(400).json({ message: 'Login password must be at least 6 characters.' });
+    }
+
+    const cleanEmpId = employeeId.trim();
+    const cleanEmail = email.trim().toLowerCase();
+
+    const [existingTeacher, existingUser] = await Promise.all([
+      Teacher.findOne({ $or: [{ employeeId: cleanEmpId }, { email: cleanEmail }] }),
+      User.findOne({ $or: [{ loginId: cleanEmpId }, { email: cleanEmail }] }),
+    ]);
+    if (existingTeacher || existingUser) {
       return res.status(409).json({ message: 'Employee ID or email already exists.' });
     }
 
@@ -350,9 +486,9 @@ router.post('/teachers', async (req, res) => {
           .filter(Boolean);
 
     const teacher = await Teacher.create({
-      employeeId: employeeId.trim(),
+      employeeId: cleanEmpId,
       name: name.trim(),
-      email: email.trim().toLowerCase(),
+      email: cleanEmail,
       phone: phone.trim(),
       qualification: qualification.trim(),
       subjects: cleanSubjects,
@@ -367,7 +503,7 @@ router.post('/teachers', async (req, res) => {
       name: teacher.name,
       email: teacher.email,
       loginId: teacher.employeeId,
-      password: process.env.DEFAULT_TEACHER_PASSWORD || 'Lotus@Teacher2026',
+      password: newPassword?.trim() || process.env.DEFAULT_TEACHER_PASSWORD || 'Lotus@Teacher2026',
       role: 'teacher',
       designation: classTeacherOf && classTeacherOf !== 'None' ? `Class Teacher (${classTeacherOf})` : 'Subject Teacher',
       teacherId: teacher._id,
@@ -384,36 +520,132 @@ router.post('/teachers', async (req, res) => {
 
 router.put('/teachers/:id', async (req, res) => {
   try {
-    const payload = { ...req.body };
-    if (typeof payload.subjects === 'string') {
-      payload.subjects = payload.subjects
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
-    }
-    if (typeof payload.assignedClasses === 'string') {
-      payload.assignedClasses = payload.assignedClasses
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
+    const existingTeacher = await Teacher.findById(req.params.id);
+    if (!existingTeacher) return res.status(404).json({ message: 'Teacher not found.' });
+
+    const {
+      employeeId,
+      name,
+      email,
+      phone,
+      qualification,
+      subjects,
+      assignedClasses,
+      classTeacherOf,
+      experienceYears,
+      joiningDate,
+      status,
+      newPassword,
+    } = req.body || {};
+
+    if (newPassword !== undefined && String(newPassword).trim() !== '' && String(newPassword).trim().length < 6) {
+      return res.status(400).json({ message: 'New password must be at least 6 characters.' });
     }
 
-    const updated = await Teacher.findByIdAndUpdate(req.params.id, payload, {
-      new: true,
-      runValidators: true,
-    });
-    if (!updated) return res.status(404).json({ message: 'Teacher not found.' });
+    const prevEmpId = existingTeacher.employeeId;
+    const prevEmail = existingTeacher.email;
+    const nextEmpId = employeeId !== undefined ? String(employeeId).trim() : existingTeacher.employeeId;
+    const nextEmail = email !== undefined ? String(email).trim().toLowerCase() : existingTeacher.email;
 
-    if (updated.userId) {
-      await User.findByIdAndUpdate(updated.userId, {
-        name: updated.name,
-        email: updated.email,
-        loginId: updated.employeeId,
-        isActive: updated.status !== 'Inactive',
+    if (nextEmpId !== prevEmpId) {
+      const empTaken = await Teacher.findOne({ employeeId: nextEmpId, _id: { $ne: existingTeacher._id } });
+      if (empTaken) {
+        return res.status(409).json({ message: `Employee ID ${nextEmpId} already exists.` });
+      }
+    }
+    if (nextEmail !== prevEmail) {
+      const emailTaken = await Teacher.findOne({ email: nextEmail, _id: { $ne: existingTeacher._id } });
+      if (emailTaken) {
+        return res.status(409).json({ message: `Email ${nextEmail} already belongs to another teacher.` });
+      }
+    }
+
+    const userLookup = [
+      ...(existingTeacher.userId ? [{ _id: existingTeacher.userId }] : []),
+      { teacherId: existingTeacher._id },
+      { loginId: prevEmpId },
+      { email: prevEmail },
+    ];
+    let linkedUser = await User.findOne({ $or: userLookup });
+
+    if (nextEmail !== prevEmail || nextEmpId !== prevEmpId) {
+      const conflictUser = await User.findOne({
+        $or: [{ email: nextEmail }, { loginId: nextEmpId }],
+        ...(linkedUser ? { _id: { $ne: linkedUser._id } } : {}),
+      });
+      if (conflictUser) {
+        return res.status(409).json({ message: 'Email or Employee ID already belongs to another ERP account.' });
+      }
+    }
+
+    if (employeeId !== undefined && nextEmpId) existingTeacher.employeeId = nextEmpId;
+    if (name !== undefined && String(name).trim()) existingTeacher.name = String(name).trim();
+    if (email !== undefined && nextEmail) existingTeacher.email = nextEmail;
+    if (phone !== undefined && String(phone).trim()) existingTeacher.phone = String(phone).trim();
+    if (qualification !== undefined && String(qualification).trim()) {
+      existingTeacher.qualification = String(qualification).trim();
+    }
+    if (subjects !== undefined) {
+      existingTeacher.subjects = Array.isArray(subjects)
+        ? subjects.map((s) => String(s).trim()).filter(Boolean)
+        : String(subjects).split(',').map((s) => s.trim()).filter(Boolean);
+    }
+    if (assignedClasses !== undefined) {
+      existingTeacher.assignedClasses = Array.isArray(assignedClasses)
+        ? assignedClasses.map((s) => String(s).trim()).filter(Boolean)
+        : String(assignedClasses).split(',').map((s) => s.trim()).filter(Boolean);
+    }
+    if (classTeacherOf !== undefined) {
+      existingTeacher.classTeacherOf = String(classTeacherOf).trim() || 'None';
+    }
+    if (experienceYears !== undefined && experienceYears !== '') {
+      existingTeacher.experienceYears = Math.max(0, Number(experienceYears) || 0);
+    }
+    if (joiningDate !== undefined) existingTeacher.joiningDate = String(joiningDate).trim();
+    if (status !== undefined) existingTeacher.status = status;
+
+    await existingTeacher.save();
+
+    const nextDesignation =
+      existingTeacher.classTeacherOf && existingTeacher.classTeacherOf !== 'None'
+        ? `Class Teacher (${existingTeacher.classTeacherOf})`
+        : 'Subject Teacher';
+
+    if (linkedUser) {
+      linkedUser.name = existingTeacher.name;
+      linkedUser.email = existingTeacher.email;
+      linkedUser.loginId = existingTeacher.employeeId;
+      linkedUser.designation = nextDesignation;
+      linkedUser.isActive = existingTeacher.status !== 'Inactive';
+      linkedUser.teacherId = existingTeacher._id;
+      if (newPassword && String(newPassword).trim()) {
+        linkedUser.password = String(newPassword).trim();
+      }
+      await linkedUser.save();
+    } else {
+      linkedUser = await User.create({
+        name: existingTeacher.name,
+        email: existingTeacher.email,
+        loginId: existingTeacher.employeeId,
+        password: newPassword?.trim() || process.env.DEFAULT_TEACHER_PASSWORD || 'Lotus@Teacher2026',
+        role: 'teacher',
+        designation: nextDesignation,
+        teacherId: existingTeacher._id,
+        isActive: existingTeacher.status !== 'Inactive',
       });
     }
 
-    return res.json({ message: 'Teacher updated.', teacher: updated });
+    if (!existingTeacher.userId || String(existingTeacher.userId) !== String(linkedUser._id)) {
+      existingTeacher.userId = linkedUser._id;
+      await existingTeacher.save();
+    }
+
+    return res.json({
+      message: newPassword?.trim()
+        ? 'Teacher profile & login password updated.'
+        : 'Teacher profile updated.',
+      teacher: existingTeacher,
+    });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to update teacher.', error: error.message });
   }
@@ -583,7 +815,9 @@ router.get('/fees/ledger', async (req, res) => {
       paymentsMap.get(key).push(p);
     }
 
-    const ledger = students
+    const enrichedStudents = await attachStudentAccountEmails(students);
+
+    const ledger = enrichedStudents
       .map((student) => {
         const feeStructure = structureMap.get(student.className) || null;
         const studentPayments = paymentsMap.get(String(student._id)) || [];

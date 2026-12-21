@@ -15,6 +15,7 @@ export interface Student {
   villageOrSector: string;
   bloodGroup?: string;
   status: 'Active' | 'Inactive' | 'TC Issued';
+  accountEmail?: string;
 }
 
 export interface Teacher {
@@ -39,6 +40,8 @@ export interface AuthUser {
   loginId?: string;
   role: UserRole;
   designation?: string;
+  phone?: string;
+  address?: string;
   studentProfile?: Student;
   teacherProfile?: Teacher;
 }

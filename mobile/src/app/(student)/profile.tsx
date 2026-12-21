@@ -1,23 +1,32 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
+  KeyboardAvoidingView,
   Linking,
+  Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import {
   CalendarCheck,
   GraduationCap,
   IdCard,
+  KeyRound,
   LogOut,
+  Pencil,
   Star,
   User,
+  X,
 } from 'lucide-react-native';
-import { ErrorBanner, LoadingView } from '@/components/AppUI';
+import { ErrorBanner, LoadingView, PrimaryButton } from '@/components/AppUI';
+import { ChangePasswordModal } from '@/components/ChangePasswordModal';
+import { OptionPicker } from '@/components/OptionPicker';
 import {
   AttendanceRing,
   SoftBlueBackground,
@@ -26,17 +35,33 @@ import {
 import { COLORS, SCHOOL_INFO } from '@/constants/school';
 import { useAuth } from '@/context/AuthContext';
 import { usePortalBackHandler } from '@/hooks/usePortalBackHandler';
-import { studentApi } from '@/services/api';
+import { authApi, showApiError, studentApi } from '@/services/api';
 import type { StudentDashboardResponse } from '@/types';
+
+const GENDERS = ['Male', 'Female', 'Other'] as const;
 
 export default function StudentProfileScreen() {
   usePortalBackHandler({ isHomeTab: false, homeRoute: '/(student)' });
-  const { signOut } = useAuth();
+  const { user, signOut, updateUser } = useAuth();
 
   const [data, setData] = useState<StudentDashboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+
+  const [editOpen, setEditOpen] = useState(false);
+  const [pwdOpen, setPwdOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const [name, setName] = useState('');
+  const [dob, setDob] = useState('');
+  const [gender, setGender] = useState<string>('Male');
+  const [bloodGroup, setBloodGroup] = useState('');
+  const [fatherName, setFatherName] = useState('');
+  const [motherName, setMotherName] = useState('');
+  const [contactNo, setContactNo] = useState('');
+  const [villageOrSector, setVillageOrSector] = useState('');
+  const [email, setEmail] = useState('');
 
   const loadData = useCallback(async () => {
     try {
@@ -54,6 +79,50 @@ export default function StudentProfileScreen() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  const openEditModal = () => {
+    const st = data?.student;
+    if (!st) return;
+    setName(st.name || '');
+    setDob(st.dob || '');
+    setGender(st.gender || 'Male');
+    setBloodGroup(st.bloodGroup || '');
+    setFatherName(st.fatherName || '');
+    setMotherName(st.motherName || '');
+    setContactNo(st.contactNo || '');
+    setVillageOrSector(st.villageOrSector || '');
+    setEmail(user?.email || '');
+    setEditOpen(true);
+  };
+
+  const handleSaveProfile = async () => {
+    if (!name.trim() || !fatherName.trim() || !contactNo.trim() || !villageOrSector.trim()) {
+      Alert.alert('Validation', "Student Name, Father's Name, Contact No., and Address are required.");
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await authApi.updateProfile({
+        name: name.trim(),
+        dob: dob.trim(),
+        gender,
+        bloodGroup: bloodGroup.trim(),
+        fatherName: fatherName.trim(),
+        motherName: motherName.trim(),
+        contactNo: contactNo.trim(),
+        villageOrSector: villageOrSector.trim(),
+        email: email.trim(),
+      });
+      await updateUser(res.user);
+      setEditOpen(false);
+      await loadData();
+      Alert.alert('Saved', res.message || 'Student profile updated.');
+    } catch (err) {
+      showApiError(err, 'Update Profile Failed');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const confirmLogout = () => {
     Alert.alert('Logout', 'Do you want to sign out of Lotus Convent School App?', [
@@ -116,6 +185,17 @@ export default function StudentProfileScreen() {
             <Text style={styles.profileClass}>
               Class : {st ? `${st.className} - ${st.section}` : '-'}
             </Text>
+
+            <View style={styles.bannerActions}>
+              <Pressable onPress={openEditModal} style={styles.bannerEditBtn}>
+                <Pencil size={13} color={COLORS.navyDark} />
+                <Text style={styles.bannerEditText}>Edit Profile</Text>
+              </Pressable>
+              <Pressable onPress={() => setPwdOpen(true)} style={styles.bannerPwdBtn}>
+                <KeyRound size={13} color={COLORS.white} />
+                <Text style={styles.bannerPwdText}>Change Password</Text>
+              </Pressable>
+            </View>
           </View>
         </View>
 
@@ -166,6 +246,7 @@ export default function StudentProfileScreen() {
                 : undefined
             }
           />
+          <DetailRow label="Login Email" value={user?.email || '-'} />
           <DetailRow label="Address" value={st?.villageOrSector || '-'} last />
         </View>
 
@@ -219,7 +300,83 @@ export default function StudentProfileScreen() {
           <Text style={styles.logoutBtnText}>Sign Out of Student Portal</Text>
         </Pressable>
       </ScrollView>
+
+      {/* Edit Student / Parent Profile Modal */}
+      <Modal visible={editOpen} transparent animationType="slide" onRequestClose={() => setEditOpen(false)}>
+        <KeyboardAvoidingView
+          style={styles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.modalTitle}>Edit My Profile Details</Text>
+                <Text style={styles.modalSub}>
+                  {st?.admissionNo} • {st?.className}-{st?.section} (School Managed)
+                </Text>
+              </View>
+              <Pressable onPress={() => setEditOpen(false)} hitSlop={10}>
+                <X size={20} color={COLORS.muted} />
+              </Pressable>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 11, paddingBottom: 14 }}>
+              <FormField label="Student Full Name *" value={name} onChangeText={setName} />
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <FormField label="DOB (YYYY-MM-DD)" value={dob} onChangeText={setDob} />
+                <FormField label="Blood Group" value={bloodGroup} onChangeText={setBloodGroup} />
+              </View>
+              <OptionPicker label="Gender" value={gender} options={GENDERS} onSelect={setGender} />
+              <FormField label="Father's Name *" value={fatherName} onChangeText={setFatherName} />
+              <FormField label="Mother's Name" value={motherName} onChangeText={setMotherName} />
+              <FormField label="Parent Mobile No. *" value={contactNo} onChangeText={setContactNo} keyboardType="phone-pad" />
+              <FormField
+                label="Account Email"
+                value={email}
+                onChangeText={setEmail}
+                autoCapitalize="none"
+                keyboardType="email-address"
+              />
+              <FormField label="Village / Sector Address *" value={villageOrSector} onChangeText={setVillageOrSector} />
+
+              <View style={styles.modalActions}>
+                <PrimaryButton title="Cancel" variant="outline" onPress={() => setEditOpen(false)} style={{ flex: 1 }} />
+                <PrimaryButton title="Save Changes" loading={saving} onPress={() => void handleSaveProfile()} style={{ flex: 1.4 }} />
+              </View>
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      <ChangePasswordModal visible={pwdOpen} onClose={() => setPwdOpen(false)} />
     </SoftBlueBackground>
+  );
+}
+
+function FormField({
+  label,
+  value,
+  onChangeText,
+  keyboardType,
+  autoCapitalize,
+}: {
+  label: string;
+  value: string;
+  onChangeText: (v: string) => void;
+  keyboardType?: 'default' | 'email-address' | 'phone-pad';
+  autoCapitalize?: 'none' | 'sentences';
+}) {
+  return (
+    <View style={{ flex: 1, gap: 5 }}>
+      <Text style={styles.formLbl}>{label}</Text>
+      <TextInput
+        style={styles.formInput}
+        value={value}
+        onChangeText={onChangeText}
+        keyboardType={keyboardType}
+        autoCapitalize={autoCapitalize}
+      />
+    </View>
   );
 }
 
@@ -259,7 +416,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.royalBlue,
     borderRadius: 24,
     paddingTop: 48,
-    paddingBottom: 20,
+    paddingBottom: 18,
     paddingHorizontal: 18,
     alignItems: 'center',
     overflow: 'visible',
@@ -310,6 +467,41 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#DBEAFE',
     marginTop: 4,
+  },
+  bannerActions: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 14,
+  },
+  bannerEditBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#FDE68A',
+    paddingHorizontal: 13,
+    paddingVertical: 7,
+    borderRadius: 999,
+  },
+  bannerEditText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.navyDark,
+  },
+  bannerPwdBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.35)',
+    paddingHorizontal: 13,
+    paddingVertical: 7,
+    borderRadius: 999,
+  },
+  bannerPwdText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.white,
   },
   twoColRow: {
     flexDirection: 'row',
@@ -435,5 +627,53 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '800',
     color: COLORS.danger,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    backgroundColor: COLORS.white,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    maxHeight: '88%',
+    padding: 20,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  modalTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: COLORS.navyDark,
+  },
+  modalSub: {
+    fontSize: 12,
+    color: COLORS.muted,
+    marginTop: 2,
+  },
+  formLbl: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+  },
+  formInput: {
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 11,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 13,
+    color: COLORS.text,
+    backgroundColor: '#F8FAFC',
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 6,
   },
 });

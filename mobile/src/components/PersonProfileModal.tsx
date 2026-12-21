@@ -1,6 +1,6 @@
 import React from 'react';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { PhoneCall, X } from 'lucide-react-native';
+import { Pencil, PhoneCall, X } from 'lucide-react-native';
 import { COLORS, SCHOOL_INFO } from '@/constants/school';
 import type { StudentProfile, TeacherProfile } from '@/types';
 import { Badge, PrimaryButton } from './AppUI';
@@ -8,9 +8,11 @@ import { Badge, PrimaryButton } from './AppUI';
 export function StudentProfileModal({
   student,
   onClose,
+  onEdit,
 }: {
   student: StudentProfile | null;
   onClose: () => void;
+  onEdit?: (student: StudentProfile) => void;
 }) {
   if (!student) return null;
 
@@ -48,19 +50,35 @@ export function StudentProfileModal({
               <InfoRow label="Blood Group" value={student.bloodGroup || 'Not Specified'} />
               <InfoRow label="Village / Sector" value={student.villageOrSector} />
               <InfoRow label="Contact Number" value={student.contactNo} />
+              {student.accountEmail ? (
+                <InfoRow label="App Login Email" value={student.accountEmail} />
+              ) : null}
               <InfoRow label="Academic Session" value={SCHOOL_INFO.academicYear} />
             </View>
           </ScrollView>
 
           <View style={styles.actions}>
+            {onEdit ? (
+              <Pressable
+                onPress={() => {
+                  const target = student;
+                  onClose();
+                  onEdit(target);
+                }}
+                style={styles.editBtn}
+              >
+                <Pencil size={15} color={COLORS.navyDark} />
+                <Text style={styles.editBtnText}>Edit</Text>
+              </Pressable>
+            ) : null}
             <Pressable
               onPress={() => void Linking.openURL(`tel:${student.contactNo.replace(/\s+/g, '')}`)}
               style={styles.callBtn}
             >
-              <PhoneCall size={16} color={COLORS.white} />
-              <Text style={styles.callBtnText}>Call Parent</Text>
+              <PhoneCall size={15} color={COLORS.white} />
+              <Text style={styles.callBtnText}>Call</Text>
             </Pressable>
-            <PrimaryButton title="Close" variant="outline" onPress={onClose} style={{ minWidth: 96 }} />
+            <PrimaryButton title="Close" variant="outline" onPress={onClose} style={{ minWidth: 82 }} />
           </View>
         </View>
       </View>
@@ -71,9 +89,11 @@ export function StudentProfileModal({
 export function TeacherProfileModal({
   teacher,
   onClose,
+  onEdit,
 }: {
   teacher: TeacherProfile | null;
   onClose: () => void;
+  onEdit?: (teacher: TeacherProfile) => void;
 }) {
   if (!teacher) return null;
 
@@ -122,14 +142,27 @@ export function TeacherProfileModal({
           </ScrollView>
 
           <View style={styles.actions}>
+            {onEdit ? (
+              <Pressable
+                onPress={() => {
+                  const target = teacher;
+                  onClose();
+                  onEdit(target);
+                }}
+                style={styles.editBtn}
+              >
+                <Pencil size={15} color={COLORS.navyDark} />
+                <Text style={styles.editBtnText}>Edit</Text>
+              </Pressable>
+            ) : null}
             <Pressable
               onPress={() => void Linking.openURL(`tel:${teacher.phone.replace(/\s+/g, '')}`)}
               style={styles.callBtn}
             >
-              <PhoneCall size={16} color={COLORS.white} />
-              <Text style={styles.callBtnText}>Call Teacher</Text>
+              <PhoneCall size={15} color={COLORS.white} />
+              <Text style={styles.callBtnText}>Call</Text>
             </Pressable>
-            <PrimaryButton title="Close" variant="outline" onPress={onClose} style={{ minWidth: 96 }} />
+            <PrimaryButton title="Close" variant="outline" onPress={onClose} style={{ minWidth: 82 }} />
           </View>
         </View>
       </View>
@@ -232,8 +265,25 @@ const styles = StyleSheet.create({
   },
   actions: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
     marginTop: 14,
+  },
+  editBtn: {
+    flex: 1,
+    backgroundColor: COLORS.goldSoft,
+    borderWidth: 1,
+    borderColor: COLORS.goldBright,
+    borderRadius: 12,
+    minHeight: 46,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  editBtnText: {
+    color: COLORS.navyDark,
+    fontSize: 13,
+    fontWeight: '800',
   },
   callBtn: {
     flex: 1,
@@ -243,11 +293,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 6,
   },
   callBtnText: {
     color: COLORS.white,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
   },
 });

@@ -18,6 +18,7 @@ export interface StudentProfile {
   villageOrSector: string;
   bloodGroup?: string;
   status: string;
+  accountEmail?: string;
 }
 
 export interface TeacherProfile {
@@ -42,6 +43,8 @@ export interface AuthUser {
   loginId: string;
   role: UserRole;
   designation: string;
+  phone?: string;
+  address?: string;
   studentProfile?: StudentProfile | null;
   teacherProfile?: TeacherProfile | null;
 }

@@ -92,7 +92,7 @@ export function TeacherDashboardPage() {
       {activeTab === 'students' && (
         <ClassStudentsDirectory defaultClass={defaultClass} onToast={pushToast} />
       )}
-      {activeTab === 'profile' && <UserProfilePanel />}
+      {activeTab === 'profile' && <UserProfilePanel onToast={pushToast} />}
 
       <ToastContainer
         toasts={toasts}

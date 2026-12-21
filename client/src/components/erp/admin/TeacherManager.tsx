@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Pencil, Trash2, Award, Mail, Phone, Eye } from 'lucide-react';
+import { Plus, Pencil, Trash2, Award, Mail, Phone, Eye, EyeOff } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
-import { CLASS_LIST } from '../../../lib/constants';
+import { CLASS_LIST, SECTIONS } from '../../../lib/constants';
 import { Teacher } from '../../../types';
 import { Modal } from '../../common/Modal';
 import { TeacherProfileModal } from '../PersonProfileModals';
@@ -9,6 +9,8 @@ import { TeacherProfileModal } from '../PersonProfileModals';
 interface TeacherManagerProps {
   onToast: (type: 'success' | 'error', text: string) => void;
 }
+
+const CLASS_SECTION_OPTIONS = CLASS_LIST.flatMap((c) => SECTIONS.map((s) => `${c}-${s}`));
 
 const EMPTY_TEACHER = {
   employeeId: '',
@@ -20,7 +22,9 @@ const EMPTY_TEACHER = {
   assignedClasses: '',
   classTeacherOf: 'None',
   experienceYears: 3,
+  joiningDate: '',
   status: 'Active',
+  newPassword: '',
 };
 
 export function TeacherManager({ onToast }: TeacherManagerProps) {
@@ -30,6 +34,7 @@ export function TeacherManager({ onToast }: TeacherManagerProps) {
   const [profileTeacher, setProfileTeacher] = useState<Teacher | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_TEACHER);
+  const [showPwd, setShowPwd] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const loadTeachers = async () => {
@@ -50,6 +55,7 @@ export function TeacherManager({ onToast }: TeacherManagerProps) {
 
   const openAdd = () => {
     setEditingId(null);
+    setShowPwd(false);
     setForm({
       ...EMPTY_TEACHER,
       employeeId: `LCS-EMP-${101 + teachers.length}`,
@@ -59,6 +65,7 @@ export function TeacherManager({ onToast }: TeacherManagerProps) {
 
   const openEdit = (t: Teacher) => {
     setEditingId(t._id);
+    setShowPwd(false);
     setForm({
       employeeId: t.employeeId,
       name: t.name,
@@ -69,7 +76,9 @@ export function TeacherManager({ onToast }: TeacherManagerProps) {
       assignedClasses: t.assignedClasses.join(', '),
       classTeacherOf: t.classTeacherOf || 'None',
       experienceYears: t.experienceYears,
+      joiningDate: t.joiningDate || '',
       status: t.status,
+      newPassword: '',
     });
     setModalOpen(true);
   };
@@ -310,12 +319,54 @@ export function TeacherManager({ onToast }: TeacherManagerProps) {
               className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
             >
               <option value="None">None (Subject Teacher)</option>
-              {CLASS_LIST.map((c) => (
-                <option key={`${c}-A`} value={`${c}-A`}>
-                  {c}-A
+              {CLASS_SECTION_OPTIONS.map((clsSec) => (
+                <option key={clsSec} value={clsSec}>
+                  {clsSec}
                 </option>
               ))}
             </select>
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-600 mb-1">Joining Date</label>
+            <input
+              type="date"
+              value={form.joiningDate}
+              onChange={(e) => setForm({ ...form, joiningDate: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-600 mb-1">Status</label>
+            <select
+              value={form.status}
+              onChange={(e) => setForm({ ...form, status: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+            >
+              <option value="Active">Active</option>
+              <option value="On Leave">On Leave</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-bold text-slate-600 mb-1">
+              {editingId ? 'Reset ERP Login Password (Optional)' : 'ERP Login Password (Optional)'}
+            </label>
+            <div className="relative">
+              <input
+                type={showPwd ? 'text' : 'password'}
+                value={form.newPassword}
+                onChange={(e) => setForm({ ...form, newPassword: e.target.value })}
+                placeholder={editingId ? 'Leave blank to keep existing password' : 'Default: Lotus@Teacher2026'}
+                className="w-full pl-3 pr-9 py-2 rounded-xl border border-slate-300 text-sm"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPwd((v) => !v)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+              >
+                {showPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
 
           <div className="sm:col-span-2 flex justify-end gap-3 pt-3 border-t border-slate-200">

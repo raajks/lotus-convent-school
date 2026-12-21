@@ -15,7 +15,44 @@ function signToken(user) {
   );
 }
 
-async function buildUserPayload(user) {
+function escapeRegex(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function parseCommaList(val) {
+  if (Array.isArray(val)) {
+    return val.map((item) => String(item).trim()).filter(Boolean);
+  }
+  return String(val || '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+async function resolveStudentForUser(user) {
+  if (user.studentId) {
+    const byId = await Student.findById(user.studentId);
+    if (byId) return byId;
+  }
+  if (user.loginId) {
+    return Student.findOne({ admissionNo: user.loginId });
+  }
+  return null;
+}
+
+async function resolveTeacherForUser(user) {
+  if (user.teacherId) {
+    const byId = await Teacher.findById(user.teacherId);
+    if (byId) return byId;
+  }
+  if (user.loginId) {
+    const byEmp = await Teacher.findOne({ employeeId: user.loginId });
+    if (byEmp) return byEmp;
+  }
+  return Teacher.findOne({ email: user.email });
+}
+
+export async function buildUserPayload(user) {
   const payload = {
     id: user._id,
     name: user.name,
@@ -23,15 +60,23 @@ async function buildUserPayload(user) {
     loginId: user.loginId || '',
     role: user.role,
     designation: user.designation || '',
+    phone: user.phone || '',
+    address: user.address || '',
   };
 
-  if (user.role === 'student' && user.studentId) {
-    payload.studentProfile = await Student.findById(user.studentId).lean();
+  if (user.role === 'student') {
+    const st = await resolveStudentForUser(user);
+    if (st) payload.studentProfile = st.toObject();
   }
-  if (user.role === 'teacher' && user.teacherId) {
-    payload.teacherProfile = await Teacher.findById(user.teacherId).lean();
+  if (user.role === 'teacher') {
+    const tr = await resolveTeacherForUser(user);
+    if (tr) payload.teacherProfile = tr.toObject();
   }
   return payload;
+}
+
+function isBlockedStudentWebClient(req) {
+  return String(req.headers['x-client-platform'] || '').toLowerCase() === 'web';
 }
 
 /**
@@ -50,7 +95,7 @@ router.post('/login', async (req, res) => {
     const user = await User.findOne({
       $or: [
         { email: rawLogin.toLowerCase() },
-        { loginId: new RegExp(`^${rawLogin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') },
+        { loginId: new RegExp(`^${escapeRegex(rawLogin)}$`, 'i') },
       ],
     });
 
@@ -63,8 +108,7 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ message: 'Invalid credentials. Please check and try again.' });
     }
 
-    const clientPlatform = String(req.headers['x-client-platform'] || '').toLowerCase();
-    if (clientPlatform === 'web' && user.role === 'student') {
+    if (isBlockedStudentWebClient(req) && user.role === 'student') {
       return res.status(403).json({
         message:
           'Student & Parent access is available only on the Lotus Convent School Android Mobile App. Website ERP is strictly for Admin and Teachers.',
@@ -85,8 +129,7 @@ router.post('/login', async (req, res) => {
  */
 router.get('/me', authenticate, async (req, res) => {
   try {
-    const clientPlatform = String(req.headers['x-client-platform'] || '').toLowerCase();
-    if (clientPlatform === 'web' && req.user.role === 'student') {
+    if (isBlockedStudentWebClient(req) && req.user.role === 'student') {
       return res.status(403).json({
         message:
           'Student & Parent access is available only on the Lotus Convent School Android Mobile App.',
@@ -96,6 +139,177 @@ router.get('/me', authenticate, async (req, res) => {
     return res.json({ user: userPayload });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to load profile.', error: error.message });
+  }
+});
+
+/**
+ * PUT /api/auth/profile
+ * Allows any authenticated user (admin, teacher, student) to edit their own profile details.
+ */
+router.put('/profile', authenticate, async (req, res) => {
+  try {
+    if (isBlockedStudentWebClient(req) && req.user.role === 'student') {
+      return res.status(403).json({
+        message:
+          'Student & Parent access is available only on the Lotus Convent School Android Mobile App.',
+      });
+    }
+
+    const user = req.user;
+    const body = req.body || {};
+
+    // Check email uniqueness if email change is requested
+    if (body.email !== undefined && String(body.email).trim()) {
+      const nextEmail = String(body.email).trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+        return res.status(400).json({ message: 'Please enter a valid email address.' });
+      }
+      if (nextEmail !== user.email) {
+        const emailOwner = await User.findOne({ email: nextEmail, _id: { $ne: user._id } });
+        if (emailOwner) {
+          return res.status(409).json({ message: 'This email is already registered with another account.' });
+        }
+        user.email = nextEmail;
+      }
+    }
+
+    if (user.role === 'admin') {
+      if (body.name !== undefined && String(body.name).trim()) {
+        user.name = String(body.name).trim();
+      }
+      if (body.loginId !== undefined && String(body.loginId).trim()) {
+        const nextLoginId = String(body.loginId).trim();
+        const idOwner = await User.findOne({
+          loginId: new RegExp(`^${escapeRegex(nextLoginId)}$`, 'i'),
+          _id: { $ne: user._id },
+        });
+        if (idOwner) {
+          return res.status(409).json({ message: 'This Login ID is already in use.' });
+        }
+        user.loginId = nextLoginId;
+      }
+      if (body.designation !== undefined) user.designation = String(body.designation).trim();
+      if (body.phone !== undefined) user.phone = String(body.phone).trim();
+      if (body.address !== undefined) user.address = String(body.address).trim();
+      await user.save();
+    } else if (user.role === 'teacher') {
+      const teacher = await resolveTeacherForUser(user);
+      if (!teacher) {
+        return res.status(404).json({ message: 'Linked teacher profile was not found.' });
+      }
+
+      const nextEmail = user.email;
+      const emailTakenInTeachers = await Teacher.findOne({
+        email: nextEmail,
+        _id: { $ne: teacher._id },
+      });
+      if (emailTakenInTeachers) {
+        return res.status(409).json({ message: 'This email already belongs to another faculty record.' });
+      }
+
+      if (body.name !== undefined && String(body.name).trim()) {
+        teacher.name = String(body.name).trim();
+        user.name = teacher.name;
+      }
+      teacher.email = nextEmail;
+      if (body.phone !== undefined && String(body.phone).trim()) {
+        teacher.phone = String(body.phone).trim();
+      }
+      if (body.qualification !== undefined && String(body.qualification).trim()) {
+        teacher.qualification = String(body.qualification).trim();
+      }
+      if (body.experienceYears !== undefined && body.experienceYears !== '') {
+        teacher.experienceYears = Math.max(0, Number(body.experienceYears) || 0);
+      }
+      if (body.joiningDate !== undefined) {
+        teacher.joiningDate = String(body.joiningDate).trim();
+      }
+      if (body.subjects !== undefined) {
+        teacher.subjects = parseCommaList(body.subjects);
+      }
+      if (body.assignedClasses !== undefined) {
+        teacher.assignedClasses = parseCommaList(body.assignedClasses);
+      }
+      if (body.classTeacherOf !== undefined) {
+        teacher.classTeacherOf = String(body.classTeacherOf).trim() || 'None';
+      }
+
+      user.teacherId = teacher._id;
+      user.designation =
+        teacher.classTeacherOf && teacher.classTeacherOf !== 'None'
+          ? `Class Teacher (${teacher.classTeacherOf})`
+          : 'Subject Teacher';
+
+      await Promise.all([teacher.save(), user.save()]);
+    } else if (user.role === 'student') {
+      const student = await resolveStudentForUser(user);
+      if (!student) {
+        return res.status(404).json({ message: 'Linked student profile was not found.' });
+      }
+
+      if (body.name !== undefined && String(body.name).trim()) {
+        student.name = String(body.name).trim();
+        user.name = student.name;
+      }
+      if (body.gender !== undefined && ['Male', 'Female', 'Other'].includes(body.gender)) {
+        student.gender = body.gender;
+      }
+      if (body.dob !== undefined) student.dob = String(body.dob).trim();
+      if (body.bloodGroup !== undefined) student.bloodGroup = String(body.bloodGroup).trim();
+      if (body.fatherName !== undefined && String(body.fatherName).trim()) {
+        student.fatherName = String(body.fatherName).trim();
+      }
+      if (body.motherName !== undefined) student.motherName = String(body.motherName).trim();
+      if (body.contactNo !== undefined && String(body.contactNo).trim()) {
+        student.contactNo = String(body.contactNo).trim();
+      }
+      if (body.villageOrSector !== undefined && String(body.villageOrSector).trim()) {
+        student.villageOrSector = String(body.villageOrSector).trim();
+      }
+
+      user.studentId = student._id;
+      await Promise.all([student.save(), user.save()]);
+    }
+
+    const userPayload = await buildUserPayload(user);
+    return res.json({ message: 'Profile updated successfully.', user: userPayload });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to update profile.', error: error.message });
+  }
+});
+
+/**
+ * PUT /api/auth/password
+ * Allows any authenticated user to update their own login password.
+ */
+router.put('/password', authenticate, async (req, res) => {
+  try {
+    if (isBlockedStudentWebClient(req) && req.user.role === 'student') {
+      return res.status(403).json({
+        message:
+          'Student & Parent access is available only on the Lotus Convent School Android Mobile App.',
+      });
+    }
+
+    const { currentPassword, newPassword } = req.body || {};
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ message: 'Current password and new password are required.' });
+    }
+    if (String(newPassword).trim().length < 6) {
+      return res.status(400).json({ message: 'New password must be at least 6 characters long.' });
+    }
+
+    const isMatch = await req.user.comparePassword(String(currentPassword));
+    if (!isMatch) {
+      return res.status(400).json({ message: 'Current password is incorrect.' });
+    }
+
+    req.user.password = String(newPassword).trim();
+    await req.user.save();
+
+    return res.json({ message: 'Password updated successfully.' });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to update password.', error: error.message });
   }
 });
 

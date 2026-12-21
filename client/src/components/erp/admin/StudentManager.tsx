@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Search, Pencil, Trash2, Eye } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, Eye, EyeOff } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
 import { CLASS_LIST, SECTIONS } from '../../../lib/constants';
 import { Student } from '../../../types';
@@ -18,11 +18,14 @@ const EMPTY_FORM = {
   section: 'A',
   gender: 'Male',
   dob: '',
+  bloodGroup: 'B+',
   fatherName: '',
   motherName: '',
   contactNo: '',
   villageOrSector: '',
   status: 'Active',
+  accountEmail: '',
+  newPassword: '',
 };
 
 export function StudentManager({ onToast }: StudentManagerProps) {
@@ -36,6 +39,7 @@ export function StudentManager({ onToast }: StudentManagerProps) {
   const [profileStudent, setProfileStudent] = useState<Student | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [showPwd, setShowPwd] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const loadStudents = async () => {
@@ -61,6 +65,7 @@ export function StudentManager({ onToast }: StudentManagerProps) {
 
   const openAdd = () => {
     setEditingId(null);
+    setShowPwd(false);
     setForm({
       ...EMPTY_FORM,
       admissionNo: `LCS-2026-${String(students.length + 91).padStart(3, '0')}`,
@@ -70,6 +75,7 @@ export function StudentManager({ onToast }: StudentManagerProps) {
 
   const openEdit = (st: Student) => {
     setEditingId(st._id);
+    setShowPwd(false);
     setForm({
       admissionNo: st.admissionNo,
       rollNo: st.rollNo,
@@ -78,11 +84,14 @@ export function StudentManager({ onToast }: StudentManagerProps) {
       section: st.section,
       gender: st.gender,
       dob: st.dob || '',
+      bloodGroup: st.bloodGroup || 'B+',
       fatherName: st.fatherName,
       motherName: st.motherName || '',
       contactNo: st.contactNo,
       villageOrSector: st.villageOrSector,
       status: st.status,
+      accountEmail: st.accountEmail || '',
+      newPassword: '',
     });
     setModalOpen(true);
   };
@@ -396,6 +405,25 @@ export function StudentManager({ onToast }: StudentManagerProps) {
             </select>
           </div>
           <div>
+            <label className="block text-xs font-bold text-slate-600 mb-1">Date of Birth</label>
+            <input
+              type="date"
+              value={form.dob}
+              onChange={(e) => setForm({ ...form, dob: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-600 mb-1">Blood Group</label>
+            <input
+              type="text"
+              value={form.bloodGroup}
+              onChange={(e) => setForm({ ...form, bloodGroup: e.target.value })}
+              placeholder="e.g., B+, O+, A+"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+            />
+          </div>
+          <div>
             <label className="block text-xs font-bold text-slate-600 mb-1">Village / Sector *</label>
             <input
               type="text"
@@ -417,6 +445,37 @@ export function StudentManager({ onToast }: StudentManagerProps) {
               <option value="Inactive">Inactive</option>
               <option value="TC Issued">TC Issued</option>
             </select>
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-600 mb-1">App Login Email</label>
+            <input
+              type="email"
+              value={form.accountEmail}
+              onChange={(e) => setForm({ ...form, accountEmail: e.target.value })}
+              placeholder="Auto-generated if left blank"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-600 mb-1">
+              {editingId ? 'Reset App Password (Optional)' : 'App Login Password (Optional)'}
+            </label>
+            <div className="relative">
+              <input
+                type={showPwd ? 'text' : 'password'}
+                value={form.newPassword}
+                onChange={(e) => setForm({ ...form, newPassword: e.target.value })}
+                placeholder={editingId ? 'Leave blank to keep existing' : 'Default: Lotus@Student2026'}
+                className="w-full pl-3 pr-9 py-2 rounded-xl border border-slate-300 text-sm"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPwd((v) => !v)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+              >
+                {showPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
 
           <div className="sm:col-span-2 flex justify-end gap-3 pt-3 border-t border-slate-200">

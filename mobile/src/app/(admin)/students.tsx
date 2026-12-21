@@ -14,7 +14,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Eye, IndianRupee, PhoneCall, Receipt, Search, X } from 'lucide-react-native';
+import { Eye, IndianRupee, Pencil, PhoneCall, Receipt, Search, X } from 'lucide-react-native';
 import {
   AppHeader,
   Badge,
@@ -24,6 +24,7 @@ import {
   LoadingView,
   PrimaryButton,
 } from '@/components/AppUI';
+import { EditStudentModal, EditTeacherModal } from '@/components/AdminEditPersonModals';
 import { FeeReceiptModal } from '@/components/FeeReceiptModal';
 import { OptionPicker } from '@/components/OptionPicker';
 import { StudentProfileModal, TeacherProfileModal } from '@/components/PersonProfileModal';
@@ -63,6 +64,8 @@ export default function AdminStudentsFeesScreen() {
   const [selectedRow, setSelectedRow] = useState<AdminLedgerRow | null>(null);
   const [profileStudent, setProfileStudent] = useState<StudentProfile | null>(null);
   const [profileTeacher, setProfileTeacher] = useState<TeacherProfile | null>(null);
+  const [editingStudent, setEditingStudent] = useState<StudentProfile | null>(null);
+  const [editingTeacher, setEditingTeacher] = useState<TeacherProfile | null>(null);
   const [receiptModal, setReceiptModal] = useState<FeePaymentItem | null>(null);
 
   // Collect Fee Form state
@@ -288,9 +291,13 @@ export default function AdminStudentsFeesScreen() {
                   <PhoneCall size={14} color={COLORS.navy} />
                   <Text style={styles.callBtnText}>{item.phone}</Text>
                 </Pressable>
-                <Pressable onPress={() => setProfileTeacher(item)} style={styles.collectBtn}>
-                  <Eye size={14} color={COLORS.white} />
-                  <Text style={styles.collectBtnText}>Full Profile</Text>
+                <Pressable onPress={() => setProfileTeacher(item)} style={styles.callBtn}>
+                  <Eye size={14} color={COLORS.navy} />
+                  <Text style={styles.callBtnText}>View</Text>
+                </Pressable>
+                <Pressable onPress={() => setEditingTeacher(item)} style={styles.collectBtn}>
+                  <Pencil size={14} color={COLORS.white} />
+                  <Text style={styles.collectBtnText}>Edit</Text>
                 </Pressable>
               </View>
             </Card>
@@ -375,6 +382,13 @@ export default function AdminStudentsFeesScreen() {
                 >
                   <Eye size={14} color={COLORS.navy} />
                   <Text style={styles.callBtnText}>Profile</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setEditingStudent(item.student)}
+                  style={styles.callBtn}
+                >
+                  <Pencil size={14} color={COLORS.navy} />
+                  <Text style={styles.callBtnText}>Edit</Text>
                 </Pressable>
                 <Pressable
                   onPress={() =>
@@ -516,8 +530,26 @@ export default function AdminStudentsFeesScreen() {
       </Modal>
 
       <FeeReceiptModal receipt={receiptModal} onClose={() => setReceiptModal(null)} />
-      <StudentProfileModal student={profileStudent} onClose={() => setProfileStudent(null)} />
-      <TeacherProfileModal teacher={profileTeacher} onClose={() => setProfileTeacher(null)} />
+      <StudentProfileModal
+        student={profileStudent}
+        onClose={() => setProfileStudent(null)}
+        onEdit={(st) => setEditingStudent(st)}
+      />
+      <TeacherProfileModal
+        teacher={profileTeacher}
+        onClose={() => setProfileTeacher(null)}
+        onEdit={(t) => setEditingTeacher(t)}
+      />
+      <EditStudentModal
+        student={editingStudent}
+        onClose={() => setEditingStudent(null)}
+        onSaved={() => void loadLedger()}
+      />
+      <EditTeacherModal
+        teacher={editingTeacher}
+        onClose={() => setEditingTeacher(null)}
+        onSaved={() => void loadLedger()}
+      />
     </View>
   );
 }
