@@ -299,13 +299,18 @@ router.put('/password', authenticate, async (req, res) => {
       return res.status(400).json({ message: 'New password must be at least 6 characters long.' });
     }
 
-    const isMatch = await req.user.comparePassword(String(currentPassword));
+    const userWithPassword = await User.findById(req.user._id);
+    if (!userWithPassword) {
+      return res.status(404).json({ message: 'User account not found.' });
+    }
+
+    const isMatch = await userWithPassword.comparePassword(String(currentPassword));
     if (!isMatch) {
       return res.status(400).json({ message: 'Current password is incorrect.' });
     }
 
-    req.user.password = String(newPassword).trim();
-    await req.user.save();
+    userWithPassword.password = String(newPassword).trim();
+    await userWithPassword.save();
 
     return res.json({ message: 'Password updated successfully.' });
   } catch (error) {
