@@ -57,15 +57,48 @@ export const FALLBACK_GALLERY: GalleryPhoto[] = [
   },
 ];
 
+const CACHE_TTL_MS = 60_000;
+let cachedHomeData: PublicHomeData | null = null;
+let cachedAt = 0;
+let inflightPromise: Promise<PublicHomeData> | null = null;
+
+function fetchHomeDataShared(): Promise<PublicHomeData> {
+  const now = Date.now();
+  if (cachedHomeData && now - cachedAt < CACHE_TTL_MS) {
+    return Promise.resolve(cachedHomeData);
+  }
+  if (!inflightPromise) {
+    inflightPromise = apiRequest<PublicHomeData>('/public/home-data')
+      .then((res) => {
+        cachedHomeData = res;
+        cachedAt = Date.now();
+        return res;
+      })
+      .finally(() => {
+        inflightPromise = null;
+      });
+  }
+  return inflightPromise;
+}
+
 export function usePublicHomeData() {
-  const [data, setData] = useState<PublicHomeData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const isFresh = Boolean(cachedHomeData && Date.now() - cachedAt < CACHE_TTL_MS);
+  const [data, setData] = useState<PublicHomeData | null>(() => (isFresh ? cachedHomeData : null));
+  const [loading, setLoading] = useState(!isFresh);
 
   useEffect(() => {
-    apiRequest<PublicHomeData>('/public/home-data')
-      .then((res) => setData(res))
+    let active = true;
+    fetchHomeDataShared()
+      .then((res) => {
+        if (active) setData(res);
+      })
       .catch(() => {})
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return {

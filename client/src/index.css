@@ -35,6 +35,52 @@
   background: #94a3b8;
 }
 
+/* Smooth GPU-accelerated school notice marquees (horizontal ticker & vertical notice board) */
+@keyframes lcs-marquee-x {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes lcs-marquee-y {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+.lcs-marquee-x {
+  animation: lcs-marquee-x var(--marquee-duration, 36s) linear infinite;
+  will-change: transform;
+}
+
+.lcs-marquee-y {
+  animation: lcs-marquee-y var(--marquee-duration, 28s) linear infinite;
+  will-change: transform;
+}
+
+.lcs-marquee-group:hover .lcs-marquee-x,
+.lcs-marquee-group:hover .lcs-marquee-y,
+.lcs-marquee-group:focus-within .lcs-marquee-x,
+.lcs-marquee-group:focus-within .lcs-marquee-y,
+.lcs-marquee-paused .lcs-marquee-x,
+.lcs-marquee-paused .lcs-marquee-y {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lcs-marquee-x,
+  .lcs-marquee-y {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
 /* Official A4 Print Styles for Fee Receipts & Progress Report Cards */
 @media print {
   @page {

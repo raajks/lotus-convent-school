@@ -2,8 +2,10 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Home } from 'lucide-react';
 import { TopBarAndNav } from './TopBarAndNav';
+import { TopNoticeMarquee } from './TopNoticeMarquee';
 import { Footer } from './Footer';
 import { Reveal } from '../common/MotionPrimitives';
+import { usePublicHomeData } from '../../lib/usePublicHomeData';
 
 interface PublicLayoutProps {
   pageTitle?: string;
@@ -18,9 +20,12 @@ export function PublicLayout({
   badge,
   children,
 }: PublicLayoutProps) {
+  const { data } = usePublicHomeData();
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
       <TopBarAndNav />
+      <TopNoticeMarquee notices={data?.notices || []} />
 
       {pageTitle && (
         <section className="bg-gradient-to-r from-[#0F2152] via-[#1E3A8A] to-[#172554] text-white border-b border-amber-400/20 overflow-hidden">
