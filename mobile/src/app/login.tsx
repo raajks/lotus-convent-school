@@ -15,14 +15,22 @@ import { Eye, EyeOff, Lock, ShieldCheck, User as UserIcon } from 'lucide-react-n
 import { AppHeader, Card, ErrorBanner, PrimaryButton } from '@/components/AppUI';
 import { COLORS, DEMO_ACCOUNTS, SCHOOL_INFO } from '@/constants/school';
 import { getHomeRouteForRole, useAuth } from '@/context/AuthContext';
+import { useSystemControl } from '@/context/SystemControlContext';
+import { ServiceLockedScreen } from '@/components/ServiceLockedScreen';
 
 export default function LoginScreen() {
   const { signIn } = useAuth();
+  const { getPortalBlock, refreshControl } = useSystemControl();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  const loginBlock = getPortalBlock('login');
+  if (loginBlock) {
+    return <ServiceLockedScreen block={loginBlock} onRetry={refreshControl} />;
+  }
 
   const handleLogin = async (customId?: string, customPw?: string) => {
     const idVal = (customId ?? identifier).trim();

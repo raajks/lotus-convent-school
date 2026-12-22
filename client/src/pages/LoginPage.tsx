@@ -13,6 +13,8 @@ import {
 import { SchoolLogo } from '../components/common/SchoolLogo';
 import { SCHOOL_META } from '../lib/constants';
 import { useAuth } from '../context/AuthContext';
+import { useSystemControl } from '../context/SystemControlContext';
+import { ServiceUnavailableView } from '../components/common/ServiceUnavailableView';
 import { UserRole } from '../types';
 
 interface DemoAccount {
@@ -48,11 +50,17 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
 
 export function LoginPage() {
   const { login } = useAuth();
+  const { getPortalBlock, refreshControl } = useSystemControl();
   const navigate = useNavigate();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const loginBlock = getPortalBlock('login');
+  if (loginBlock) {
+    return <ServiceUnavailableView block={loginBlock} onRetry={refreshControl} showHomeLink />;
+  }
 
   const navigateByRole = (role: UserRole) => {
     if (role === 'admin') navigate('/admin');

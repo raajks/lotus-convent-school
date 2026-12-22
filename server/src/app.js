@@ -8,6 +8,7 @@ import publicRoutes from './routes/public.js';
 import adminRoutes from './routes/admin.js';
 import teacherRoutes from './routes/teacher.js';
 import studentRoutes from './routes/student.js';
+import systemControlRoutes, { handlePublicSystemStatus } from './routes/systemControl.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -75,6 +76,10 @@ app.use('/api', async (_req, res, next) => {
     });
   }
 });
+
+// Public system status & Developer Control Console (never blocked by service locks)
+app.get('/api/system/status', handlePublicSystemStatus);
+app.use('/api/system-control', systemControlRoutes);
 
 // Routes
 app.use('/api/auth', authRoutes);

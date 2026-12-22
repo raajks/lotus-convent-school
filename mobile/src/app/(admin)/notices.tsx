@@ -25,6 +25,7 @@ import {
   PrimaryButton,
 } from '@/components/AppUI';
 import { OptionPicker } from '@/components/OptionPicker';
+import { ServiceLockedScreen } from '@/components/ServiceLockedScreen';
 import {
   COLORS,
   ENQUIRY_STATUSES,
@@ -32,6 +33,7 @@ import {
   TARGET_AUDIENCES,
 } from '@/constants/school';
 import { usePortalBackHandler } from '@/hooks/usePortalBackHandler';
+import { useSystemControl } from '@/context/SystemControlContext';
 import { adminApi, showApiError } from '@/services/api';
 import type { EnquiryItem, EnquiryStatus, NoticeItem } from '@/types';
 
@@ -39,6 +41,7 @@ type TabMode = 'notices' | 'enquiries';
 
 export default function AdminNoticesEnquiriesScreen() {
   usePortalBackHandler({ isHomeTab: false, homeRoute: '/(admin)' });
+  const { getModuleBlock, refreshControl } = useSystemControl();
 
   const [mode, setMode] = useState<TabMode>('notices');
   const [notices, setNotices] = useState<NoticeItem[]>([]);
@@ -66,9 +69,12 @@ export default function AdminNoticesEnquiriesScreen() {
   const loadAll = useCallback(async () => {
     try {
       setError('');
-      const [nRes, eRes] = await Promise.all([adminApi.getNotices(), adminApi.getEnquiries()]);
-      setNotices(nRes.notices);
-      setEnquiries(eRes.enquiries);
+      const [nSettled, eSettled] = await Promise.allSettled([
+        adminApi.getNotices(),
+        adminApi.getEnquiries(),
+      ]);
+      if (nSettled.status === 'fulfilled') setNotices(nSettled.value.notices);
+      if (eSettled.status === 'fulfilled') setEnquiries(eSettled.value.enquiries);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load notices and enquiries');
     } finally {
@@ -80,6 +86,13 @@ export default function AdminNoticesEnquiriesScreen() {
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
+
+  const activeModuleBlock =
+    mode === 'notices' ? getModuleBlock('noticesAndCms') : getModuleBlock('admissionsCrm');
+
+  if (activeModuleBlock) {
+    return <ServiceLockedScreen block={activeModuleBlock} onRetry={refreshControl} />;
+  }
 
   const handlePublishNotice = async () => {
     if (!title.trim() || !content.trim()) {

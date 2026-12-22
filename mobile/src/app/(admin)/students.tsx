@@ -28,6 +28,7 @@ import { EditStudentModal, EditTeacherModal } from '@/components/AdminEditPerson
 import { FeeReceiptModal } from '@/components/FeeReceiptModal';
 import { OptionPicker } from '@/components/OptionPicker';
 import { StudentProfileModal, TeacherProfileModal } from '@/components/PersonProfileModal';
+import { ServiceLockedScreen } from '@/components/ServiceLockedScreen';
 import {
   CLASS_LIST,
   COLORS,
@@ -36,6 +37,7 @@ import {
   getTodayISO,
 } from '@/constants/school';
 import { usePortalBackHandler } from '@/hooks/usePortalBackHandler';
+import { useSystemControl } from '@/context/SystemControlContext';
 import { adminApi, showApiError } from '@/services/api';
 import type {
   AdminLedgerRow,
@@ -49,6 +51,7 @@ const CLASS_FILTERS = ['All', ...CLASS_LIST] as const;
 
 export default function AdminStudentsFeesScreen() {
   usePortalBackHandler({ isHomeTab: false, homeRoute: '/(admin)' });
+  const { getModuleBlock, refreshControl } = useSystemControl();
 
   const [directoryTab, setDirectoryTab] = useState<'students' | 'teachers'>('students');
   const [ledger, setLedger] = useState<AdminLedgerRow[]>([]);
@@ -80,12 +83,33 @@ export default function AdminStudentsFeesScreen() {
   const loadLedger = useCallback(async () => {
     try {
       setError('');
-      const [ledRes, teachRes] = await Promise.all([
+      const [ledSettled, teachSettled] = await Promise.allSettled([
         adminApi.getFeeLedger(),
         adminApi.getTeachers(),
       ]);
-      setLedger(ledRes.ledger);
-      setTeachers(teachRes.teachers);
+      if (ledSettled.status === 'fulfilled') {
+        setLedger(ledSettled.value.ledger);
+      } else {
+        // If Fee Management is suspended, still allow viewing Student Directory if enabled
+        try {
+          const stRes = await adminApi.getStudents();
+          setLedger(
+            stRes.students.map((st) => ({
+              student: st,
+              feeStructure: null,
+              totalBilled: 0,
+              totalPaid: 0,
+              pendingDue: 0,
+              payments: [],
+            }))
+          );
+        } catch {
+          setLedger([]);
+        }
+      }
+      if (teachSettled.status === 'fulfilled') {
+        setTeachers(teachSettled.value.teachers);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load directory');
     } finally {
@@ -126,6 +150,11 @@ export default function AdminStudentsFeesScreen() {
   }, [search, teachers]);
 
   const openStudentModal = (row: AdminLedgerRow) => {
+    const feeBlock = getModuleBlock('fees');
+    if (feeBlock) {
+      Alert.alert(feeBlock.title, feeBlock.message);
+      return;
+    }
     setSelectedRow(row);
     setMonthsCovered('Jan–Mar 2027');
     setTuitionAmt(String(row.feeStructure?.monthlyTuitionFee || 1200));
@@ -134,6 +163,15 @@ export default function AdminStudentsFeesScreen() {
     setTransactionRef('');
     setRemarks('');
   };
+
+  const activeDirectoryBlock =
+    directoryTab === 'students'
+      ? getModuleBlock('studentsDirectory')
+      : getModuleBlock('teachersDirectory');
+
+  if (activeDirectoryBlock) {
+    return <ServiceLockedScreen block={activeDirectoryBlock} onRetry={refreshControl} />;
+  }
 
   const handleCollectFee = async () => {
     if (!selectedRow) return;

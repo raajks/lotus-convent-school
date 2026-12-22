@@ -21,6 +21,7 @@ import {
 } from '@/components/AppUI';
 import { OptionPicker } from '@/components/OptionPicker';
 import { StudentProfileModal } from '@/components/PersonProfileModal';
+import { ServiceLockedScreen } from '@/components/ServiceLockedScreen';
 import {
   ATTENDANCE_STATUSES,
   CLASS_LIST,
@@ -29,6 +30,7 @@ import {
   getTodayISO,
 } from '@/constants/school';
 import { useAuth } from '@/context/AuthContext';
+import { useSystemControl } from '@/context/SystemControlContext';
 import { usePortalBackHandler } from '@/hooks/usePortalBackHandler';
 import { showApiError, teacherApi } from '@/services/api';
 import type { AttendanceRosterItem, AttendanceStatus, StudentProfile } from '@/types';
@@ -37,6 +39,8 @@ export default function TeacherAttendanceScreen() {
   usePortalBackHandler({ isHomeTab: false, homeRoute: '/(teacher)' });
 
   const { user } = useAuth();
+  const { getModuleBlock, refreshControl } = useSystemControl();
+  const moduleBlock = getModuleBlock('attendance');
   const defaultClass = useMemo(() => {
     const ct = user?.teacherProfile?.classTeacherOf;
     if (ct && ct.includes('-')) {
@@ -138,6 +142,10 @@ export default function TeacherAttendanceScreen() {
       setSaving(false);
     }
   };
+
+  if (moduleBlock) {
+    return <ServiceLockedScreen block={moduleBlock} onRetry={refreshControl} />;
+  }
 
   return (
     <View style={styles.root}>

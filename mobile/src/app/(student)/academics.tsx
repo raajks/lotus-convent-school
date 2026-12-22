@@ -18,7 +18,9 @@ import {
   LoadingView,
 } from '@/components/AppUI';
 import { SoftBlueBackground, StudentTopBar } from '@/components/StudentThemeUI';
+import { ServiceLockedScreen } from '@/components/ServiceLockedScreen';
 import { COLORS, SCHOOL_INFO } from '@/constants/school';
+import { useSystemControl } from '@/context/SystemControlContext';
 import { usePortalBackHandler } from '@/hooks/usePortalBackHandler';
 import { studentApi } from '@/services/api';
 import type {
@@ -32,6 +34,7 @@ type TabMode = 'homework' | 'results' | 'behaviour';
 
 export default function StudentAcademicsScreen() {
   usePortalBackHandler({ isHomeTab: false, homeRoute: '/(student)' });
+  const { getModuleBlock, refreshControl } = useSystemControl();
 
   const params = useLocalSearchParams<{ tab?: string }>();
   const [mode, setMode] = useState<TabMode>('homework');
@@ -52,22 +55,38 @@ export default function StudentAcademicsScreen() {
   const loadAll = useCallback(async () => {
     try {
       setError('');
-      const [hwRes, resData, behData] = await Promise.all([
+      const [hwSettled, resSettled, behSettled] = await Promise.allSettled([
         studentApi.getHomework(),
         studentApi.getResults(),
         studentApi.getBehaviour(),
       ]);
-      setHomework(hwRes.homework);
-      setStudent(resData.student);
-      setResults(resData.results);
-      setBehaviourReports(behData.reports);
+      if (hwSettled.status === 'fulfilled') setHomework(hwSettled.value.homework);
+      if (resSettled.status === 'fulfilled') {
+        setStudent(resSettled.value.student);
+        setResults(resSettled.value.results);
+      }
+      if (behSettled.status === 'fulfilled') {
+        if (!student && behSettled.value.student) setStudent(behSettled.value.student);
+        setBehaviourReports(behSettled.value.reports);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load academic records');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [student]);
+
+  const activeModuleBlock =
+    mode === 'homework'
+      ? getModuleBlock('homework')
+      : mode === 'results'
+      ? getModuleBlock('results')
+      : getModuleBlock('behaviour');
+
+  if (activeModuleBlock) {
+    return <ServiceLockedScreen block={activeModuleBlock} onRetry={refreshControl} />;
+  }
 
   useEffect(() => {
     void loadAll();

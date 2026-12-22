@@ -20,8 +20,13 @@ import { TeacherTimetable } from '../components/erp/teacher/TeacherTimetable';
 import { BehaviourManager } from '../components/erp/teacher/BehaviourManager';
 import { apiRequest } from '../lib/api';
 import { ToastContainer, ToastMessage } from '../components/common/Toast';
+import { useAuth } from '../context/AuthContext';
+import { useSystemControl } from '../context/SystemControlContext';
+import { ServiceUnavailableView } from '../components/common/ServiceUnavailableView';
 
 export function TeacherDashboardPage() {
+  const { logout } = useAuth();
+  const { getPortalBlock, getModuleBlock, refreshControl } = useSystemControl();
   const [activeTab, setActiveTab] = useState('overview');
   const [dashboard, setDashboard] = useState<TeacherDashboardData | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -65,6 +70,28 @@ export function TeacherDashboardPage() {
       ? dashboard.teacher.classTeacherOf.split('-')[0]
       : 'Class 8';
 
+  const portalBlock = getPortalBlock('teacher');
+  if (portalBlock) {
+    return (
+      <ServiceUnavailableView
+        block={portalBlock}
+        onRetry={refreshControl}
+        onSignOut={logout}
+        showHomeLink
+      />
+    );
+  }
+
+  const tabModuleMap: Record<string, Parameters<typeof getModuleBlock>[0] | undefined> = {
+    attendance: 'attendance',
+    homework: 'homework',
+    marks: 'results',
+    behaviour: 'behaviour',
+    students: 'studentsDirectory',
+  };
+  const activeModuleKey = tabModuleMap[activeTab];
+  const activeModuleBlock = activeModuleKey ? getModuleBlock(activeModuleKey) : null;
+
   return (
     <ErpLayout
       portalTitle="Teacher ERP Portal"
@@ -72,27 +99,33 @@ export function TeacherDashboardPage() {
       activeTab={activeTab}
       onSelectTab={setActiveTab}
     >
-      {activeTab === 'overview' &&
-        (dashboard ? (
-          <TeacherOverview data={dashboard} onNavigateTab={setActiveTab} />
-        ) : (
-          <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500">
-            Loading Teacher Dashboard...
-          </div>
-        ))}
-      {activeTab === 'attendance' && (
-        <AttendanceMarking defaultClass={defaultClass} onToast={pushToast} />
+      {activeModuleBlock ? (
+        <ServiceUnavailableView compact block={activeModuleBlock} onRetry={refreshControl} />
+      ) : (
+        <>
+          {activeTab === 'overview' &&
+            (dashboard ? (
+              <TeacherOverview data={dashboard} onNavigateTab={setActiveTab} />
+            ) : (
+              <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500">
+                Loading Teacher Dashboard...
+              </div>
+            ))}
+          {activeTab === 'attendance' && (
+            <AttendanceMarking defaultClass={defaultClass} onToast={pushToast} />
+          )}
+          {activeTab === 'homework' && <HomeworkManager onToast={pushToast} />}
+          {activeTab === 'marks' && <MarksEntry onToast={pushToast} />}
+          {activeTab === 'behaviour' && (
+            <BehaviourManager defaultClass={defaultClass} onToast={pushToast} />
+          )}
+          {activeTab === 'timetable' && <TeacherTimetable />}
+          {activeTab === 'students' && (
+            <ClassStudentsDirectory defaultClass={defaultClass} onToast={pushToast} />
+          )}
+          {activeTab === 'profile' && <UserProfilePanel onToast={pushToast} />}
+        </>
       )}
-      {activeTab === 'homework' && <HomeworkManager onToast={pushToast} />}
-      {activeTab === 'marks' && <MarksEntry onToast={pushToast} />}
-      {activeTab === 'behaviour' && (
-        <BehaviourManager defaultClass={defaultClass} onToast={pushToast} />
-      )}
-      {activeTab === 'timetable' && <TeacherTimetable />}
-      {activeTab === 'students' && (
-        <ClassStudentsDirectory defaultClass={defaultClass} onToast={pushToast} />
-      )}
-      {activeTab === 'profile' && <UserProfilePanel onToast={pushToast} />}
 
       <ToastContainer
         toasts={toasts}

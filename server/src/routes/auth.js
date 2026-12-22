@@ -4,6 +4,12 @@ import User from '../models/User.js';
 import Student from '../models/Student.js';
 import Teacher from '../models/Teacher.js';
 import { authenticate } from '../middleware/auth.js';
+import {
+  buildBlockedPayload,
+  checkPlatformLock,
+  getRoleDashboardRule,
+  getSystemControlConfig,
+} from '../middleware/systemControl.js';
 
 const router = express.Router();
 
@@ -92,6 +98,24 @@ router.post('/login', async (req, res) => {
       return res.status(400).json({ message: 'Please provide login ID/email and password.' });
     }
 
+    const control = await getSystemControlConfig();
+    const platformBlock = checkPlatformLock(req, control);
+    if (platformBlock) {
+      return res.status(503).json(platformBlock);
+    }
+    if (!control.erpLogin.enabled) {
+      return res
+        .status(503)
+        .json(
+          buildBlockedPayload(
+            control,
+            'erpLogin',
+            control.erpLogin,
+            'Portal Login Temporarily Disabled'
+          )
+        );
+    }
+
     const user = await User.findOne({
       $or: [
         { email: rawLogin.toLowerCase() },
@@ -115,6 +139,13 @@ router.post('/login', async (req, res) => {
       });
     }
 
+    const roleDash = getRoleDashboardRule(control, user.role);
+    if (!roleDash.rule.enabled) {
+      return res
+        .status(503)
+        .json(buildBlockedPayload(control, roleDash.scope, roleDash.rule, roleDash.fallbackTitle));
+    }
+
     const token = signToken(user);
     const userPayload = await buildUserPayload(user);
 
@@ -135,6 +166,17 @@ router.get('/me', authenticate, async (req, res) => {
           'Student & Parent access is available only on the Lotus Convent School Android Mobile App.',
       });
     }
+    const control = await getSystemControlConfig();
+    const platformBlock = checkPlatformLock(req, control);
+    if (platformBlock) {
+      return res.status(503).json(platformBlock);
+    }
+    const roleDash = getRoleDashboardRule(control, req.user.role);
+    if (!roleDash.rule.enabled) {
+      return res
+        .status(503)
+        .json(buildBlockedPayload(control, roleDash.scope, roleDash.rule, roleDash.fallbackTitle));
+    }
     const userPayload = await buildUserPayload(req.user);
     return res.json({ user: userPayload });
   } catch (error) {
@@ -153,6 +195,18 @@ router.put('/profile', authenticate, async (req, res) => {
         message:
           'Student & Parent access is available only on the Lotus Convent School Android Mobile App.',
       });
+    }
+
+    const control = await getSystemControlConfig();
+    const platformBlock = checkPlatformLock(req, control);
+    if (platformBlock) {
+      return res.status(503).json(platformBlock);
+    }
+    const roleDash = getRoleDashboardRule(control, req.user.role);
+    if (!roleDash.rule.enabled) {
+      return res
+        .status(503)
+        .json(buildBlockedPayload(control, roleDash.scope, roleDash.rule, roleDash.fallbackTitle));
     }
 
     const user = req.user;
@@ -289,6 +343,18 @@ router.put('/password', authenticate, async (req, res) => {
         message:
           'Student & Parent access is available only on the Lotus Convent School Android Mobile App.',
       });
+    }
+
+    const control = await getSystemControlConfig();
+    const platformBlock = checkPlatformLock(req, control);
+    if (platformBlock) {
+      return res.status(503).json(platformBlock);
+    }
+    const roleDash = getRoleDashboardRule(control, req.user.role);
+    if (!roleDash.rule.enabled) {
+      return res
+        .status(503)
+        .json(buildBlockedPayload(control, roleDash.scope, roleDash.rule, roleDash.fallbackTitle));
     }
 
     const { currentPassword, newPassword } = req.body || {};

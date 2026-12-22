@@ -10,14 +10,18 @@ import {
   StatTile,
 } from '@/components/AppUI';
 import { FeeReceiptModal, shareFeeReceipt } from '@/components/FeeReceiptModal';
+import { ServiceLockedScreen } from '@/components/ServiceLockedScreen';
 import { SoftBlueBackground, StudentTopBar } from '@/components/StudentThemeUI';
 import { COLORS, SCHOOL_INFO, formatINR } from '@/constants/school';
+import { useSystemControl } from '@/context/SystemControlContext';
 import { usePortalBackHandler } from '@/hooks/usePortalBackHandler';
 import { studentApi } from '@/services/api';
 import type { FeePaymentItem, FeeStructureItem, FeeSummary } from '@/types';
 
 export default function StudentFeesScreen() {
   usePortalBackHandler({ isHomeTab: false, homeRoute: '/(student)' });
+  const { getModuleBlock, refreshControl } = useSystemControl();
+  const moduleBlock = getModuleBlock('fees');
 
   const [summary, setSummary] = useState<FeeSummary | null>(null);
   const [feeStructure, setFeeStructure] = useState<FeeStructureItem | null>(null);
@@ -45,6 +49,10 @@ export default function StudentFeesScreen() {
   useEffect(() => {
     void loadFees();
   }, [loadFees]);
+
+  if (moduleBlock) {
+    return <ServiceLockedScreen block={moduleBlock} onRetry={refreshControl} />;
+  }
 
   if (loading && !summary) {
     return (

@@ -20,8 +20,13 @@ import { ContentGalleryManager } from '../components/erp/admin/ContentGalleryMan
 import { AdmissionCrm } from '../components/erp/admin/AdmissionCrm';
 import { apiRequest } from '../lib/api';
 import { ToastContainer, ToastMessage } from '../components/common/Toast';
+import { useAuth } from '../context/AuthContext';
+import { useSystemControl } from '../context/SystemControlContext';
+import { ServiceUnavailableView } from '../components/common/ServiceUnavailableView';
 
 export function AdminDashboardPage() {
+  const { logout } = useAuth();
+  const { getPortalBlock, getModuleBlock, refreshControl } = useSystemControl();
   const [activeTab, setActiveTab] = useState('overview');
   const [dashboardData, setDashboardData] = useState<AdminDashboardData | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -65,6 +70,29 @@ export function AdminDashboardPage() {
     { id: 'profile', label: 'My Profile', icon: <UserCircle className="w-4 h-4" /> },
   ];
 
+  const portalBlock = getPortalBlock('admin');
+  if (portalBlock) {
+    return (
+      <ServiceUnavailableView
+        block={portalBlock}
+        onRetry={refreshControl}
+        onSignOut={logout}
+        showHomeLink
+      />
+    );
+  }
+
+  const tabModuleMap: Record<string, Parameters<typeof getModuleBlock>[0] | undefined> = {
+    students: 'studentsDirectory',
+    teachers: 'teachersDirectory',
+    attendance: 'attendance',
+    fees: 'fees',
+    content: 'noticesAndCms',
+    enquiries: 'admissionsCrm',
+  };
+  const activeModuleKey = tabModuleMap[activeTab];
+  const activeModuleBlock = activeModuleKey ? getModuleBlock(activeModuleKey) : null;
+
   return (
     <ErpLayout
       portalTitle="Super Admin / Principal Portal"
@@ -72,21 +100,27 @@ export function AdminDashboardPage() {
       activeTab={activeTab}
       onSelectTab={setActiveTab}
     >
-      {activeTab === 'overview' &&
-        (dashboardData ? (
-          <AdminOverview data={dashboardData} onNavigateTab={setActiveTab} />
-        ) : (
-          <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500">
-            Loading Principal Dashboard analytics...
-          </div>
-        ))}
-      {activeTab === 'students' && <StudentManager onToast={pushToast} />}
-      {activeTab === 'teachers' && <TeacherManager onToast={pushToast} />}
-      {activeTab === 'attendance' && <AttendanceMonitor />}
-      {activeTab === 'fees' && <FeeManager onToast={pushToast} />}
-      {activeTab === 'content' && <ContentGalleryManager onToast={pushToast} />}
-      {activeTab === 'enquiries' && <AdmissionCrm onToast={pushToast} />}
-      {activeTab === 'profile' && <UserProfilePanel onToast={pushToast} />}
+      {activeModuleBlock ? (
+        <ServiceUnavailableView compact block={activeModuleBlock} onRetry={refreshControl} />
+      ) : (
+        <>
+          {activeTab === 'overview' &&
+            (dashboardData ? (
+              <AdminOverview data={dashboardData} onNavigateTab={setActiveTab} />
+            ) : (
+              <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500">
+                Loading Principal Dashboard analytics...
+              </div>
+            ))}
+          {activeTab === 'students' && <StudentManager onToast={pushToast} />}
+          {activeTab === 'teachers' && <TeacherManager onToast={pushToast} />}
+          {activeTab === 'attendance' && <AttendanceMonitor />}
+          {activeTab === 'fees' && <FeeManager onToast={pushToast} />}
+          {activeTab === 'content' && <ContentGalleryManager onToast={pushToast} />}
+          {activeTab === 'enquiries' && <AdmissionCrm onToast={pushToast} />}
+          {activeTab === 'profile' && <UserProfilePanel onToast={pushToast} />}
+        </>
+      )}
 
       <ToastContainer
         toasts={toasts}

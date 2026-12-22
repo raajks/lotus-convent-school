@@ -1,5 +1,6 @@
 import express from 'express';
 import { authenticate, authorize } from '../middleware/auth.js';
+import { enforcePortalAndModule } from '../middleware/systemControl.js';
 import Student from '../models/Student.js';
 import Teacher from '../models/Teacher.js';
 import Attendance from '../models/Attendance.js';
@@ -17,7 +18,20 @@ import {
 
 const router = express.Router();
 
-router.use(authenticate, authorize('teacher', 'admin'));
+function resolveTeacherModule(req) {
+  if (req.path.startsWith('/students')) return 'studentsDirectory';
+  if (req.path.startsWith('/attendance')) return 'attendance';
+  if (req.path.startsWith('/homework')) return 'homework';
+  if (req.path.startsWith('/results')) return 'results';
+  if (req.path.startsWith('/behaviour')) return 'behaviour';
+  return null;
+}
+
+router.use(
+  authenticate,
+  authorize('teacher', 'admin'),
+  enforcePortalAndModule('teacher', resolveTeacherModule)
+);
 
 /**
  * GET /api/teacher/dashboard

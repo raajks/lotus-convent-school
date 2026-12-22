@@ -6,10 +6,15 @@ import { Bell, CalendarDays, Home, User } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '@/constants/school';
 import { getHomeRouteForRole, useAuth } from '@/context/AuthContext';
+import { useSystemControl } from '@/context/SystemControlContext';
+import { ServiceLockedScreen } from '@/components/ServiceLockedScreen';
 
 export default function StudentTabLayout() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, signOut } = useAuth();
+  const { getPortalBlock, refreshControl } = useSystemControl();
   const insets = useSafeAreaInsets();
+
+  const portalBlock = getPortalBlock('student');
 
   useEffect(() => {
     if (isLoading) return;
@@ -19,6 +24,16 @@ export default function StudentTabLayout() {
       router.replace(getHomeRouteForRole(user.role));
     }
   }, [isLoading, user]);
+
+  if (portalBlock) {
+    return (
+      <ServiceLockedScreen
+        block={portalBlock}
+        onRetry={refreshControl}
+        onSignOut={signOut}
+      />
+    );
+  }
 
   return (
     <>

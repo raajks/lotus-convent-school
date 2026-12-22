@@ -282,3 +282,53 @@ export interface PublicHomeData {
   notices: NoticeItem[];
   gallery?: GalleryPhotoItem[];
 }
+
+export interface ServiceRule {
+  enabled: boolean;
+  title: string;
+  message: string;
+}
+
+export type PageControlKey =
+  | 'home'
+  | 'about'
+  | 'academics'
+  | 'facilities'
+  | 'gallery'
+  | 'admissions'
+  | 'contact';
+
+export type ModuleControlKey =
+  | 'studentsDirectory'
+  | 'teachersDirectory'
+  | 'attendance'
+  | 'fees'
+  | 'homework'
+  | 'results'
+  | 'behaviour'
+  | 'noticesAndCms'
+  | 'admissionsCrm';
+
+export interface SystemControlConfig {
+  globalSuspended: boolean;
+  globalTitle: string;
+  globalMessage: string;
+  supportContact: string;
+  publicWebsite: ServiceRule;
+  mobileApp: ServiceRule;
+  erpLogin: ServiceRule;
+  adminDashboard: ServiceRule;
+  teacherDashboard: ServiceRule;
+  studentDashboard: ServiceRule;
+  pages: Record<PageControlKey, ServiceRule>;
+  modules: Record<ModuleControlKey, ServiceRule>;
+  customPasscodeSet?: boolean;
+  updatedAt?: string;
+}
+
+export interface ServiceBlockInfo {
+  scope: string;
+  title: string;
+  message: string;
+  supportContact?: string;
+}

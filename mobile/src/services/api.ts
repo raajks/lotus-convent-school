@@ -21,6 +21,7 @@ import type {
   StudentDashboardResponse,
   StudentProfile,
   SubjectMark,
+  SystemControlConfig,
   TeacherDashboardResponse,
   TeacherProfile,
 } from '@/types';
@@ -113,9 +114,15 @@ export const tokenStorage = {
 
 type UnauthorizedListener = () => void;
 let unauthorizedListener: UnauthorizedListener | null = null;
+type SystemRefreshListener = () => void;
+let systemRefreshListener: SystemRefreshListener | null = null;
 
 export function setUnauthorizedListener(listener: UnauthorizedListener | null): void {
   unauthorizedListener = listener;
+}
+
+export function setSystemRefreshListener(listener: SystemRefreshListener | null): void {
+  systemRefreshListener = listener;
 }
 
 export function showApiError(error: unknown, title = 'Request Failed'): void {
@@ -160,6 +167,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
   const headers: Record<string, string> = {
     Accept: 'application/json',
+    'X-Client-Platform': 'mobile',
   };
 
   if (body) {
@@ -207,6 +215,9 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     }
 
     if (!response.ok) {
+      if (response.status === 503 && data?.code === 'SERVICE_DISABLED' && systemRefreshListener) {
+        systemRefreshListener();
+      }
       const msg =
         typeof data.message === 'string' && data.message
           ? data.message
@@ -235,6 +246,10 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     clearTimeout(timeout);
   }
 }
+
+export const systemApi = {
+  getStatus: () => request<SystemControlConfig>('/system/status', { skipAuth: true }),
+};
 
 export const publicApi = {
   getHomeData: () => request<PublicHomeData>('/public/home-data', { skipAuth: true }),

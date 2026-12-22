@@ -1,5 +1,6 @@
 import express from 'express';
 import { authenticate, authorize } from '../middleware/auth.js';
+import { enforcePortalAndModule } from '../middleware/systemControl.js';
 import Student from '../models/Student.js';
 import Attendance from '../models/Attendance.js';
 import FeeStructure from '../models/FeeStructure.js';
@@ -13,7 +14,16 @@ import { computeStudentFeeSummary, SCHOOL_INFO } from '../config/constants.js';
 
 const router = express.Router();
 
-router.use(authenticate, authorize('student'));
+function resolveStudentModule(req) {
+  if (req.path.startsWith('/attendance')) return 'attendance';
+  if (req.path.startsWith('/fees')) return 'fees';
+  if (req.path.startsWith('/homework')) return 'homework';
+  if (req.path.startsWith('/results')) return 'results';
+  if (req.path.startsWith('/behaviour')) return 'behaviour';
+  return null;
+}
+
+router.use(authenticate, authorize('student'), enforcePortalAndModule('student', resolveStudentModule));
 
 async function getStudentForUser(req) {
   if (req.user.studentId) {

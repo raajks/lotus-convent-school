@@ -11,7 +11,9 @@ import {
 } from '@/components/AppUI';
 import { SoftBlueBackground, StudentTopBar } from '@/components/StudentThemeUI';
 import { OptionPicker } from '@/components/OptionPicker';
+import { ServiceLockedScreen } from '@/components/ServiceLockedScreen';
 import { COLORS, getCurrentMonthISO } from '@/constants/school';
+import { useSystemControl } from '@/context/SystemControlContext';
 import { usePortalBackHandler } from '@/hooks/usePortalBackHandler';
 import { studentApi } from '@/services/api';
 import type { AttendanceStatus } from '@/types';
@@ -30,6 +32,8 @@ const MONTH_OPTIONS = [
 
 export default function StudentAttendanceScreen() {
   usePortalBackHandler({ isHomeTab: false, homeRoute: '/(student)' });
+  const { getModuleBlock, refreshControl } = useSystemControl();
+  const moduleBlock = getModuleBlock('attendance');
 
   const [month, setMonth] = useState<string>('All Months');
   const [entries, setEntries] = useState<
@@ -64,6 +68,10 @@ export default function StudentAttendanceScreen() {
     setLoading(true);
     void loadAttendance();
   }, [loadAttendance]);
+
+  if (moduleBlock) {
+    return <ServiceLockedScreen block={moduleBlock} onRetry={refreshControl} />;
+  }
 
   return (
     <SoftBlueBackground>

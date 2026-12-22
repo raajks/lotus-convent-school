@@ -1,5 +1,6 @@
 import express from 'express';
 import { authenticate, authorize } from '../middleware/auth.js';
+import { enforcePortalAndModule } from '../middleware/systemControl.js';
 import { uploadGalleryImage } from '../middleware/upload.js';
 import User from '../models/User.js';
 import Student from '../models/Student.js';
@@ -20,7 +21,17 @@ import {
 
 const router = express.Router();
 
-router.use(authenticate, authorize('admin'));
+function resolveAdminModule(req) {
+  if (req.path.startsWith('/students')) return 'studentsDirectory';
+  if (req.path.startsWith('/teachers')) return 'teachersDirectory';
+  if (req.path.startsWith('/attendance')) return 'attendance';
+  if (req.path.startsWith('/fees') || req.path.startsWith('/fee-structures')) return 'fees';
+  if (req.path.startsWith('/notices') || req.path.startsWith('/gallery')) return 'noticesAndCms';
+  if (req.path.startsWith('/enquiries')) return 'admissionsCrm';
+  return null;
+}
+
+router.use(authenticate, authorize('admin'), enforcePortalAndModule('admin', resolveAdminModule));
 
 /**
  * GET /api/admin/dashboard

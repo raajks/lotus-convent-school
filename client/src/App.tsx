@@ -2,7 +2,9 @@ import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { AuthProvider } from './context/AuthContext';
+import { SystemControlProvider } from './context/SystemControlContext';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
+import { SystemControlPage } from './pages/SystemControlPage';
 import { HomePage } from './pages/HomePage';
 import { AboutPage } from './pages/AboutPage';
 import { AcademicsPage } from './pages/AcademicsPage';
@@ -26,11 +28,16 @@ function ScrollToTop() {
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <AuthProvider>
-        <BrowserRouter>
-          <ScrollToTop />
-          <Routes>
-            {/* Public Website Routes */}
+      <SystemControlProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <ScrollToTop />
+            <Routes>
+              {/* Developer / Platform Owner Control Console */}
+              <Route path="/system-control" element={<SystemControlPage />} />
+              <Route path="/developer-control" element={<SystemControlPage />} />
+
+              {/* Public Website Routes */}
             <Route path="/" element={<HomePage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/academics" element={<AcademicsPage />} />
@@ -59,10 +66,11 @@ export default function App() {
             />
             <Route path="/student" element={<StudentDashboardPage />} />
 
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </BrowserRouter>
-      </AuthProvider>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
+      </SystemControlProvider>
     </MotionConfig>
   );
 }

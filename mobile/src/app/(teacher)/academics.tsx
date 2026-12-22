@@ -23,6 +23,7 @@ import {
   PrimaryButton,
 } from '@/components/AppUI';
 import { OptionPicker } from '@/components/OptionPicker';
+import { ServiceLockedScreen } from '@/components/ServiceLockedScreen';
 import {
   BEHAVIOUR_TERMS,
   CLASS_LIST,
@@ -40,6 +41,7 @@ import {
   getTodayISO,
 } from '@/constants/school';
 import { usePortalBackHandler } from '@/hooks/usePortalBackHandler';
+import { useSystemControl } from '@/context/SystemControlContext';
 import { showApiError, teacherApi } from '@/services/api';
 import type {
   BehaviourReportItem,
@@ -53,6 +55,7 @@ type Mode = 'homework' | 'marks' | 'behaviour';
 
 export default function TeacherAcademicsScreen() {
   usePortalBackHandler({ isHomeTab: false, homeRoute: '/(teacher)' });
+  const { getModuleBlock, refreshControl } = useSystemControl();
 
   const [mode, setMode] = useState<Mode>('homework');
   const [className, setClassName] = useState<string>('Class 8');
@@ -125,6 +128,17 @@ export default function TeacherAcademicsScreen() {
     setLoading(true);
     void loadCurrentTab();
   }, [loadCurrentTab]);
+
+  const activeModuleBlock =
+    mode === 'homework'
+      ? getModuleBlock('homework')
+      : mode === 'marks'
+      ? getModuleBlock('results')
+      : getModuleBlock('behaviour');
+
+  if (activeModuleBlock) {
+    return <ServiceLockedScreen block={activeModuleBlock} onRetry={refreshControl} />;
+  }
 
   const handlePostHomework = async () => {
     if (!hwSubject.trim() || !hwTitle.trim() || !hwDesc.trim() || !hwDueDate.trim()) {

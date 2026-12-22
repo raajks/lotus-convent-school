@@ -6,6 +6,7 @@ import Student from '../models/Student.js';
 import Teacher from '../models/Teacher.js';
 import FeeStructure from '../models/FeeStructure.js';
 import { CLASS_LIST, SCHOOL_INFO } from '../config/constants.js';
+import { enforcePublicWebsite } from '../middleware/systemControl.js';
 
 const router = express.Router();
 
@@ -13,7 +14,7 @@ const router = express.Router();
  * GET /api/public/home-data
  * Returns public school stats, pinned notices, gallery items, and school metadata.
  */
-router.get('/home-data', async (_req, res) => {
+router.get('/home-data', enforcePublicWebsite(), async (_req, res) => {
   try {
     const [notices, gallery, studentCount, teacherCount, feeStructures] = await Promise.all([
       Notice.find({ targetAudience: { $in: ['All', 'Parents', 'Students'] } })
@@ -48,7 +49,7 @@ router.get('/home-data', async (_req, res) => {
 /**
  * GET /api/public/gallery
  */
-router.get('/gallery', async (req, res) => {
+router.get('/gallery', enforcePublicWebsite('gallery'), async (req, res) => {
   try {
     const filter = req.query.category && req.query.category !== 'All'
       ? { category: req.query.category }
@@ -64,7 +65,7 @@ router.get('/gallery', async (req, res) => {
  * POST /api/public/enquiries
  * Submits online admission enquiry directly into Admin Admission CRM.
  */
-router.post('/enquiries', async (req, res) => {
+router.post('/enquiries', enforcePublicWebsite('admissions', 'admissionsCrm'), async (req, res) => {
   try {
     const {
       studentName,
