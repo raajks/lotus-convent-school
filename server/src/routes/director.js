@@ -129,19 +129,17 @@ router.get('/overview', async (req, res) => {
       dateAttendanceDocs.length > 0 ? targetDate : latestAttendanceDoc?.date || targetDate;
 
     let presentCount = 0;
-    let lateCount = 0;
     let absentCount = 0;
     let totalMarked = 0;
     for (const doc of kpiAttendanceDocs) {
       for (const rec of doc.records) {
         totalMarked += 1;
-        if (rec.status === 'Present') presentCount += 1;
-        else if (rec.status === 'Late') lateCount += 1;
-        else absentCount += 1;
+        if (rec.status === 'Absent') absentCount += 1;
+        else presentCount += 1;
       }
     }
     const todayAttendancePct =
-      totalMarked > 0 ? Number((((presentCount + lateCount) / totalMarked) * 100).toFixed(1)) : 0;
+      totalMarked > 0 ? Number(((presentCount / totalMarked) * 100).toFixed(1)) : 0;
 
     // Class-wise attendance coverage on exact targetDate (shows Marked vs Pending)
     const activeClassGroups = new Map();
@@ -165,17 +163,14 @@ router.get('/overview', async (req, res) => {
             enrolled: info.enrolled,
             marked: false,
             present: 0,
-            late: 0,
             absent: 0,
             markedByName: 'Pending',
           };
         }
         let present = 0;
-        let late = 0;
         let absent = 0;
         for (const rec of doc.records) {
-          if (rec.status === 'Present') present += 1;
-          else if (rec.status === 'Late') late += 1;
+          if (rec.status !== 'Absent') present += 1;
           else {
             absent += 1;
             if (rec.studentId) {
@@ -198,7 +193,6 @@ router.get('/overview', async (req, res) => {
           enrolled: info.enrolled,
           marked: true,
           present,
-          late,
           absent,
           markedByName: doc.markedByName || 'Teacher',
         };

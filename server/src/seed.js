@@ -630,7 +630,6 @@ async function seed() {
       records: class8Students.map((st, sIdx) => {
         let status = 'Present';
         if (dIdx === schoolDays.length - 1 && sIdx === 4) status = 'Absent';
-        else if (dIdx === schoolDays.length - 2 && sIdx === 0) status = 'Late';
         else if (dIdx === 3 && sIdx === 0) status = 'Absent';
         else if (dIdx === 7 && sIdx === 2) status = 'Absent';
         return {

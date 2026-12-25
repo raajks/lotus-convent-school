@@ -23,7 +23,6 @@ interface AttendanceMonitorData {
     section: string;
     total: number;
     present: number;
-    late: number;
     absent: number;
     percentage: number;
     markedByName: string;
@@ -55,7 +54,7 @@ interface SheetStudent {
   name: string;
   fatherName: string;
   profilePhoto?: string;
-  status: 'Present' | 'Absent' | 'Late';
+  status: 'Present' | 'Absent';
   remarks: string;
 }
 
@@ -308,7 +307,7 @@ export function AttendanceMonitor({
                       </td>
                       <td className="py-3 px-4">
                         <div className="inline-flex rounded-xl bg-slate-100 p-1 gap-1">
-                          {(['Present', 'Absent', 'Late'] as const).map((status) => {
+                          {(['Present', 'Absent'] as const).map((status) => {
                             const active = st.status === status;
                             return (
                               <button
@@ -325,9 +324,7 @@ export function AttendanceMonitor({
                                   active
                                     ? status === 'Present'
                                       ? 'bg-emerald-600 text-white'
-                                      : status === 'Absent'
-                                      ? 'bg-[#E11D48] text-white'
-                                      : 'bg-[#F59E0B] text-[#0F2152]'
+                                      : 'bg-[#E11D48] text-white'
                                     : 'text-slate-600 hover:bg-white'
                                 }`}
                               >
@@ -417,7 +414,7 @@ export function AttendanceMonitor({
                     <thead className="bg-slate-50 text-xs text-slate-600 uppercase">
                       <tr>
                         <th className="py-2.5 px-3">Class</th>
-                        <th className="py-2.5 px-3 text-center">P / L / A</th>
+                        <th className="py-2.5 px-3 text-center">Present / Absent</th>
                         <th className="py-2.5 px-3 text-right">%</th>
                         <th className="py-2.5 px-3 text-right">Actions</th>
                       </tr>
@@ -430,7 +427,6 @@ export function AttendanceMonitor({
                           </td>
                           <td className="py-2.5 px-3 text-center text-xs font-bold">
                             <span className="text-emerald-700">{c.present}</span> /{' '}
-                            <span className="text-amber-600">{c.late}</span> /{' '}
                             <span className="text-rose-600">{c.absent}</span>
                           </td>
                           <td className="py-2.5 px-3 text-right font-extrabold text-[#1E3A8A]">

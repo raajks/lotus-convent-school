@@ -13,7 +13,7 @@ interface RosterStudent {
   name: string;
   fatherName: string;
   profilePhoto?: string;
-  status: 'Present' | 'Absent' | 'Late';
+  status: 'Present' | 'Absent';
   remarks: string;
 }
 
@@ -78,7 +78,7 @@ export function AttendanceMarking({ defaultClass = 'Class 8', onToast }: Attenda
     loadRoster();
   }, [className, section, date]);
 
-  const setStudentStatus = (studentId: string, status: 'Present' | 'Absent' | 'Late') => {
+  const setStudentStatus = (studentId: string, status: 'Present' | 'Absent') => {
     setRoster((prev) =>
       prev.map((row) => (row.studentId === studentId ? { ...row, status } : row))
     );
@@ -138,7 +138,6 @@ export function AttendanceMarking({ defaultClass = 'Class 8', onToast }: Attenda
   const counts = {
     present: roster.filter((r) => r.status === 'Present').length,
     absent: roster.filter((r) => r.status === 'Absent').length,
-    late: roster.filter((r) => r.status === 'Late').length,
   };
 
   return (
@@ -264,7 +263,6 @@ export function AttendanceMarking({ defaultClass = 'Class 8', onToast }: Attenda
         </div>
         <div className="flex items-center gap-4 font-bold">
           <span className="text-emerald-700">Present: {counts.present}</span>
-          <span className="text-amber-600">Late: {counts.late}</span>
           <span className="text-[#E11D48]">Absent: {counts.absent}</span>
         </div>
       </div>
@@ -306,14 +304,12 @@ export function AttendanceMarking({ defaultClass = 'Class 8', onToast }: Attenda
                     </td>
                     <td className="py-3 px-4">
                       <div className="inline-flex rounded-xl bg-slate-100 p-1 gap-1">
-                        {(['Present', 'Absent', 'Late'] as const).map((status) => {
+                        {(['Present', 'Absent'] as const).map((status) => {
                           const active = st.status === status;
                           const activeStyles =
                             status === 'Present'
                               ? 'bg-emerald-600 text-white shadow-sm'
-                              : status === 'Absent'
-                              ? 'bg-[#E11D48] text-white shadow-sm'
-                              : 'bg-[#F59E0B] text-[#0F2152] shadow-sm';
+                              : 'bg-[#E11D48] text-white shadow-sm';
                           return (
                             <button
                               key={status}
@@ -334,7 +330,7 @@ export function AttendanceMarking({ defaultClass = 'Class 8', onToast }: Attenda
                         type="text"
                         value={st.remarks}
                         onChange={(e) => setStudentRemarks(st.studentId, e.target.value)}
-                        placeholder="e.g., Medical leave, arrived 10 min late"
+                        placeholder="Optional note or reason"
                         className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs"
                       />
                     </td>

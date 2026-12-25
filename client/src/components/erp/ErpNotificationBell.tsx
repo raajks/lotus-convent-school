@@ -92,7 +92,7 @@ export function useLiveNotifications(): LiveNotificationState {
 
     const timer = window.setInterval(() => {
       void fetchFeed();
-    }, 8000);
+    }, 5000);
 
     return () => {
       window.removeEventListener('focus', onRefresh);
@@ -326,7 +326,10 @@ export function ErpNotificationBell({
                             : 'bg-blue-50 text-[#1E3A8A]'
                         }`}
                       >
-                        {n.targetAudience === 'Teachers' ? 'Faculty Only' : n.targetAudience}
+                        {n.targetAudience === 'Teachers' ? 'Teachers Only' : n.targetAudience}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">
+                        {n.senderRole === 'teacher' ? 'Teacher' : 'Principal'}
                       </span>
                       {n.priority === 'Urgent' && (
                         <span className="px-2 py-0.5 rounded-full bg-rose-100 text-[#E11D48] text-[10px] font-extrabold">
@@ -349,17 +352,19 @@ export function ErpNotificationBell({
               )}
             </div>
 
-            {isPrincipal && onSelectTab && (
+            {onSelectTab && (isPrincipal || user?.role === 'teacher' || user?.role === 'director') && (
               <div className="p-2.5 bg-slate-50 border-t border-slate-200 text-center">
                 <button
                   type="button"
                   onClick={() => {
                     setOpen(false);
-                    onSelectTab('content');
+                    onSelectTab(isPrincipal ? 'content' : 'notices');
                   }}
                   className="text-xs font-extrabold text-[#1E3A8A] hover:underline"
                 >
-                  Open Full Broadcast, Notices & Gallery Manager →
+                  {isPrincipal
+                    ? 'Open Full Broadcast, Notices & Gallery Manager →'
+                    : 'Open Full Notice Board & Messages →'}
                 </button>
               </div>
             )}
@@ -524,7 +529,8 @@ export function LiveNotificationBanner({
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
-              Live • {notice.targetAudience === 'Teachers' ? 'Faculty Message' : 'School Broadcast'}
+              Live • {notice.senderRole === 'teacher' ? 'Teacher Message' : 'Principal'}{' '}
+              ({notice.targetAudience === 'Teachers' ? 'Teachers Only' : notice.targetAudience})
             </span>
             <button type="button" onClick={onDismiss} className="p-0.5 text-slate-300 hover:text-white">
               <X className="w-3.5 h-3.5" />

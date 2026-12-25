@@ -5,7 +5,7 @@ import { ErpCardGridSkeleton } from '../../common/ErpSkeleton';
 
 interface AttendanceEntry {
   date: string;
-  status: 'Present' | 'Absent' | 'Late';
+  status: 'Present' | 'Absent';
   remarks?: string;
 }
 
@@ -14,7 +14,6 @@ interface StudentAttendanceResponse {
   summary: {
     totalDays: number;
     present: number;
-    late: number;
     absent: number;
     percentage: number;
   };
@@ -61,7 +60,7 @@ export function StudentAttendance() {
       </div>
 
       {data && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="grid grid-cols-3 gap-4">
           <div className="bg-white rounded-2xl border border-slate-200 p-4 text-center">
             <div className="text-xs font-bold text-slate-500 uppercase">Overall %</div>
             <div className="text-2xl font-extrabold text-[#1E3A8A] mt-1">{data.summary.percentage}%</div>
@@ -69,10 +68,6 @@ export function StudentAttendance() {
           <div className="bg-emerald-50 rounded-2xl border border-emerald-200 p-4 text-center">
             <div className="text-xs font-bold text-emerald-700 uppercase">Present</div>
             <div className="text-2xl font-extrabold text-emerald-800 mt-1">{data.summary.present}</div>
-          </div>
-          <div className="bg-amber-50 rounded-2xl border border-amber-200 p-4 text-center">
-            <div className="text-xs font-bold text-amber-700 uppercase">Late</div>
-            <div className="text-2xl font-extrabold text-amber-800 mt-1">{data.summary.late}</div>
           </div>
           <div className="bg-rose-50 rounded-2xl border border-rose-200 p-4 text-center">
             <div className="text-xs font-bold text-[#E11D48] uppercase">Absent</div>
@@ -113,9 +108,6 @@ export function StudentAttendance() {
                 } else if (entry?.status === 'Absent') {
                   cellStyle = 'bg-rose-50 border-rose-200 text-rose-900';
                   label = 'Absent';
-                } else if (entry?.status === 'Late') {
-                  cellStyle = 'bg-amber-50 border-amber-200 text-amber-900';
-                  label = 'Late';
                 }
 
                 return (
@@ -133,9 +125,6 @@ export function StudentAttendance() {
             <div className="mt-4 flex flex-wrap gap-4 text-xs font-semibold text-slate-600">
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-3 h-3 rounded bg-emerald-500" /> Present
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded bg-[#F59E0B]" /> Late
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-3 h-3 rounded bg-[#E11D48]" /> Absent

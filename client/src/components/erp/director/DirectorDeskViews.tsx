@@ -67,7 +67,6 @@ export interface DirectorOverviewData {
     enrolled: number;
     marked: boolean;
     present: number;
-    late: number;
     absent: number;
     markedByName: string;
   }>;
@@ -207,7 +206,7 @@ export function DirectorOverviewTab({
                 <tr>
                   <th className="py-2.5 px-3">Class</th>
                   <th className="py-2.5 px-3">Status</th>
-                  <th className="py-2.5 px-3">P / L / A</th>
+                  <th className="py-2.5 px-3">Present / Absent</th>
                   <th className="py-2.5 px-3">Marked By</th>
                 </tr>
               </thead>
@@ -229,7 +228,7 @@ export function DirectorOverviewTab({
                       </span>
                     </td>
                     <td className="py-2.5 px-3 font-semibold text-slate-700">
-                      {row.marked ? `${row.present} / ${row.late} / ${row.absent}` : '—'}
+                      {row.marked ? `${row.present} / ${row.absent}` : '—'}
                     </td>
                     <td className="py-2.5 px-3 text-slate-600">{row.markedByName}</td>
                   </tr>
@@ -729,6 +728,72 @@ export function DirectorDirectoryReadOnlyTab({
       {/* Strictly read-only modals (no onEdit passed) */}
       <StudentProfileModal student={viewStudent} onClose={() => setViewStudent(null)} />
       <TeacherProfileModal teacher={viewTeacher} onClose={() => setViewTeacher(null)} />
+    </div>
+  );
+}
+
+export function DirectorNoticesReadOnlyTab({ notices }: { notices: Notice[] }) {
+  const [filter, setFilter] = useState<'ALL' | 'All' | 'Teachers' | 'StudentsParents'>('ALL');
+
+  const items = notices.filter((n) => {
+    if (filter === 'ALL') return true;
+    if (filter === 'Teachers') return n.targetAudience === 'Teachers' || n.targetAudience === 'All';
+    if (filter === 'StudentsParents') return n.targetAudience === 'Students' || n.targetAudience === 'Parents' || n.targetAudience === 'All';
+    return n.targetAudience === filter;
+  });
+
+  return (
+    <div className="space-y-5">
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap gap-2">
+        {[
+          { key: 'ALL', label: `All Notices (${notices.length})` },
+          { key: 'Teachers', label: 'For Teachers / Faculty' },
+          { key: 'StudentsParents', label: 'For Students & Parents' },
+        ].map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            onClick={() => setFilter(t.key as typeof filter)}
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold ${
+              filter === t.key ? 'bg-[#1E3A8A] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {items.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
+          No notices match this filter.
+        </div>
+      ) : (
+        <div className="grid md:grid-cols-2 gap-4">
+          {items.map((n) => (
+            <div key={n._id} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                    n.targetAudience === 'Teachers'
+                      ? 'bg-purple-100 text-purple-800'
+                      : 'bg-blue-50 text-[#1E3A8A]'
+                  }`}
+                >
+                  {n.targetAudience === 'Teachers' ? 'Teachers Only' : n.targetAudience}
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
+                  {n.senderRole === 'teacher' ? 'From Teacher' : 'From Principal'}
+                </span>
+              </div>
+              <h4 className="font-extrabold text-slate-900">{n.title}</h4>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{n.content}</p>
+              <div className="text-[11px] text-slate-400 pt-2 border-t border-slate-100">
+                {n.createdBy} • {new Date(n.createdAt).toLocaleString('en-IN')}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

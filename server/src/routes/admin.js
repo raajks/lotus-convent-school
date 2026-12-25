@@ -83,19 +83,17 @@ router.get('/dashboard', async (_req, res) => {
       todayAttendanceDocs.length > 0 ? today : latestAttendanceDoc?.date || today;
 
     let presentCount = 0;
-    let lateCount = 0;
     let absentCount = 0;
     let totalMarked = 0;
     for (const doc of activeAttendanceDocs) {
       for (const rec of doc.records) {
         totalMarked += 1;
-        if (rec.status === 'Present') presentCount += 1;
-        else if (rec.status === 'Late') lateCount += 1;
-        else absentCount += 1;
+        if (rec.status === 'Absent') absentCount += 1;
+        else presentCount += 1;
       }
     }
     const todayAttendancePct =
-      totalMarked > 0 ? Number((((presentCount + lateCount) / totalMarked) * 100).toFixed(1)) : 0;
+      totalMarked > 0 ? Number(((presentCount / totalMarked) * 100).toFixed(1)) : 0;
 
     // Fee summary across all active students
     const structureMap = new Map(feeStructures.map((f) => [f.className, f]));
@@ -170,7 +168,6 @@ router.get('/dashboard', async (_req, res) => {
         attendanceDateUsed,
         presentCount,
         absentCount,
-        lateCount,
         totalMarked,
         totalFeeCollected,
         totalPendingDues,
@@ -888,11 +885,9 @@ router.get('/attendance/monitor', async (req, res) => {
     for (const doc of dayDocs) {
       let present = 0;
       let absent = 0;
-      let late = 0;
 
       for (const rec of doc.records) {
-        if (rec.status === 'Present') present += 1;
-        else if (rec.status === 'Late') late += 1;
+        if (rec.status !== 'Absent') present += 1;
         else {
           absent += 1;
           if (rec.studentId) {
@@ -915,9 +910,8 @@ router.get('/attendance/monitor', async (req, res) => {
         section: doc.section,
         total,
         present,
-        late,
         absent,
-        percentage: total > 0 ? Number((((present + late) / total) * 100).toFixed(1)) : 0,
+        percentage: total > 0 ? Number(((present / total) * 100).toFixed(1)) : 0,
         markedByName: doc.markedByName || 'Staff',
       });
     }
@@ -941,7 +935,7 @@ router.get('/attendance/monitor', async (req, res) => {
       entry.daysMarked += 1;
       for (const rec of doc.records) {
         entry.totalSlots += 1;
-        if (rec.status === 'Present' || rec.status === 'Late') entry.presentSlots += 1;
+        if (rec.status !== 'Absent') entry.presentSlots += 1;
       }
     }
 
@@ -991,7 +985,7 @@ router.get('/attendance/sheet', async (req, res) => {
         name: st.name,
         fatherName: st.fatherName,
         profilePhoto: st.profilePhoto || '',
-        status: rec?.status || 'Present',
+        status: rec?.status === 'Absent' ? 'Absent' : 'Present',
         remarks: rec?.remarks || '',
       };
     });
@@ -1026,7 +1020,7 @@ router.post('/attendance/sheet', async (req, res) => {
         markedByName: `${req.user.name} (Principal Office)`,
         records: records.map((r) => ({
           studentId: r.studentId,
-          status: r.status || 'Present',
+          status: r.status === 'Absent' ? 'Absent' : 'Present',
           remarks: r.remarks || '',
         })),
       },
@@ -1469,6 +1463,7 @@ router.post('/notices', async (req, res) => {
       targetAudience,
       priority,
       isBroadcast: Boolean(isBroadcast),
+      senderRole: 'admin',
       eventDate,
       isPinned: Boolean(isPinned),
       createdBy: req.user.name,

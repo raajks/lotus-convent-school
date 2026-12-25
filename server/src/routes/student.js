@@ -67,22 +67,20 @@ router.get('/dashboard', async (req, res) => {
     ]);
 
     let present = 0;
-    let late = 0;
     let absent = 0;
     const recentAttendance = [];
     for (const doc of attendanceDocs) {
       const rec = doc.records.find((r) => String(r.studentId) === String(student._id));
-      const stStatus = rec?.status || 'Present';
+      const stStatus = rec?.status === 'Absent' ? 'Absent' : 'Present';
       if (stStatus === 'Present') present += 1;
-      else if (stStatus === 'Late') late += 1;
-      else if (stStatus === 'Absent') absent += 1;
+      else absent += 1;
       if (recentAttendance.length < 7) {
         recentAttendance.push({ date: doc.date, status: stStatus });
       }
     }
     const totalDays = attendanceDocs.length;
     const attendancePct = totalDays > 0
-      ? Number((((present + late) / totalDays) * 100).toFixed(1))
+      ? Number(((present / totalDays) * 100).toFixed(1))
       : 100;
 
     const feeSummary = computeStudentFeeSummary(student, feeStructure, payments);
@@ -92,7 +90,6 @@ router.get('/dashboard', async (req, res) => {
       attendanceSummary: {
         totalDays,
         present,
-        late,
         absent,
         percentage: attendancePct,
       },
@@ -132,21 +129,20 @@ router.get('/attendance', async (req, res) => {
       const rec = doc.records.find((r) => String(r.studentId) === String(student._id));
       return {
         date: doc.date,
-        status: rec?.status || 'Present',
+        status: rec?.status === 'Absent' ? 'Absent' : 'Present',
         remarks: rec?.remarks || '',
       };
     });
 
     const present = entries.filter((e) => e.status === 'Present').length;
-    const late = entries.filter((e) => e.status === 'Late').length;
     const absent = entries.filter((e) => e.status === 'Absent').length;
     const totalDays = entries.length;
-    const percentage = totalDays > 0 ? Number((((present + late) / totalDays) * 100).toFixed(1)) : 100;
+    const percentage = totalDays > 0 ? Number(((present / totalDays) * 100).toFixed(1)) : 100;
 
     return res.json({
       student,
       entries,
-      summary: { totalDays, present, late, absent, percentage },
+      summary: { totalDays, present, absent, percentage },
     });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to load attendance.', error: error.message });

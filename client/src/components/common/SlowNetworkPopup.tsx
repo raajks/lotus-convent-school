@@ -74,10 +74,10 @@ export function SlowNetworkPopup() {
             </div>
             <p className="text-[11px] sm:text-xs text-slate-200 leading-relaxed mt-0.5">
               {isOffline
-                ? 'Network band hai — internet wapas aate hi ERP automatically sync ho jayega.'
+                ? 'Internet connection is offline. ERP data will automatically sync once connected.'
                 : status.reason === 'error'
-                ? 'Server response slow ya network unstable hai. Dubara koshish karein ya thoda rukein.'
-                : 'Net slow chal raha hai — ERP data load ho raha hai, kripya thoda intezaar karein...'}
+                ? 'Server response is slow or the network is unstable. Please wait or try again.'
+                : 'Slow internet detected — ERP data is loading, please wait...'}
             </p>
           </div>
         </div>

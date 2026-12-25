@@ -22,7 +22,7 @@ const APP_FEATURES = [
   },
   {
     title: 'Monthly Attendance',
-    desc: 'Track overall attendance percentage and date-wise Present / Absent / Late logs.',
+    desc: 'Track overall attendance percentage and date-wise Present / Absent logs.',
     icon: <CalendarCheck className="w-5 h-5 text-[#1E3A8A]" />,
   },
   {

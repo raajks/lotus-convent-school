@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  Bell,
   BookOpen,
   CalendarCheck,
   Clock,
@@ -13,6 +14,7 @@ import { UserProfilePanel } from '../components/erp/UserProfilePanel';
 import {
   DirectorDirectoryReadOnlyTab,
   DirectorHomeworkAndAcademicsTab,
+  DirectorNoticesReadOnlyTab,
   DirectorOverviewData,
   DirectorOverviewTab,
   DirectorReadOnlyBanner,
@@ -90,6 +92,7 @@ export function DirectorDashboardPage() {
     { id: 'attendance', label: 'Daily Attendance', icon: <CalendarCheck className="w-4 h-4" /> },
     { id: 'homework', label: 'Homework & Academics', icon: <BookOpen className="w-4 h-4" /> },
     { id: 'fees', label: 'Fees & Enquiries', icon: <IndianRupee className="w-4 h-4" /> },
+    { id: 'notices', label: 'Notice Board', icon: <Bell className="w-4 h-4" /> },
     { id: 'directory', label: 'Students & Staff', icon: <Users className="w-4 h-4" /> },
     { id: 'profile', label: 'My Profile', icon: <UserCircle className="w-4 h-4" /> },
   ];
@@ -130,7 +133,6 @@ export function DirectorDashboardPage() {
                         <th className="py-3 px-4">Enrolled</th>
                         <th className="py-3 px-4">Status</th>
                         <th className="py-3 px-4">Present</th>
-                        <th className="py-3 px-4">Late</th>
                         <th className="py-3 px-4">Absent</th>
                         <th className="py-3 px-4">Marked By</th>
                       </tr>
@@ -154,7 +156,6 @@ export function DirectorDashboardPage() {
                             </span>
                           </td>
                           <td className="py-3 px-4 font-bold text-emerald-700">{row.present}</td>
-                          <td className="py-3 px-4 font-bold text-amber-600">{row.late}</td>
                           <td className="py-3 px-4 font-bold text-[#E11D48]">{row.absent}</td>
                           <td className="py-3 px-4 text-xs text-slate-600">{row.markedByName}</td>
                         </tr>
@@ -170,6 +171,9 @@ export function DirectorDashboardPage() {
                 results={overview.recentResults}
                 behaviour={overview.recentBehaviour}
               />
+            )}
+            {activeTab === 'notices' && (
+              <DirectorNoticesReadOnlyTab notices={overview.notices} />
             )}
             {activeTab === 'fees' && feeRows && (
               <div className="grid lg:grid-cols-12 gap-6">

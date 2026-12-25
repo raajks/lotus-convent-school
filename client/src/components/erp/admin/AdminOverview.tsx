@@ -28,7 +28,6 @@ export interface AdminDashboardData {
     attendanceDateUsed: string;
     presentCount: number;
     absentCount: number;
-    lateCount: number;
     totalMarked: number;
     totalFeeCollected: number;
     totalPendingDues: number;
@@ -76,7 +75,7 @@ export function AdminOverview({
         <StatCard
           title="Attendance Rate"
           value={`${kpis.todayAttendancePct}%`}
-          subtitle={`${kpis.presentCount + kpis.lateCount}/${kpis.totalMarked} on ${kpis.attendanceDateUsed}`}
+          subtitle={`${kpis.presentCount}/${kpis.totalMarked} on ${kpis.attendanceDateUsed}`}
           icon={<CalendarCheck className="w-6 h-6" />}
           accent="emerald"
         />

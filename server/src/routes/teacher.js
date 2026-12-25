@@ -191,7 +191,7 @@ router.get('/attendance', async (req, res) => {
         name: student.name,
         fatherName: student.fatherName,
         profilePhoto: student.profilePhoto || '',
-        status: saved ? saved.status : 'Present',
+        status: saved ? (saved.status === 'Absent' ? 'Absent' : 'Present') : 'Present',
         remarks: saved ? saved.remarks : '',
       };
     });
@@ -243,7 +243,7 @@ router.post('/attendance', async (req, res) => {
         section,
         records: records.map((r) => ({
           studentId: r.studentId,
-          status: ['Present', 'Absent', 'Late'].includes(r.status) ? r.status : 'Present',
+          status: r.status === 'Absent' ? 'Absent' : 'Present',
           remarks: r.remarks || '',
         })),
         markedBy: req.user._id,
@@ -529,6 +529,87 @@ router.get('/subjects', async (_req, res) => {
     return res.json({ subjects });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to fetch subjects.', error: error.message });
+  }
+});
+
+/**
+ * GET /api/teacher/notices
+ * Returns Principal/School faculty notices and student/parent notices posted by teachers.
+ */
+router.get('/notices', async (_req, res) => {
+  try {
+    const [facultyNotices, studentNotices] = await Promise.all([
+      Notice.find({ targetAudience: { $in: ['All', 'Teachers'] } })
+        .sort({ isPinned: -1, createdAt: -1 })
+        .lean(),
+      Notice.find({ senderRole: 'teacher' })
+        .sort({ createdAt: -1 })
+        .lean(),
+    ]);
+    return res.json({ facultyNotices, studentNotices });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to load notices.', error: error.message });
+  }
+});
+
+/**
+ * POST /api/teacher/notices
+ * Allows Teachers to send messages / notices to Students, Parents, or All.
+ */
+router.post('/notices', async (req, res) => {
+  try {
+    const {
+      title,
+      content,
+      category = 'Circular',
+      targetAudience = 'Students',
+      priority = 'Normal',
+      targetClass = '',
+      eventDate = toISODateString(),
+    } = req.body || {};
+
+    if (!title?.trim() || !content?.trim()) {
+      return res.status(400).json({ message: 'Notice title and message are required.' });
+    }
+
+    const allowedAudience = ['All', 'Students', 'Parents'].includes(targetAudience)
+      ? targetAudience
+      : 'Students';
+
+    const notice = await Notice.create({
+      title: title.trim(),
+      content: content.trim(),
+      category,
+      targetAudience: allowedAudience,
+      priority,
+      isBroadcast: true,
+      senderRole: 'teacher',
+      targetClass: String(targetClass || '').trim(),
+      eventDate,
+      isPinned: priority === 'Urgent',
+      createdBy: req.user.name,
+    });
+
+    return res.status(201).json({ message: 'Message sent to students & parents.', notice });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to publish message.', error: error.message });
+  }
+});
+
+/**
+ * DELETE /api/teacher/notices/:id
+ */
+router.delete('/notices/:id', async (req, res) => {
+  try {
+    const notice = await Notice.findById(req.params.id);
+    if (!notice) return res.status(404).json({ message: 'Notice not found.' });
+    if (notice.senderRole !== 'teacher' || (req.user.role === 'teacher' && notice.createdBy !== req.user.name)) {
+      return res.status(403).json({ message: 'You can only delete notices you sent.' });
+    }
+    await Notice.findByIdAndDelete(req.params.id);
+    return res.json({ message: 'Message removed.' });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to delete message.', error: error.message });
   }
 });
 

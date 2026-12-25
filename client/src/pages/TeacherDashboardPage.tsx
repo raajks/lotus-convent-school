@@ -4,6 +4,7 @@ import {
   CalendarCheck,
   BookOpen,
   Award,
+  Bell,
   Clock,
   ShieldCheck,
   Users,
@@ -18,6 +19,7 @@ import { HomeworkManager } from '../components/erp/teacher/HomeworkManager';
 import { MarksEntry } from '../components/erp/teacher/MarksEntry';
 import { TeacherTimetable } from '../components/erp/teacher/TeacherTimetable';
 import { BehaviourManager } from '../components/erp/teacher/BehaviourManager';
+import { TeacherNoticeBoard } from '../components/erp/teacher/TeacherNoticeBoard';
 import { apiRequest } from '../lib/api';
 import { ToastContainer, ToastMessage } from '../components/common/Toast';
 import { ErpDashboardSkeleton } from '../components/common/ErpSkeleton';
@@ -62,6 +64,7 @@ export function TeacherDashboardPage() {
     { id: 'marks', label: 'Exam Marks & Results', icon: <Award className="w-4 h-4" /> },
     { id: 'behaviour', label: 'Behaviour & Conduct', icon: <ShieldCheck className="w-4 h-4" /> },
     { id: 'timetable', label: 'Class Timetable', icon: <Clock className="w-4 h-4" /> },
+    { id: 'notices', label: 'Notice Board & Messages', icon: <Bell className="w-4 h-4" /> },
     { id: 'students', label: 'Student Profiles', icon: <Users className="w-4 h-4" /> },
     { id: 'profile', label: 'My Profile', icon: <UserCircle className="w-4 h-4" /> },
   ];
@@ -119,6 +122,7 @@ export function TeacherDashboardPage() {
             <BehaviourManager defaultClass={defaultClass} onToast={pushToast} />
           )}
           {activeTab === 'timetable' && <TeacherTimetable />}
+          {activeTab === 'notices' && <TeacherNoticeBoard onToast={pushToast} />}
           {activeTab === 'students' && (
             <ClassStudentsDirectory defaultClass={defaultClass} onToast={pushToast} />
           )}

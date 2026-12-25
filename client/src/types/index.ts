@@ -124,6 +124,8 @@ export interface Notice {
   targetAudience: 'All' | 'Students' | 'Teachers' | 'Parents';
   priority?: 'Normal' | 'Important' | 'Urgent';
   isBroadcast?: boolean;
+  senderRole?: 'admin' | 'teacher';
+  targetClass?: string;
   eventDate?: string;
   isPinned: boolean;
   createdBy: string;

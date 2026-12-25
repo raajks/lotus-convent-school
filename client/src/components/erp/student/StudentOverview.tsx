@@ -30,11 +30,10 @@ export interface StudentDashboardData {
   attendanceSummary: {
     totalDays: number;
     present: number;
-    late: number;
     absent: number;
     percentage: number;
   };
-  recentAttendance?: { date: string; status: 'Present' | 'Absent' | 'Late' }[];
+  recentAttendance?: { date: string; status: 'Present' | 'Absent' }[];
   feeSummary: FeeSummary;
   recentPayments?: FeePayment[];
   recentHomework: Homework[];
@@ -205,7 +204,7 @@ export function StudentOverview({
               </button>
             </div>
 
-            <div className="grid grid-cols-4 gap-2 mb-4 text-center">
+            <div className="grid grid-cols-3 gap-2 mb-4 text-center">
               <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200">
                 <div className="text-lg font-extrabold text-[#1E3A8A]">{attendanceSummary.percentage}%</div>
                 <div className="text-[10px] font-bold text-slate-600 uppercase">Overall</div>
@@ -213,10 +212,6 @@ export function StudentOverview({
               <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
                 <div className="text-lg font-extrabold text-emerald-700">{attendanceSummary.present}</div>
                 <div className="text-[10px] font-bold text-emerald-700 uppercase">Present</div>
-              </div>
-              <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
-                <div className="text-lg font-extrabold text-amber-700">{attendanceSummary.late}</div>
-                <div className="text-[10px] font-bold text-amber-700 uppercase">Late</div>
               </div>
               <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200">
                 <div className="text-lg font-extrabold text-[#E11D48]">{attendanceSummary.absent}</div>
@@ -236,8 +231,6 @@ export function StudentOverview({
                     const badgeCls =
                       d.status === 'Present'
                         ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                        : d.status === 'Late'
-                        ? 'bg-amber-50 border-amber-200 text-amber-800'
                         : 'bg-rose-50 border-rose-200 text-rose-800';
                     return (
                       <div
