@@ -3,6 +3,7 @@ import { AlarmClock, CalendarDays, Plus, Trash2 } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
 import { CLASS_LIST, DEFAULT_SUBJECTS, SECTIONS } from '../../../lib/constants';
 import { Teacher, TimetableDay } from '../../../types';
+import { ErpCardGridSkeleton } from '../../common/ErpSkeleton';
 import { ProfileAvatar } from '../../common/ProfileAvatar';
 
 interface TeacherScheduleManagerProps {
@@ -465,7 +466,7 @@ export function TeacherScheduleManager({ onToast }: TeacherScheduleManagerProps)
         </div>
 
         {loading ? (
-          <div className="py-8 text-center text-slate-500 text-sm">Loading schedules...</div>
+          <ErpCardGridSkeleton cards={3} cols={1} />
         ) : viewMode === 'teacher' && activeTeacher ? (
           <div className="space-y-4">
             <div className="flex items-center gap-3 p-3.5 rounded-xl bg-blue-50/70 border border-blue-200">

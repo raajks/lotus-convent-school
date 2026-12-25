@@ -12,6 +12,7 @@ import {
 } from 'recharts';
 import { apiRequest } from '../../../lib/api';
 import { ExamResult, Student } from '../../../types';
+import { ErpDashboardSkeleton } from '../../common/ErpSkeleton';
 
 interface StudentResultsResponse {
   student: Student;
@@ -29,11 +30,7 @@ export function StudentAcademicReport({ onOpenReportCard }: { onOpenReportCard: 
   }, []);
 
   if (loading) {
-    return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
-        Loading academic progress report...
-      </div>
-    );
+    return <ErpDashboardSkeleton kpiCount={3} showBanner={false} />;
   }
 
   if (!data || data.results.length === 0) {

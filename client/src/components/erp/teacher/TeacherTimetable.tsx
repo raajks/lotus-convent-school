@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Clock } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
 import { TimetableDay, TimetablePeriod } from '../../../types';
+import { ErpCardGridSkeleton } from '../../common/ErpSkeleton';
 
 interface MyScheduleDay {
   day: string;
@@ -46,11 +47,7 @@ export function TeacherTimetable() {
   }, [classTimetables, selectedClassKey]);
 
   if (loading) {
-    return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
-        Loading lecture timetable...
-      </div>
-    );
+    return <ErpCardGridSkeleton cards={4} cols={2} />;
   }
 
   return (

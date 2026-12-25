@@ -54,6 +54,37 @@
   }
 }
 
+/* Shimmer skeleton effect for ERP loading screens */
+@keyframes lcs-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes lcs-slide-in-right {
+  0% {
+    opacity: 0;
+    transform: translate3d(110%, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.lcs-skeleton {
+  background: linear-gradient(90deg, #e2e8f0 20%, #f8fafc 50%, #e2e8f0 80%);
+  background-size: 200% 100%;
+  animation: lcs-shimmer 1.45s ease-in-out infinite;
+}
+
+.lcs-slide-in-right {
+  animation: lcs-slide-in-right 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 .lcs-marquee-x {
   animation: lcs-marquee-x var(--marquee-duration, 36s) linear infinite;
   will-change: transform;

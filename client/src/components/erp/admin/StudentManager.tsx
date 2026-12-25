@@ -4,6 +4,7 @@ import { apiRequest } from '../../../lib/api';
 import { CLASS_LIST, SECTIONS } from '../../../lib/constants';
 import { Student } from '../../../types';
 import { Modal } from '../../common/Modal';
+import { ErpTableRowsSkeleton } from '../../common/ErpSkeleton';
 import { ProfileAvatar, ProfilePhotoField } from '../../common/ProfileAvatar';
 import { StudentProfileModal } from '../PersonProfileModals';
 
@@ -215,11 +216,7 @@ export function StudentManager({ onToast }: StudentManagerProps) {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
-                <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-500">
-                    Loading student records...
-                  </td>
-                </tr>
+                <ErpTableRowsSkeleton rows={6} cols={7} />
               ) : students.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-8 text-center text-slate-500">

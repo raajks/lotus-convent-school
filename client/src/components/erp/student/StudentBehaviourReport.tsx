@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
 import { BehaviourReport, Student } from '../../../types';
+import { ErpCardGridSkeleton } from '../../common/ErpSkeleton';
 import { PrintableBehaviourReport } from '../../print/PrintableBehaviourReport';
 
 interface StudentBehaviourResponse {
@@ -21,11 +22,7 @@ export function StudentBehaviourReport() {
   }, []);
 
   if (loading) {
-    return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
-        Loading behaviour & conduct report...
-      </div>
-    );
+    return <ErpCardGridSkeleton cards={4} cols={2} />;
   }
 
   if (!data || data.reports.length === 0) {

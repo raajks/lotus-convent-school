@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { LogOut, Home, Menu, X } from 'lucide-react';
 import { SchoolLogo } from '../common/SchoolLogo';
 import { ProfileAvatar } from '../common/ProfileAvatar';
+import { SlowNetworkPopup } from '../common/SlowNetworkPopup';
 import { useAuth } from '../../context/AuthContext';
 
 export interface NavItem {
@@ -199,6 +200,8 @@ export function ErpLayout({
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">{children}</main>
       </div>
+
+      <SlowNetworkPopup />
     </div>
   );
 }

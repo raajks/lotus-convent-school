@@ -3,6 +3,7 @@ import { BookOpen, Calendar, PlusCircle, Trash2 } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
 import { CLASS_LIST, DEFAULT_SUBJECTS, SECTIONS } from '../../../lib/constants';
 import { Homework } from '../../../types';
+import { ErpCardGridSkeleton } from '../../common/ErpSkeleton';
 
 interface HomeworkManagerProps {
   onToast: (type: 'success' | 'error', text: string) => void;
@@ -177,9 +178,7 @@ export function HomeworkManager({ onToast }: HomeworkManagerProps) {
         </div>
 
         {loading ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
-            Loading homework...
-          </div>
+          <ErpCardGridSkeleton cards={4} cols={1} />
         ) : (
           items.map((hw) => (
             <div

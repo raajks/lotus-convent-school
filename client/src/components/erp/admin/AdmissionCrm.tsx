@@ -3,6 +3,7 @@ import { Phone, MapPin, School, Trash2 } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
 import { ENQUIRY_STATUSES } from '../../../lib/constants';
 import { AdmissionEnquiry } from '../../../types';
+import { ErpCardGridSkeleton } from '../../common/ErpSkeleton';
 
 interface AdmissionCrmProps {
   onToast: (type: 'success' | 'error', text: string) => void;
@@ -92,9 +93,7 @@ export function AdmissionCrm({ onToast }: AdmissionCrmProps) {
       </div>
 
       {loading ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
-          Loading enquiries...
-        </div>
+        <ErpCardGridSkeleton cards={4} cols={2} />
       ) : enquiries.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
           No admission leads under this status.

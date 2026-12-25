@@ -4,6 +4,7 @@ import { apiRequest } from '../../../lib/api';
 import { CLASS_LIST, SECTIONS } from '../../../lib/constants';
 import { Student } from '../../../types';
 import { StudentProfileModal } from '../PersonProfileModals';
+import { ErpTableRowsSkeleton } from '../../common/ErpSkeleton';
 import { ProfileAvatar } from '../../common/ProfileAvatar';
 
 export function ClassStudentsDirectory({
@@ -107,11 +108,7 @@ export function ClassStudentsDirectory({
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
-                <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-500">
-                    Loading student profiles...
-                  </td>
-                </tr>
+                <ErpTableRowsSkeleton rows={6} cols={6} />
               ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-slate-500">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BookOpen, Bell, Calendar } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
 import { Homework, Notice } from '../../../types';
+import { ErpCardGridSkeleton } from '../../common/ErpSkeleton';
 
 export function StudentHomeworkNotices() {
   const [homework, setHomework] = useState<Homework[]>([]);
@@ -18,11 +19,7 @@ export function StudentHomeworkNotices() {
   }, []);
 
   if (loading) {
-    return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
-        Loading homework and circulars...
-      </div>
-    );
+    return <ErpCardGridSkeleton cards={4} cols={2} />;
   }
 
   return (

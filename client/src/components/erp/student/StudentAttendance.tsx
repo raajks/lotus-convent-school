@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Calendar } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
+import { ErpCardGridSkeleton } from '../../common/ErpSkeleton';
 
 interface AttendanceEntry {
   date: string;
@@ -83,7 +84,7 @@ export function StudentAttendance() {
       {/* Calendar Grid */}
       <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
         {loading ? (
-          <div className="py-10 text-center text-slate-500">Loading attendance calendar...</div>
+          <ErpCardGridSkeleton cards={28} cols={7} />
         ) : (
           <>
             <div className="grid grid-cols-7 gap-2 text-center text-xs font-extrabold text-slate-500 uppercase mb-3">

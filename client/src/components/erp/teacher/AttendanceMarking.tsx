@@ -3,6 +3,7 @@ import { CheckCheck, Save, CalendarCheck, Lock } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
 import { useAuth } from '../../../context/AuthContext';
 import { CLASS_LIST, SECTIONS } from '../../../lib/constants';
+import { ErpModuleTableSkeleton } from '../../common/ErpSkeleton';
 import { ProfileAvatar } from '../../common/ProfileAvatar';
 
 interface RosterStudent {
@@ -269,10 +270,11 @@ export function AttendanceMarking({ defaultClass = 'Class 8', onToast }: Attenda
       </div>
 
       {/* Student Roster Sheet */}
+      {loading ? (
+        <ErpModuleTableSkeleton rows={7} cols={4} />
+      ) : (
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        {loading ? (
-          <div className="p-8 text-center text-slate-500">Loading class students...</div>
-        ) : roster.length === 0 ? (
+        {roster.length === 0 ? (
           <div className="p-8 text-center text-slate-500">
             No active students enrolled in {className}-{section}.
           </div>
@@ -343,6 +345,7 @@ export function AttendanceMarking({ defaultClass = 'Class 8', onToast }: Attenda
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }

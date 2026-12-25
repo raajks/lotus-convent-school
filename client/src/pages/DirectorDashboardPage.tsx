@@ -19,6 +19,7 @@ import {
   DirectorSchedulesTab,
 } from '../components/erp/director/DirectorDeskViews';
 import { ServiceUnavailableView } from '../components/common/ServiceUnavailableView';
+import { ErpDashboardSkeleton } from '../components/common/ErpSkeleton';
 import { ToastContainer, ToastMessage } from '../components/common/Toast';
 import { useAuth } from '../context/AuthContext';
 import { useSystemControl } from '../context/SystemControlContext';
@@ -104,9 +105,7 @@ export function DirectorDashboardPage() {
         <DirectorReadOnlyBanner targetDate={targetDate} onChangeDate={setTargetDate} />
 
         {!overview ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500">
-            Loading Director Executive Oversight...
-          </div>
+          <ErpDashboardSkeleton kpiCount={6} />
         ) : (
           <>
             {activeTab === 'overview' && (

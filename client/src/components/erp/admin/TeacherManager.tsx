@@ -4,6 +4,7 @@ import { apiRequest } from '../../../lib/api';
 import { CLASS_LIST, SECTIONS } from '../../../lib/constants';
 import { Teacher } from '../../../types';
 import { Modal } from '../../common/Modal';
+import { ErpCardGridSkeleton } from '../../common/ErpSkeleton';
 import { ProfileAvatar, ProfilePhotoField } from '../../common/ProfileAvatar';
 import { TeacherProfileModal } from '../PersonProfileModals';
 
@@ -141,9 +142,7 @@ export function TeacherManager({ onToast }: TeacherManagerProps) {
       </div>
 
       {loading ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
-          Loading faculty list...
-        </div>
+        <ErpCardGridSkeleton cards={6} cols={3} />
       ) : (
         <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5">
           {teachers.map((t) => (

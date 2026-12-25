@@ -4,6 +4,7 @@ import { apiRequest } from '../../../lib/api';
 import { CLASS_LIST, DEFAULT_SUBJECTS, EXAM_TYPES, SECTIONS } from '../../../lib/constants';
 import { ExamResult, Student, SubjectMark } from '../../../types';
 import { Modal } from '../../common/Modal';
+import { ErpTableRowsSkeleton } from '../../common/ErpSkeleton';
 
 interface ResultRow {
   student: Student;
@@ -162,11 +163,7 @@ export function MarksEntry({ onToast }: MarksEntryProps) {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
-                <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-500">
-                    Loading marks register...
-                  </td>
-                </tr>
+                <ErpTableRowsSkeleton rows={6} cols={6} />
               ) : rows.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-slate-500">

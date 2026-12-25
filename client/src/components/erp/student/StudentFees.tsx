@@ -4,6 +4,7 @@ import { apiRequest } from '../../../lib/api';
 import { formatINR } from '../../../lib/constants';
 import { FeePayment, FeeStructure, FeeSummary, Student } from '../../../types';
 import { Modal } from '../../common/Modal';
+import { ErpDashboardSkeleton } from '../../common/ErpSkeleton';
 import { PrintableFeeReceipt } from '../../print/PrintableFeeReceipt';
 
 interface StudentFeesResponse {
@@ -25,11 +26,7 @@ export function StudentFees() {
   }, []);
 
   if (loading || !data) {
-    return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
-        Loading fee ledger & receipts...
-      </div>
-    );
+    return <ErpDashboardSkeleton kpiCount={3} showBanner={false} />;
   }
 
   return (

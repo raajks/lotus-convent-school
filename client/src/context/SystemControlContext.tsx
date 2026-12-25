@@ -50,7 +50,7 @@ export function SystemControlProvider({ children }: { children: React.ReactNode 
 
   const refreshControl = useCallback(async () => {
     try {
-      const data = await apiRequest<SystemControlConfig>('/system/status');
+      const data = await apiRequest<SystemControlConfig>('/system/status', { silent: true });
       setControl(data);
     } catch {
       // Fail open on transient network issue unless server explicitly returns 503

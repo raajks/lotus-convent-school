@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Calendar, AlertTriangle, CheckCircle2, Phone } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
+import { ErpDashboardSkeleton } from '../../common/ErpSkeleton';
 
 interface AttendanceMonitorData {
   date: string;
@@ -80,9 +81,7 @@ export function AttendanceMonitor() {
       </div>
 
       {loading || !data ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
-          Loading attendance report...
-        </div>
+        <ErpDashboardSkeleton kpiCount={4} showBanner={false} />
       ) : (
         <>
           {/* Absent Student Alerts */}

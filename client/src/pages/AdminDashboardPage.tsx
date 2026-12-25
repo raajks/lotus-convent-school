@@ -22,6 +22,7 @@ import { ContentGalleryManager } from '../components/erp/admin/ContentGalleryMan
 import { AdmissionCrm } from '../components/erp/admin/AdmissionCrm';
 import { apiRequest } from '../lib/api';
 import { ToastContainer, ToastMessage } from '../components/common/Toast';
+import { ErpDashboardSkeleton } from '../components/common/ErpSkeleton';
 import { useAuth } from '../context/AuthContext';
 import { useSystemControl } from '../context/SystemControlContext';
 import { ServiceUnavailableView } from '../components/common/ServiceUnavailableView';
@@ -111,9 +112,7 @@ export function AdminDashboardPage() {
             (dashboardData ? (
               <AdminOverview data={dashboardData} onNavigateTab={setActiveTab} />
             ) : (
-              <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500">
-                Loading Principal Dashboard analytics...
-              </div>
+              <ErpDashboardSkeleton kpiCount={6} />
             ))}
           {activeTab === 'students' && <StudentManager onToast={pushToast} />}
           {activeTab === 'teachers' && <TeacherManager onToast={pushToast} />}

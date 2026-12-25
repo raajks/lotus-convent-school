@@ -20,6 +20,7 @@ import { TeacherTimetable } from '../components/erp/teacher/TeacherTimetable';
 import { BehaviourManager } from '../components/erp/teacher/BehaviourManager';
 import { apiRequest } from '../lib/api';
 import { ToastContainer, ToastMessage } from '../components/common/Toast';
+import { ErpDashboardSkeleton } from '../components/common/ErpSkeleton';
 import { useAuth } from '../context/AuthContext';
 import { useSystemControl } from '../context/SystemControlContext';
 import { ServiceUnavailableView } from '../components/common/ServiceUnavailableView';
@@ -107,9 +108,7 @@ export function TeacherDashboardPage() {
             (dashboard ? (
               <TeacherOverview data={dashboard} onNavigateTab={setActiveTab} />
             ) : (
-              <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500">
-                Loading Teacher Dashboard...
-              </div>
+              <ErpDashboardSkeleton kpiCount={4} />
             ))}
           {activeTab === 'attendance' && (
             <AttendanceMarking defaultClass={defaultClass} onToast={pushToast} />

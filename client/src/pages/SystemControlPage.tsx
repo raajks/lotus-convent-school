@@ -23,6 +23,8 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import { useSystemControl } from '../context/SystemControlContext';
+import { ErpCardGridSkeleton } from '../components/common/ErpSkeleton';
+import { SlowNetworkPopup } from '../components/common/SlowNetworkPopup';
 import {
   ModuleControlKey,
   PageControlKey,
@@ -507,9 +509,7 @@ export function SystemControlPage() {
         </div>
 
         {!config ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500">
-            Loading control switches...
-          </div>
+          <ErpCardGridSkeleton cards={6} cols={2} />
         ) : activeTab === 'master' ? (
           <div className="grid lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
@@ -780,6 +780,7 @@ export function SystemControlPage() {
           </form>
         )}
       </main>
+      <SlowNetworkPopup />
     </div>
   );
 }

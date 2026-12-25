@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Award } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
 import { ExamResult, Student } from '../../../types';
+import { ErpCardGridSkeleton } from '../../common/ErpSkeleton';
 import { PrintableReportCard } from '../../print/PrintableReportCard';
 
 interface StudentResultsResponse {
@@ -21,11 +22,7 @@ export function StudentReportCard() {
   }, []);
 
   if (loading) {
-    return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
-        Loading official report card...
-      </div>
-    );
+    return <ErpCardGridSkeleton cards={4} cols={2} />;
   }
 
   if (!data || data.results.length === 0) {

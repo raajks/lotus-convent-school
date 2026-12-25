@@ -2,6 +2,8 @@ import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { UserRole } from '../../types';
+import { ErpAuthSkeleton } from './ErpSkeleton';
+import { SlowNetworkPopup } from './SlowNetworkPopup';
 
 interface ProtectedRouteProps {
   allowedRoles: UserRole[];
@@ -13,12 +15,10 @@ export function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) 
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-[#1E3A8A] border-t-[#F59E0B] rounded-full animate-spin" />
-          <p className="text-sm font-semibold text-slate-600">Loading Lotus Convent ERP...</p>
-        </div>
-      </div>
+      <>
+        <ErpAuthSkeleton />
+        <SlowNetworkPopup />
+      </>
     );
   }
 
