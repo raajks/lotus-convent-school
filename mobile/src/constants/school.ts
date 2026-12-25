@@ -60,6 +60,25 @@ export const CLASS_LIST = [
 
 export const SECTIONS = ['A', 'B'] as const;
 
+export const DAYS_OF_WEEK = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+] as const;
+
+export const SCHEDULE_BELL_PRESETS = [
+  { periodNo: 1, label: 'Period 1', start: '08:00 AM', end: '08:40 AM', timeSlot: '08:00 AM - 08:40 AM' },
+  { periodNo: 2, label: 'Period 2', start: '08:40 AM', end: '09:20 AM', timeSlot: '08:40 AM - 09:20 AM' },
+  { periodNo: 3, label: 'Period 3', start: '09:20 AM', end: '10:00 AM', timeSlot: '09:20 AM - 10:00 AM' },
+  { periodNo: 4, label: 'Period 4', start: '10:20 AM', end: '11:00 AM', timeSlot: '10:20 AM - 11:00 AM' },
+  { periodNo: 5, label: 'Period 5', start: '11:00 AM', end: '11:40 AM', timeSlot: '11:00 AM - 11:40 AM' },
+  { periodNo: 6, label: 'Period 6', start: '11:40 AM', end: '12:20 PM', timeSlot: '11:40 AM - 12:20 PM' },
+  { periodNo: 7, label: 'Period 7', start: '12:20 PM', end: '01:00 PM', timeSlot: '12:20 PM - 01:00 PM' },
+] as const;
+
 export const ENQUIRY_STATUSES = [
   'New',
   'Called',
@@ -94,7 +113,7 @@ export const CONDUCT_GRADES = [
   'C (Needs Guidance)',
 ] as const;
 
-export const ATTENDANCE_STATUSES = ['Present', 'Absent', 'Late'] as const;
+export const ATTENDANCE_STATUSES = ['Present', 'Absent'] as const;
 
 export function getDefaultSubjectsForClass(className: string): string[] {
   if (['Nursery', 'LKG', 'UKG'].includes(className)) {
@@ -147,6 +166,12 @@ export const DEMO_ACCOUNTS = [
     identifier: 'principal@lotusconventschool.in',
     password: 'Lotus@Admin2026',
     role: 'admin' as const,
+  },
+  {
+    label: 'Director Desk (Read-Only)',
+    identifier: 'director@lotusconventschool.in',
+    password: 'Lotus@Director2026',
+    role: 'director' as const,
   },
   {
     label: 'Teacher (Anita Verma)',

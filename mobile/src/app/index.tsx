@@ -105,9 +105,9 @@ export default function WelcomeScreen() {
               >
                 <Building2 size={20} color={COLORS.navy} />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.secondaryCtaText}>School Info & Admission Enquiry</Text>
+                  <Text style={styles.secondaryCtaText}>School Info & Circulars</Text>
                   <Text style={styles.secondaryCtaSub}>
-                    Campus location, notices & 2026-27 online enquiry
+                    Campus location, helpline & latest school notices
                   </Text>
                 </View>
                 <ArrowRight size={18} color={COLORS.navy} />

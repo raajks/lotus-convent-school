@@ -42,7 +42,6 @@ export default function StudentAttendanceScreen() {
   const [summary, setSummary] = useState({
     totalDays: 0,
     present: 0,
-    late: 0,
     absent: 0,
     percentage: 100,
   });
@@ -127,10 +126,10 @@ export default function StudentAttendanceScreen() {
               style={styles.half}
             />
             <StatTile
-              label="Late Arrivals"
-              value={summary.late}
-              accentColor={COLORS.warning}
-              icon={<Clock size={16} color={COLORS.warning} />}
+              label="Total School Days"
+              value={summary.totalDays}
+              accentColor={COLORS.royalBlue}
+              icon={<Clock size={16} color={COLORS.royalBlue} />}
               style={styles.half}
             />
           </View>

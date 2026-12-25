@@ -4,7 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 
 export function usePortalBackHandler(options: {
   isHomeTab?: boolean;
-  homeRoute?: '/(admin)' | '/(teacher)' | '/(student)';
+  homeRoute?: '/(admin)' | '/(director)' | '/(teacher)' | '/(student)';
   confirmExit?: boolean;
 }) {
   const { isHomeTab = false, homeRoute, confirmExit = true } = options;

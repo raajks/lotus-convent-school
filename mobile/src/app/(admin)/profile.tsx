@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { AppHeader, Badge, Card, PrimaryButton } from '@/components/AppUI';
+import { AvatarCircle, pickProfilePhotoDataUrl, ProfilePhotoEditorRow } from '@/components/AvatarCircle';
 import { ChangePasswordModal } from '@/components/ChangePasswordModal';
 import { COLORS, SCHOOL_INFO } from '@/constants/school';
 import { useAuth } from '@/context/AuthContext';
@@ -36,6 +37,7 @@ export default function AdminProfileScreen() {
   const [editOpen, setEditOpen] = useState(false);
   const [pwdOpen, setPwdOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -79,6 +81,19 @@ export default function AdminProfileScreen() {
     }
   };
 
+  const handlePhotoUpdate = async (nextPhoto: string) => {
+    setPhotoBusy(true);
+    try {
+      const res = await authApi.uploadProfilePhoto(nextPhoto);
+      await updateUser(res.user);
+      Alert.alert('Saved', res.message || 'Principal profile picture updated.');
+    } catch (err) {
+      showApiError(err, 'Photo Update Failed');
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
   const confirmLogout = () => {
     Alert.alert('Sign Out', 'Are you sure you want to log out of the Principal ERP?', [
       { text: 'Cancel', style: 'cancel' },
@@ -91,12 +106,35 @@ export default function AdminProfileScreen() {
       <AppHeader title="School & Account Profile" subtitle={SCHOOL_INFO.name} />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
+        <ProfilePhotoEditorRow
+          label="Principal Profile Photo"
+          name={user?.name || 'Principal Office'}
+          photo={user?.profilePhoto}
+          busy={photoBusy}
+          onPick={() => {
+            void pickProfilePhotoDataUrl().then((url) => {
+              if (url) void handlePhotoUpdate(url);
+            });
+          }}
+          onRemove={
+            user?.profilePhoto
+              ? () => {
+                  void handlePhotoUpdate('');
+                }
+              : undefined
+          }
+        />
+
         <Card style={styles.profileCard}>
-          <Image
-            source={require('../../../assets/lcs-logo.png')}
-            style={styles.logo}
-            resizeMode="contain"
-          />
+          {user?.profilePhoto ? (
+            <AvatarCircle name={user.name} photo={user.profilePhoto} size={72} />
+          ) : (
+            <Image
+              source={require('../../../assets/lcs-logo.png')}
+              style={styles.logo}
+              resizeMode="contain"
+            />
+          )}
           <Text style={styles.userName}>{user?.name || 'Principal Office'}</Text>
           <Text style={styles.userMeta}>{user?.designation || 'Principal / Super Admin'}</Text>
           <Badge label="Role: Admin" tone="navy" />

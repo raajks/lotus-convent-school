@@ -12,437 +12,324 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Bell, KeyRound, LogOut, Pencil, X } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { Bell, Megaphone, Plus, Trash2, X } from 'lucide-react-native';
 import {
   AppHeader,
   Badge,
   Card,
   EmptyState,
   ErrorBanner,
+  HeaderBellButton,
   LoadingView,
   PrimaryButton,
 } from '@/components/AppUI';
-import { ChangePasswordModal } from '@/components/ChangePasswordModal';
 import { OptionPicker } from '@/components/OptionPicker';
 import { CLASS_LIST, COLORS, SCHOOL_INFO, SECTIONS } from '@/constants/school';
-import { useAuth } from '@/context/AuthContext';
+import { useMobileNotifications } from '@/context/MobileNotificationContext';
 import { usePortalBackHandler } from '@/hooks/usePortalBackHandler';
-import { authApi, showApiError, teacherApi } from '@/services/api';
-import type { NoticeItem, TeacherProfile } from '@/types';
+import { showApiError, teacherApi } from '@/services/api';
+import type { NoticeItem } from '@/types';
 
-const CLASS_TEACHER_OPTIONS = [
-  'None',
-  ...CLASS_LIST.flatMap((c) => SECTIONS.map((s) => `${c}-${s}`)),
-];
+const TEACHER_AUDIENCES = ['Students', 'Parents', 'All'] as const;
+const PRIORITIES = ['Normal', 'Important', 'Urgent'] as const;
+const CLASS_OPTIONS = ['All Classes', ...CLASS_LIST.flatMap((c) => SECTIONS.map((s) => `${c}-${s}`))];
 
-export default function TeacherNoticesProfileScreen() {
+export default function TeacherNoticesScreen() {
   usePortalBackHandler({ isHomeTab: false, homeRoute: '/(teacher)' });
+  const { refreshNow } = useMobileNotifications();
 
-  const { user, signOut, updateUser } = useAuth();
-  const [teacher, setTeacher] = useState<TeacherProfile | null>(user?.teacherProfile || null);
-  const [notices, setNotices] = useState<NoticeItem[]>([]);
+  const [tab, setTab] = useState<'faculty' | 'students'>('faculty');
+  const [facultyNotices, setFacultyNotices] = useState<NoticeItem[]>([]);
+  const [studentNotices, setStudentNotices] = useState<NoticeItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
 
-  const [editOpen, setEditOpen] = useState(false);
-  const [pwdOpen, setPwdOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [qualification, setQualification] = useState('');
-  const [experienceYears, setExperienceYears] = useState('0');
-  const [joiningDate, setJoiningDate] = useState('');
-  const [subjects, setSubjects] = useState('');
-  const [assignedClasses, setAssignedClasses] = useState('');
-  const [classTeacherOf, setClassTeacherOf] = useState('None');
-
-  const syncForm = useCallback((t: TeacherProfile | null) => {
-    setName(t?.name || user?.name || '');
-    setEmail(t?.email || user?.email || '');
-    setPhone(t?.phone || '');
-    setQualification(t?.qualification || '');
-    setExperienceYears(String(t?.experienceYears ?? 0));
-    setJoiningDate(t?.joiningDate || '');
-    setSubjects(t?.subjects?.join(', ') || '');
-    setAssignedClasses(t?.assignedClasses?.join(', ') || '');
-    setClassTeacherOf(t?.classTeacherOf || 'None');
-  }, [user?.email, user?.name]);
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [content, setContent] = useState('');
+  const [audience, setAudience] = useState<'Students' | 'Parents' | 'All'>('Students');
+  const [targetClass, setTargetClass] = useState('All Classes');
+  const [priority, setPriority] = useState<'Normal' | 'Important' | 'Urgent'>('Normal');
+  const [sending, setSending] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
       setError('');
-      const res = await teacherApi.getDashboard();
-      if (res.teacher) {
-        setTeacher(res.teacher);
-        syncForm(res.teacher);
-      }
-      setNotices(res.notices);
+      const res = await teacherApi.getNotices();
+      setFacultyNotices(res.facultyNotices || []);
+      setStudentNotices(res.studentNotices || []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load circulars');
+      setError(err instanceof Error ? err.message : 'Failed to load notice board');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [syncForm]);
-
-  useEffect(() => {
-    syncForm(teacher);
-  }, [syncForm, teacher]);
+  }, []);
 
   useEffect(() => {
     void loadData();
   }, [loadData]);
 
-  const handleSaveProfile = async () => {
-    if (!name.trim() || !email.trim() || !phone.trim() || !qualification.trim()) {
-      Alert.alert('Validation', 'Name, Email, Mobile, and Qualification are required.');
+  const handleSend = async () => {
+    if (!title.trim() || !content.trim()) {
+      Alert.alert('Validation', 'Please enter notice title and message.');
       return;
     }
-    setSaving(true);
+    setSending(true);
     try {
-      const res = await authApi.updateProfile({
-        name: name.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        qualification: qualification.trim(),
-        experienceYears: Number(experienceYears) || 0,
-        joiningDate: joiningDate.trim(),
-        subjects,
-        assignedClasses,
-        classTeacherOf,
+      await teacherApi.postNotice({
+        title: title.trim(),
+        content: content.trim(),
+        targetAudience: audience,
+        priority,
+        targetClass: targetClass === 'All Classes' ? '' : targetClass,
       });
-      await updateUser(res.user);
-      if (res.user.teacherProfile) {
-        setTeacher(res.user.teacherProfile);
-      }
-      setEditOpen(false);
-      Alert.alert('Saved', res.message || 'Teacher profile updated.');
+      setComposeOpen(false);
+      setTitle('');
+      setContent('');
+      void refreshNow();
+      void loadData();
+      Alert.alert('Sent', 'Live notification sent to students and parents.');
     } catch (err) {
-      showApiError(err, 'Update Profile Failed');
+      showApiError(err, 'Send Failed');
     } finally {
-      setSaving(false);
+      setSending(false);
     }
   };
 
-  const confirmLogout = () => {
-    Alert.alert('Sign Out', 'Log out of the Teacher ERP Portal?', [
+  const handleDelete = (n: NoticeItem) => {
+    Alert.alert('Delete Message', `Remove "${n.title}"?`, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign Out', style: 'destructive', onPress: () => void signOut() },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          void teacherApi
+            .deleteNotice(n._id)
+            .then(() => {
+              void refreshNow();
+              void loadData();
+            })
+            .catch((err) => showApiError(err, 'Delete Failed'));
+        },
+      },
     ]);
   };
 
-  if (loading && notices.length === 0) {
-    return (
-      <View style={styles.root}>
-        <AppHeader title="Circulars & Profile" subtitle={SCHOOL_INFO.name} />
-        <LoadingView />
-      </View>
-    );
-  }
+  const activeList = tab === 'faculty' ? facultyNotices : studentNotices;
 
   return (
     <View style={styles.root}>
-      <AppHeader title="Circulars & Profile" subtitle={SCHOOL_INFO.name} />
-
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => {
-              setRefreshing(true);
-              void loadData();
-            }}
-            colors={[COLORS.navy]}
-          />
+      <AppHeader
+        title="Notice Board"
+        subtitle={`${SCHOOL_INFO.name} • Separated Alerts`}
+        onBack={() => router.navigate('/(teacher)')}
+        rightElement={
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Pressable onPress={() => setComposeOpen(true)} style={styles.postBtn}>
+              <Plus size={14} color={COLORS.navyDark} />
+              <Text style={styles.postBtnText}>Message</Text>
+            </Pressable>
+            <HeaderBellButton />
+          </View>
         }
-      >
-        {error ? <ErrorBanner message={error} onRetry={() => void loadData()} /> : null}
+      />
 
-        <Card style={{ gap: 8 }}>
-          <View style={styles.rowBetween}>
-            <Text style={styles.profileName}>{teacher?.name || user?.name}</Text>
-            <Badge label={teacher?.status || 'Faculty'} tone="gold" />
-          </View>
-          <Text style={styles.metaText}>
-            Employee ID: {teacher?.employeeId || user?.loginId}
+      <View style={styles.tabBar}>
+        <Pressable
+          onPress={() => setTab('faculty')}
+          style={[styles.tabPill, tab === 'faculty' && styles.tabPillActive]}
+        >
+          <Bell size={14} color={tab === 'faculty' ? COLORS.white : COLORS.navy} />
+          <Text style={[styles.tabTxt, tab === 'faculty' && styles.tabTxtActive]}>
+            From Principal ({facultyNotices.length})
           </Text>
-          <Text style={styles.metaText}>Email: {teacher?.email || user?.email}</Text>
-          {teacher ? (
-            <>
-              <Text style={styles.metaText}>Phone: {teacher.phone}</Text>
-              <Text style={styles.metaText}>Qualification: {teacher.qualification}</Text>
-              <Text style={styles.metaText}>
-                Experience:{' '}
-                {teacher.experienceYears !== undefined
-                  ? `${teacher.experienceYears} years${teacher.joiningDate ? ` (Joined ${teacher.joiningDate})` : ''}`
-                  : 'Active'}
-              </Text>
-              <Text style={styles.metaText}>
-                Subjects: {teacher.subjects.join(', ') || 'General'}
-              </Text>
-              <Text style={styles.metaText}>
-                Assigned Classes: {teacher.assignedClasses.join(', ') || 'All Junior Wings'}
-              </Text>
-              <Text style={styles.metaText}>
-                Class Teacher Of: {teacher.classTeacherOf || 'None'}
-              </Text>
-            </>
-          ) : null}
+        </Pressable>
+        <Pressable
+          onPress={() => setTab('students')}
+          style={[styles.tabPill, tab === 'students' && styles.tabPillActive]}
+        >
+          <Megaphone size={14} color={tab === 'students' ? COLORS.white : COLORS.navy} />
+          <Text style={[styles.tabTxt, tab === 'students' && styles.tabTxtActive]}>
+            Student Msgs ({studentNotices.length})
+          </Text>
+        </Pressable>
+      </View>
 
-          <View style={styles.actionRow}>
-            <Pressable
-              onPress={() => {
-                syncForm(teacher);
-                setEditOpen(true);
+      {loading && activeList.length === 0 ? (
+        <LoadingView message="Loading Notice Board..." />
+      ) : (
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => {
+                setRefreshing(true);
+                void loadData();
               }}
-              style={styles.editBtn}
-            >
-              <Pencil size={15} color={COLORS.navyDark} />
-              <Text style={styles.editBtnText}>Edit Profile</Text>
-            </Pressable>
-            <Pressable onPress={() => setPwdOpen(true)} style={styles.pwdBtn}>
-              <KeyRound size={15} color={COLORS.white} />
-              <Text style={styles.pwdBtnText}>Change Password</Text>
-            </Pressable>
-          </View>
-        </Card>
+              colors={[COLORS.navy]}
+            />
+          }
+        >
+          {error ? <ErrorBanner message={error} onRetry={() => void loadData()} /> : null}
 
-        <Card style={{ gap: 10 }}>
-          <View style={styles.titleRow}>
-            <Bell size={17} color={COLORS.navy} />
-            <Text style={styles.sectionTitle}>School Notices & Circulars</Text>
-          </View>
-          {notices.length === 0 ? (
-            <EmptyState title="No notices right now" subtitle="Circulars from the Principal appear here." />
+          {activeList.length === 0 ? (
+            <EmptyState
+              title={tab === 'faculty' ? 'No faculty notices yet' : 'No student messages yet'}
+              subtitle={
+                tab === 'faculty'
+                  ? 'Principal circulars for teachers appear here in real time.'
+                  : 'Tap Message above to send an instant notice to students and parents.'
+              }
+            />
           ) : (
-            notices.map((n) => (
-              <View key={n._id} style={styles.noticeBox}>
+            activeList.map((n) => (
+              <Card key={n._id} style={{ gap: 8 }}>
                 <View style={styles.rowBetween}>
-                  <Badge label={n.category} tone="navy" />
-                  {n.eventDate ? <Text style={styles.metaText}>{n.eventDate}</Text> : null}
+                  <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', flex: 1 }}>
+                    <Badge
+                      label={n.targetAudience === 'Teachers' ? 'Teachers Only' : n.targetAudience}
+                      tone={n.targetAudience === 'Teachers' ? 'warning' : 'navy'}
+                    />
+                    {n.targetClass ? <Badge label={n.targetClass} tone="gold" /> : null}
+                    {n.priority === 'Urgent' ? <Badge label="Urgent" tone="danger" /> : null}
+                  </View>
+                  {tab === 'students' ? (
+                    <Pressable onPress={() => handleDelete(n)} hitSlop={10}>
+                      <Trash2 size={16} color={COLORS.danger} />
+                    </Pressable>
+                  ) : null}
                 </View>
                 <Text style={styles.noticeTitle}>{n.title}</Text>
                 <Text style={styles.noticeBody}>{n.content}</Text>
-              </View>
+                <Text style={styles.metaText}>
+                  {n.createdBy || 'Principal Office'}
+                  {n.createdAt
+                    ? ` • ${new Date(n.createdAt).toLocaleString('en-IN', {
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                      })}`
+                    : ''}
+                </Text>
+              </Card>
             ))
           )}
-        </Card>
+        </ScrollView>
+      )}
 
-        <PrimaryButton
-          title="Sign Out"
-          variant="danger"
-          onPress={confirmLogout}
-          icon={<LogOut size={17} color={COLORS.white} />}
-        />
-      </ScrollView>
-
-      <Modal visible={editOpen} transparent animationType="slide" onRequestClose={() => setEditOpen(false)}>
+      <Modal visible={composeOpen} transparent animationType="slide" onRequestClose={() => setComposeOpen(false)}>
         <KeyboardAvoidingView
           style={styles.modalBackdrop}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Edit My Faculty Profile</Text>
-              <Pressable onPress={() => setEditOpen(false)} hitSlop={10}>
+              <Text style={styles.modalTitle}>Message Students / Parents</Text>
+              <Pressable onPress={() => setComposeOpen(false)} hitSlop={10}>
                 <X size={20} color={COLORS.muted} />
               </Pressable>
             </View>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 11, paddingBottom: 14 }}>
-              <FormField label="Full Name *" value={name} onChangeText={setName} />
-              <FormField
-                label="Official Email *"
-                value={email}
-                onChangeText={setEmail}
-                autoCapitalize="none"
-                keyboardType="email-address"
+              <OptionPicker
+                label="Audience"
+                value={audience}
+                options={TEACHER_AUDIENCES}
+                onSelect={(v) => setAudience(v as 'Students' | 'Parents' | 'All')}
               />
-              <FormField label="Mobile Number *" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-              <FormField label="Qualification *" value={qualification} onChangeText={setQualification} />
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <FormField label="Experience (Yrs)" value={experienceYears} onChangeText={setExperienceYears} keyboardType="number-pad" />
-                <FormField label="Joining Date" value={joiningDate} onChangeText={setJoiningDate} />
-              </View>
-              <FormField label="Subjects (comma-separated)" value={subjects} onChangeText={setSubjects} />
-              <FormField label="Assigned Classes (comma-separated)" value={assignedClasses} onChangeText={setAssignedClasses} />
-              <OptionPicker label="Class Teacher Of" value={classTeacherOf} options={CLASS_TEACHER_OPTIONS} onSelect={setClassTeacherOf} />
-
-              <View style={styles.modalActions}>
-                <PrimaryButton title="Cancel" variant="outline" onPress={() => setEditOpen(false)} style={{ flex: 1 }} />
-                <PrimaryButton title="Save Changes" loading={saving} onPress={() => void handleSaveProfile()} style={{ flex: 1.4 }} />
+              <OptionPicker label="Class Scope" value={targetClass} options={CLASS_OPTIONS} onSelect={setTargetClass} />
+              <OptionPicker
+                label="Priority"
+                value={priority}
+                options={PRIORITIES}
+                onSelect={(v) => setPriority(v as 'Normal' | 'Important' | 'Urgent')}
+              />
+              <Text style={styles.lbl}>Message Title *</Text>
+              <TextInput
+                style={styles.input}
+                value={title}
+                onChangeText={setTitle}
+                placeholder="e.g., Lab Notebook Check Tomorrow"
+              />
+              <Text style={styles.lbl}>Message Content *</Text>
+              <TextInput
+                style={[styles.input, { height: 96, textAlignVertical: 'top', paddingTop: 10 }]}
+                multiline
+                value={content}
+                onChangeText={setContent}
+                placeholder="Write instructions for students and parents..."
+              />
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
+                <PrimaryButton title="Cancel" variant="outline" onPress={() => setComposeOpen(false)} style={{ flex: 1 }} />
+                <PrimaryButton title="Send Live Alert" loading={sending} onPress={() => void handleSend()} style={{ flex: 1.4 }} />
               </View>
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </Modal>
-
-      <ChangePasswordModal visible={pwdOpen} onClose={() => setPwdOpen(false)} />
-    </View>
-  );
-}
-
-function FormField({
-  label,
-  value,
-  onChangeText,
-  keyboardType,
-  autoCapitalize,
-}: {
-  label: string;
-  value: string;
-  onChangeText: (v: string) => void;
-  keyboardType?: 'default' | 'email-address' | 'phone-pad' | 'number-pad';
-  autoCapitalize?: 'none' | 'sentences';
-}) {
-  return (
-    <View style={{ flex: 1, gap: 5 }}>
-      <Text style={styles.formLbl}>{label}</Text>
-      <TextInput
-        style={styles.formInput}
-        value={value}
-        onChangeText={onChangeText}
-        keyboardType={keyboardType}
-        autoCapitalize={autoCapitalize}
-      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  scrollContent: {
-    padding: 16,
-    gap: 14,
-    paddingBottom: 28,
-  },
-  rowBetween: {
+  root: { flex: 1, backgroundColor: COLORS.background },
+  postBtn: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 8,
+    gap: 4,
+    backgroundColor: COLORS.goldBright,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 10,
   },
-  profileName: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: COLORS.navyDark,
-  },
-  metaText: {
-    fontSize: 12,
-    color: COLORS.muted,
-  },
-  actionRow: {
+  postBtnText: { fontSize: 12, fontWeight: '800', color: COLORS.navyDark },
+  tabBar: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 6,
+    gap: 8,
+    backgroundColor: COLORS.white,
+    padding: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
   },
-  editBtn: {
+  tabPill: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: COLORS.goldSoft,
-    borderWidth: 1,
-    borderColor: COLORS.goldBright,
-    borderRadius: 11,
-    paddingVertical: 10,
-  },
-  editBtnText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: COLORS.navyDark,
-  },
-  pwdBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: COLORS.navy,
-    borderRadius: 11,
-    paddingVertical: 10,
-  },
-  pwdBtnText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.white,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: COLORS.navyDark,
-  },
-  noticeBox: {
+    paddingVertical: 9,
+    borderRadius: 10,
     backgroundColor: COLORS.background,
-    borderRadius: 12,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    gap: 6,
   },
-  noticeTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: COLORS.text,
-  },
-  noticeBody: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    lineHeight: 18,
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
-    justifyContent: 'flex-end',
-  },
+  tabPillActive: { backgroundColor: COLORS.navy },
+  tabTxt: { fontSize: 12, fontWeight: '700', color: COLORS.navyDark },
+  tabTxtActive: { color: COLORS.white },
+  scrollContent: { padding: 16, gap: 12, paddingBottom: 28 },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  noticeTitle: { fontSize: 14, fontWeight: '800', color: COLORS.navyDark },
+  noticeBody: { fontSize: 13, color: COLORS.textSecondary, lineHeight: 19 },
+  metaText: { fontSize: 11, color: COLORS.muted },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.55)', justifyContent: 'flex-end' },
   modalSheet: {
     backgroundColor: COLORS.white,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     maxHeight: '88%',
-    padding: 20,
+    padding: 18,
   },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
-  modalTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: COLORS.navyDark,
-  },
-  formLbl: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.textSecondary,
-  },
-  formInput: {
+  modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+  modalTitle: { fontSize: 17, fontWeight: '800', color: COLORS.navyDark },
+  lbl: { fontSize: 12, fontWeight: '700', color: COLORS.textSecondary },
+  input: {
+    height: 42,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 11,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    borderRadius: 10,
+    paddingHorizontal: 11,
+    backgroundColor: COLORS.white,
     fontSize: 13,
     color: COLORS.text,
-    backgroundColor: '#F8FAFC',
-  },
-  modalActions: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 6,
   },
 });

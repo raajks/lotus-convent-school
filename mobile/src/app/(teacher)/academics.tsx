@@ -12,6 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { router } from 'expo-router';
 import { Award, Plus, Trash2, X } from 'lucide-react-native';
 import {
   AppHeader,
@@ -19,6 +20,7 @@ import {
   Card,
   EmptyState,
   ErrorBanner,
+  HeaderBellButton,
   LoadingView,
   PrimaryButton,
 } from '@/components/AppUI';
@@ -287,12 +289,15 @@ export default function TeacherAcademicsScreen() {
         title="Homework, Marks & Conduct"
         subtitle={`${className} - Sec ${section}`}
         rightElement={
-          mode === 'homework' ? (
-            <Pressable onPress={() => setShowHwModal(true)} style={styles.addBtn}>
-              <Plus size={15} color={COLORS.navyDark} />
-              <Text style={styles.addBtnText}>Post HW</Text>
-            </Pressable>
-          ) : undefined
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {mode === 'homework' ? (
+              <Pressable onPress={() => setShowHwModal(true)} style={styles.addBtn}>
+                <Plus size={15} color={COLORS.navyDark} />
+                <Text style={styles.addBtnText}>Post HW</Text>
+              </Pressable>
+            ) : null}
+            <HeaderBellButton />
+          </View>
         }
       />
 

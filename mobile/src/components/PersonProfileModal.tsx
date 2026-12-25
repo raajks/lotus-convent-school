@@ -4,6 +4,7 @@ import { Pencil, PhoneCall, X } from 'lucide-react-native';
 import { COLORS, SCHOOL_INFO } from '@/constants/school';
 import type { StudentProfile, TeacherProfile } from '@/types';
 import { Badge, PrimaryButton } from './AppUI';
+import { AvatarCircle } from './AvatarCircle';
 
 export function StudentProfileModal({
   student,
@@ -29,9 +30,7 @@ export function StudentProfileModal({
 
           <ScrollView showsVerticalScrollIndicator={false}>
             <View style={styles.banner}>
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{student.name.slice(0, 2).toUpperCase()}</Text>
-              </View>
+              <AvatarCircle name={student.name} photo={student.profilePhoto} size={52} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.name}>{student.name}</Text>
                 <Text style={styles.sub}>
@@ -110,9 +109,7 @@ export function TeacherProfileModal({
 
           <ScrollView showsVerticalScrollIndicator={false}>
             <View style={styles.banner}>
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{teacher.name.slice(0, 2).toUpperCase()}</Text>
-              </View>
+              <AvatarCircle name={teacher.name} photo={teacher.profilePhoto} size={52} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.name}>{teacher.name}</Text>
                 <Text style={styles.sub}>{teacher.qualification}</Text>

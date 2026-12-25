@@ -11,6 +11,7 @@ import { router } from 'expo-router';
 import {
   Bell,
   CalendarCheck,
+  Clock,
   IndianRupee,
   Receipt,
   UserPlus,
@@ -22,6 +23,7 @@ import {
   Card,
   EmptyState,
   ErrorBanner,
+  HeaderBellButton,
   LoadingView,
   StatTile,
 } from '@/components/AppUI';
@@ -29,7 +31,7 @@ import { FeeReceiptModal } from '@/components/FeeReceiptModal';
 import { COLORS, SCHOOL_INFO, formatINR } from '@/constants/school';
 import { useAuth } from '@/context/AuthContext';
 import { usePortalBackHandler } from '@/hooks/usePortalBackHandler';
-import { adminApi } from '@/services/api';
+import { adminApi, notificationApi } from '@/services/api';
 import type { AdminDashboardResponse, FeePaymentItem } from '@/types';
 
 export default function AdminDashboardScreen() {
@@ -39,14 +41,21 @@ export default function AdminDashboardScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [activeReceipt, setActiveReceipt] = useState<FeePaymentItem | null>(null);
+  const [liveCount, setLiveCount] = useState(0);
 
   usePortalBackHandler({ isHomeTab: true, confirmExit: true });
 
   const loadDashboard = useCallback(async () => {
     try {
       setError('');
-      const res = await adminApi.getDashboard();
+      const [res, notif] = await Promise.all([
+        adminApi.getDashboard(),
+        notificationApi.getFeed().catch(() => null),
+      ]);
       setData(res);
+      if (notif) {
+        setLiveCount((notif.notices?.length || 0) + (notif.newEnquiries?.length || 0));
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load dashboard');
     } finally {
@@ -75,6 +84,7 @@ export default function AdminDashboardScreen() {
       <AppHeader
         title={`Welcome, ${user?.name?.split(' ')[0] || 'Principal'}`}
         subtitle={`${SCHOOL_INFO.name} • Principal / Admin ERP`}
+        rightElement={<HeaderBellButton hasUnread={liveCount > 0} />}
       />
 
       <ScrollView
@@ -114,7 +124,7 @@ export default function AdminDashboardScreen() {
               <StatTile
                 label="Attendance Rate"
                 value={`${kpis.todayAttendancePct}%`}
-                hint={`${kpis.presentCount + kpis.lateCount}/${kpis.totalMarked} (${kpis.attendanceDateUsed})`}
+                hint={`${kpis.presentCount}/${kpis.totalMarked} (${kpis.attendanceDateUsed})`}
                 accentColor={COLORS.success}
                 icon={<CalendarCheck size={16} color={COLORS.success} />}
                 style={styles.gridHalf}
@@ -164,7 +174,20 @@ export default function AdminDashboardScreen() {
                   ]}
                 >
                   <Bell size={18} color={COLORS.white} />
-                  <Text style={styles.quickBtnText}>Post Notice / CRM</Text>
+                  <Text style={styles.quickBtnText}>Notices & CRM</Text>
+                </Pressable>
+              </View>
+              <View style={styles.quickRow}>
+                <Pressable
+                  onPress={() => router.navigate('/(admin)/schedules')}
+                  style={({ pressed }) => [
+                    styles.quickBtn,
+                    { backgroundColor: COLORS.royalBlue },
+                    pressed && { opacity: 0.85 },
+                  ]}
+                >
+                  <Clock size={18} color={COLORS.white} />
+                  <Text style={styles.quickBtnText}>Set Teacher Schedules (Alarm)</Text>
                 </Pressable>
               </View>
             </Card>

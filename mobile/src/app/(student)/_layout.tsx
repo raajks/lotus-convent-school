@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Tabs, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Bell, CalendarDays, Home, User } from 'lucide-react-native';
+import { CalendarDays, Home, User } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '@/constants/school';
 import { getHomeRouteForRole, useAuth } from '@/context/AuthContext';
@@ -87,14 +87,7 @@ export default function StudentTabLayout() {
       />
       <Tabs.Screen
         name="notifications"
-        options={{
-          title: 'Notifications',
-          tabBarIcon: ({ color, focused }) => (
-            <TabIconWrapper focused={focused}>
-              <Bell size={22} color={color} />
-            </TabIconWrapper>
-          ),
-        }}
+        options={{ href: null }}
       />
       <Tabs.Screen
         name="profile"

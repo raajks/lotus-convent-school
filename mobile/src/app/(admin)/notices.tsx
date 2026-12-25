@@ -14,13 +14,14 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { PhoneCall, Plus, Trash2, X } from 'lucide-react-native';
+import { Pencil, PhoneCall, Plus, Trash2, X } from 'lucide-react-native';
 import {
   AppHeader,
   Badge,
   Card,
   EmptyState,
   ErrorBanner,
+  HeaderBellButton,
   LoadingView,
   PrimaryButton,
 } from '@/components/AppUI';
@@ -32,6 +33,7 @@ import {
   NOTICE_CATEGORIES,
   TARGET_AUDIENCES,
 } from '@/constants/school';
+import { useMobileNotifications } from '@/context/MobileNotificationContext';
 import { usePortalBackHandler } from '@/hooks/usePortalBackHandler';
 import { useSystemControl } from '@/context/SystemControlContext';
 import { adminApi, showApiError } from '@/services/api';
@@ -42,20 +44,24 @@ type TabMode = 'notices' | 'enquiries';
 export default function AdminNoticesEnquiriesScreen() {
   usePortalBackHandler({ isHomeTab: false, homeRoute: '/(admin)' });
   const { getModuleBlock, refreshControl } = useSystemControl();
+  const { refreshNow } = useMobileNotifications();
 
   const [mode, setMode] = useState<TabMode>('notices');
+  const [audienceFilter, setAudienceFilter] = useState<'ALL' | 'All' | 'Teachers' | 'StudentsParents'>('ALL');
   const [notices, setNotices] = useState<NoticeItem[]>([]);
   const [enquiries, setEnquiries] = useState<EnquiryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
 
-  // Create Notice Modal
+  // Create / Edit Notice Modal
   const [showNoticeModal, setShowNoticeModal] = useState(false);
+  const [editingNoticeId, setEditingNoticeId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [category, setCategory] = useState<string>('General');
   const [targetAudience, setTargetAudience] = useState<string>('All');
+  const [priority, setPriority] = useState<string>('Normal');
   const [eventDate, setEventDate] = useState('');
   const [isPinned, setIsPinned] = useState(false);
   const [savingNotice, setSavingNotice] = useState(false);
@@ -102,19 +108,29 @@ export default function AdminNoticesEnquiriesScreen() {
 
     setSavingNotice(true);
     try {
-      await adminApi.createNotice({
+      const payload = {
         title: title.trim(),
         content: content.trim(),
         category,
         targetAudience,
+        priority,
+        isBroadcast: true,
         eventDate: eventDate.trim(),
         isPinned,
-      });
+      };
+      if (editingNoticeId) {
+        await adminApi.updateNotice(editingNoticeId, payload);
+      } else {
+        await adminApi.createNotice(payload);
+      }
       setShowNoticeModal(false);
+      setEditingNoticeId(null);
       setTitle('');
       setContent('');
+      setPriority('Normal');
       setEventDate('');
       setIsPinned(false);
+      void refreshNow();
       void loadAll();
     } catch (err) {
       showApiError(err, 'Notice Publish Failed');
@@ -132,6 +148,7 @@ export default function AdminNoticesEnquiriesScreen() {
         onPress: async () => {
           try {
             await adminApi.deleteNotice(notice._id);
+            void refreshNow();
             void loadAll();
           } catch (err) {
             showApiError(err, 'Delete Failed');
@@ -140,6 +157,38 @@ export default function AdminNoticesEnquiriesScreen() {
       },
     ]);
   };
+
+  const openCreateNotice = () => {
+    setEditingNoticeId(null);
+    setTitle('');
+    setContent('');
+    setCategory('General');
+    setTargetAudience('All');
+    setPriority('Normal');
+    setEventDate('');
+    setIsPinned(false);
+    setShowNoticeModal(true);
+  };
+
+  const openEditNotice = (n: NoticeItem) => {
+    setEditingNoticeId(n._id);
+    setTitle(n.title);
+    setContent(n.content);
+    setCategory(n.category);
+    setTargetAudience(n.targetAudience);
+    setPriority(n.priority || 'Normal');
+    setEventDate(n.eventDate || '');
+    setIsPinned(Boolean(n.isPinned));
+    setShowNoticeModal(true);
+  };
+
+  const filteredNotices = notices.filter((n) => {
+    if (audienceFilter === 'ALL') return true;
+    if (audienceFilter === 'StudentsParents') {
+      return n.targetAudience === 'Students' || n.targetAudience === 'Parents';
+    }
+    return n.targetAudience === audienceFilter;
+  });
 
   const handleUpdateEnquiry = async () => {
     if (!activeEnquiry) return;
@@ -164,12 +213,15 @@ export default function AdminNoticesEnquiriesScreen() {
         title="Notices & Enquiries"
         subtitle="Synced live with Website & Parent Apps"
         rightElement={
-          mode === 'notices' ? (
-            <Pressable onPress={() => setShowNoticeModal(true)} style={styles.addBtn}>
-              <Plus size={16} color={COLORS.navyDark} />
-              <Text style={styles.addBtnText}>Post</Text>
-            </Pressable>
-          ) : undefined
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {mode === 'notices' ? (
+              <Pressable onPress={openCreateNotice} style={styles.addBtn}>
+                <Plus size={16} color={COLORS.navyDark} />
+                <Text style={styles.addBtnText}>Post</Text>
+              </Pressable>
+            ) : null}
+            <HeaderBellButton />
+          </View>
         }
       />
 
@@ -211,29 +263,74 @@ export default function AdminNoticesEnquiriesScreen() {
           {error ? <ErrorBanner message={error} onRetry={() => void loadAll()} /> : null}
 
           {mode === 'notices' ? (
-            notices.length === 0 ? (
-              <EmptyState title="No notices posted" subtitle="Tap Post above to broadcast a circular." />
-            ) : (
-              notices.map((n) => (
-                <Card key={n._id} style={{ gap: 8 }}>
-                  <View style={styles.rowBetween}>
-                    <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-                      <Badge label={n.category} tone="navy" />
-                      <Badge label={`Audience: ${n.targetAudience}`} tone="neutral" />
-                      {n.isPinned ? <Badge label="Pinned" tone="gold" /> : null}
+            <>
+              <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                {(
+                  [
+                    { key: 'ALL', label: 'All' },
+                    { key: 'All', label: 'School-Wide' },
+                    { key: 'Teachers', label: 'Teachers Only' },
+                    { key: 'StudentsParents', label: 'Students/Parents' },
+                  ] as const
+                ).map((f) => (
+                  <Pressable
+                    key={f.key}
+                    onPress={() => setAudienceFilter(f.key)}
+                    style={{
+                      paddingHorizontal: 11,
+                      paddingVertical: 6,
+                      borderRadius: 9,
+                      backgroundColor: audienceFilter === f.key ? COLORS.navy : COLORS.white,
+                      borderWidth: 1,
+                      borderColor: audienceFilter === f.key ? COLORS.navy : COLORS.border,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 11,
+                        fontWeight: '700',
+                        color: audienceFilter === f.key ? COLORS.white : COLORS.navyDark,
+                      }}
+                    >
+                      {f.label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              {filteredNotices.length === 0 ? (
+                <EmptyState title="No notices posted" subtitle="Tap Post above to broadcast a circular." />
+              ) : (
+                filteredNotices.map((n) => (
+                  <Card key={n._id} style={{ gap: 8 }}>
+                    <View style={styles.rowBetween}>
+                      <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', flex: 1 }}>
+                        <Badge label={n.category} tone="navy" />
+                        <Badge
+                          label={n.targetAudience === 'Teachers' ? 'Teachers Only' : n.targetAudience}
+                          tone={n.targetAudience === 'Teachers' ? 'warning' : 'neutral'}
+                        />
+                        {n.priority === 'Urgent' ? <Badge label="Urgent" tone="danger" /> : null}
+                        {n.isPinned ? <Badge label="Pinned" tone="gold" /> : null}
+                      </View>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                        <Pressable onPress={() => openEditNotice(n)} hitSlop={10}>
+                          <Pencil size={16} color={COLORS.navy} />
+                        </Pressable>
+                        <Pressable onPress={() => confirmDeleteNotice(n)} hitSlop={10}>
+                          <Trash2 size={17} color={COLORS.danger} />
+                        </Pressable>
+                      </View>
                     </View>
-                    <Pressable onPress={() => confirmDeleteNotice(n)} hitSlop={10}>
-                      <Trash2 size={17} color={COLORS.danger} />
-                    </Pressable>
-                  </View>
-                  <Text style={styles.cardTitle}>{n.title}</Text>
-                  <Text style={styles.cardBody}>{n.content}</Text>
-                  {n.eventDate ? (
-                    <Text style={styles.metaText}>Event / Date: {n.eventDate}</Text>
-                  ) : null}
-                </Card>
-              ))
-            )
+                    <Text style={styles.cardTitle}>{n.title}</Text>
+                    <Text style={styles.cardBody}>{n.content}</Text>
+                    {n.eventDate ? (
+                      <Text style={styles.metaText}>Event / Date: {n.eventDate}</Text>
+                    ) : null}
+                  </Card>
+                ))
+              )}
+            </>
           ) : enquiries.length === 0 ? (
             <EmptyState
               title="No admission enquiries yet"
@@ -303,7 +400,9 @@ export default function AdminNoticesEnquiriesScreen() {
         >
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Publish School Notice</Text>
+              <Text style={styles.modalTitle}>
+                {editingNoticeId ? 'Edit School Notice' : 'Publish School Notice'}
+              </Text>
               <Pressable onPress={() => setShowNoticeModal(false)} hitSlop={10}>
                 <X size={20} color={COLORS.muted} />
               </Pressable>
@@ -341,6 +440,15 @@ export default function AdminNoticesEnquiriesScreen() {
                 />
               </View>
 
+              <View style={{ marginTop: 10 }}>
+                <OptionPicker
+                  label="Priority"
+                  value={priority}
+                  options={['Normal', 'Important', 'Urgent']}
+                  onSelect={setPriority}
+                />
+              </View>
+
               <Text style={[styles.label, { marginTop: 10 }]}>Event Date (Optional)</Text>
               <TextInput
                 style={styles.input}
@@ -355,7 +463,7 @@ export default function AdminNoticesEnquiriesScreen() {
               </View>
 
               <PrimaryButton
-                title="Publish Notice"
+                title={editingNoticeId ? 'Update Notice' : 'Publish Notice'}
                 onPress={() => void handlePublishNotice()}
                 loading={savingNotice}
                 style={{ marginTop: 12 }}

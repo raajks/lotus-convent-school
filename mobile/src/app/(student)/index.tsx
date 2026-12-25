@@ -30,6 +30,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { ErrorBanner, LoadingView } from '@/components/AppUI';
+import { AvatarCircle } from '@/components/AvatarCircle';
 import { FeeReceiptModal } from '@/components/FeeReceiptModal';
 import {
   AttendanceRing,
@@ -53,7 +54,7 @@ interface GridTile {
 }
 
 export default function StudentHomeScreen() {
-  const { signOut } = useAuth();
+  const { user, signOut } = useAuth();
   const [data, setData] = useState<StudentDashboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -225,7 +226,14 @@ export default function StudentHomeScreen() {
             style={styles.avatarOuter}
           >
             <View style={styles.avatarInner}>
-              <Text style={styles.avatarInitials}>{initials}</Text>
+              <AvatarCircle
+                name={st?.name || 'LC'}
+                photo={st?.profilePhoto || user?.profilePhoto}
+                size={72}
+                backgroundColor={COLORS.white}
+                textColor={COLORS.royalBlue}
+                borderColor={COLORS.white}
+              />
             </View>
             <View style={styles.avatarBadge}>
               <GraduationCap size={12} color={COLORS.white} />

@@ -13,7 +13,7 @@ interface SystemControlContextValue {
   loading: boolean;
   refreshControl: () => Promise<void>;
   getAppGlobalBlock: () => ServiceBlockInfo | null;
-  getPortalBlock: (portal: 'admin' | 'teacher' | 'student' | 'login') => ServiceBlockInfo | null;
+  getPortalBlock: (portal: 'admin' | 'director' | 'teacher' | 'student' | 'login') => ServiceBlockInfo | null;
   getModuleBlock: (moduleKey: ModuleControlKey) => ServiceBlockInfo | null;
 }
 
@@ -88,7 +88,7 @@ export function SystemControlProvider({ children }: { children: React.ReactNode 
   }, [control]);
 
   const getPortalBlock = useCallback(
-    (portal: 'admin' | 'teacher' | 'student' | 'login'): ServiceBlockInfo | null => {
+    (portal: 'admin' | 'director' | 'teacher' | 'student' | 'login'): ServiceBlockInfo | null => {
       const appBlock = getAppGlobalBlock();
       if (appBlock) return appBlock;
       if (!control) return null;
@@ -107,6 +107,14 @@ export function SystemControlProvider({ children }: { children: React.ReactNode 
           'adminDashboard',
           control.adminDashboard,
           'Admin Portal Closed'
+        );
+      }
+      if (portal === 'director' && control.directorDashboard && !control.directorDashboard.enabled) {
+        return makeBlock(
+          control,
+          'directorDashboard',
+          control.directorDashboard,
+          'Director Desk Temporarily Closed'
         );
       }
       if (portal === 'teacher' && !control.teacherDashboard?.enabled) {

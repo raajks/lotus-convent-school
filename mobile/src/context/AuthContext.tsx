@@ -14,8 +14,11 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function getHomeRouteForRole(role: UserRole): '/(admin)' | '/(teacher)' | '/(student)' {
+export function getHomeRouteForRole(
+  role: UserRole
+): '/(admin)' | '/(director)' | '/(teacher)' | '/(student)' {
   if (role === 'admin') return '/(admin)';
+  if (role === 'director') return '/(director)';
   if (role === 'teacher') return '/(teacher)';
   return '/(student)';
 }

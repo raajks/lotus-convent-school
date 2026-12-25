@@ -26,7 +26,9 @@ import {
   User,
 } from 'lucide-react-native';
 import { COLORS, SCHOOL_INFO } from '@/constants/school';
+import { useMobileNotifications } from '@/context/MobileNotificationContext';
 import type { StudentProfile } from '@/types';
+import { AvatarCircle } from './AvatarCircle';
 
 export function SoftBlueBackground({ children }: { children: React.ReactNode }) {
   return (
@@ -46,7 +48,7 @@ export function StudentTopBar({
   onBackPress,
   rightMode = 'bell',
   onRightPress,
-  hasUnread = true,
+  hasUnread,
 }: {
   title?: string;
   twoLineTitle?: [string, string];
@@ -57,6 +59,9 @@ export function StudentTopBar({
   onRightPress?: () => void;
   hasUnread?: boolean;
 }) {
+  const { unreadCount, openBell } = useMobileNotifications();
+  const showBadge = hasUnread || unreadCount > 0;
+
   return (
     <SafeAreaView edges={['top']} style={styles.topSafe}>
       <View style={styles.topBar}>
@@ -97,12 +102,12 @@ export function StudentTopBar({
 
         {rightMode === 'bell' ? (
           <Pressable
-            onPress={onRightPress || (() => router.navigate('/(student)/notifications'))}
+            onPress={onRightPress || openBell}
             style={({ pressed }) => [styles.iconHit, pressed && { opacity: 0.6 }]}
             hitSlop={10}
           >
             <Bell size={23} color={COLORS.navyDark} strokeWidth={2.1} />
-            {hasUnread ? <View style={styles.redDot} /> : null}
+            {showBadge ? <View style={styles.redDot} /> : null}
           </Pressable>
         ) : rightMode === 'settings' ? (
           <Pressable
@@ -243,9 +248,14 @@ export function StudentMenuModal({
               </View>
 
               <View style={styles.menuStudentRow}>
-                <View style={styles.menuAvatar}>
-                  <Text style={styles.menuAvatarText}>{initials}</Text>
-                </View>
+                <AvatarCircle
+                  name={student?.name || 'LC'}
+                  photo={student?.profilePhoto}
+                  size={46}
+                  backgroundColor={COLORS.white}
+                  textColor={COLORS.royalBlue}
+                  borderColor={COLORS.white}
+                />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.menuName}>{student?.name || 'Student'}</Text>
                   <Text style={styles.menuSession}>

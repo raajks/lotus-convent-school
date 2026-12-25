@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   Pressable,
   StyleSheet,
   Text,
@@ -9,8 +10,9 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { AlertCircle, ArrowLeft, Inbox, RefreshCw } from 'lucide-react-native';
+import { AlertCircle, ArrowLeft, Bell, Inbox, RefreshCw } from 'lucide-react-native';
 import { COLORS } from '@/constants/school';
+import { useMobileNotifications } from '@/context/MobileNotificationContext';
 
 interface AppHeaderProps {
   title: string;
@@ -48,6 +50,64 @@ export function AppHeader({ title, subtitle, onBack, rightElement }: AppHeaderPr
       </View>
       <View style={styles.headerGoldRule} />
     </SafeAreaView>
+  );
+}
+
+export function HeaderBellButton({
+  onPress,
+  hasUnread,
+}: {
+  onPress?: () => void;
+  hasUnread?: boolean;
+}) {
+  const { unreadCount, openBell } = useMobileNotifications();
+  const count = unreadCount;
+  const showDot = hasUnread ?? count > 0;
+
+  return (
+    <Pressable
+      onPress={onPress || openBell}
+      hitSlop={10}
+      style={({ pressed }) => [
+        {
+          width: 38,
+          height: 38,
+          borderRadius: 19,
+          backgroundColor: 'rgba(255,255,255,0.14)',
+          borderWidth: 1,
+          borderColor: 'rgba(255,255,255,0.2)',
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        pressed && { opacity: 0.72 },
+      ]}
+    >
+      <Bell size={19} color={COLORS.white} />
+      {showDot || count > 0 ? (
+        <View
+          style={{
+            position: 'absolute',
+            top: 4,
+            right: 4,
+            minWidth: count > 0 ? 16 : 9,
+            height: count > 0 ? 16 : 9,
+            borderRadius: 9,
+            paddingHorizontal: count > 0 ? 3 : 0,
+            backgroundColor: '#E11D48',
+            borderWidth: 1.5,
+            borderColor: COLORS.navyDark,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {count > 0 ? (
+            <Text style={{ fontSize: 9, fontWeight: '800', color: COLORS.white }}>
+              {count > 9 ? '9+' : count}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+    </Pressable>
   );
 }
 
@@ -172,10 +232,58 @@ export function PrimaryButton({
 }
 
 export function LoadingView({ message = 'Loading Lotus Convent School ERP...' }: { message?: string }) {
+  const pulse = useRef(new Animated.Value(0.45)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 700,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulse, {
+          toValue: 0.45,
+          duration: 700,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+
   return (
-    <View style={styles.centerBox}>
-      <ActivityIndicator size="large" color={COLORS.navy} />
-      <Text style={styles.centerSubtitle}>{message}</Text>
+    <View style={styles.skeletonContainer}>
+      <Animated.View style={[styles.skeletonBanner, { opacity: pulse }]}>
+        <View style={styles.skeletonCircle} />
+        <View style={{ flex: 1, gap: 8 }}>
+          <View style={[styles.skeletonLine, { width: '68%', height: 14 }]} />
+          <View style={[styles.skeletonLine, { width: '48%', height: 11 }]} />
+        </View>
+      </Animated.View>
+
+      <View style={styles.skeletonGrid}>
+        {[0, 1, 2, 3].map((idx) => (
+          <Animated.View key={idx} style={[styles.skeletonTile, { opacity: pulse }]}>
+            <View style={[styles.skeletonLine, { width: '58%', height: 11 }]} />
+            <View style={[styles.skeletonLine, { width: '44%', height: 22, marginTop: 10 }]} />
+            <View style={[styles.skeletonLine, { width: '74%', height: 9, marginTop: 8 }]} />
+          </Animated.View>
+        ))}
+      </View>
+
+      {[0, 1, 2].map((idx) => (
+        <Animated.View key={idx} style={[styles.skeletonListCard, { opacity: pulse }]}>
+          <View style={[styles.skeletonCircle, { width: 40, height: 40, borderRadius: 12 }]} />
+          <View style={{ flex: 1, gap: 7 }}>
+            <View style={[styles.skeletonLine, { width: '72%', height: 13 }]} />
+            <View style={[styles.skeletonLine, { width: '52%', height: 10 }]} />
+          </View>
+        </Animated.View>
+      ))}
+
+      <Text style={styles.skeletonCaption}>{message}</Text>
     </View>
   );
 }
@@ -348,19 +456,61 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
-  centerBox: {
+  skeletonContainer: {
     flex: 1,
-    padding: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
+    padding: 16,
+    gap: 12,
     backgroundColor: COLORS.background,
   },
-  centerSubtitle: {
-    marginTop: 12,
-    fontSize: 14,
-    color: COLORS.muted,
-    fontWeight: '500',
+  skeletonBanner: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  skeletonCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#E2E8F0',
+  },
+  skeletonLine: {
+    borderRadius: 6,
+    backgroundColor: '#E2E8F0',
+  },
+  skeletonGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  skeletonTile: {
+    width: '48.3%',
+    backgroundColor: COLORS.white,
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  skeletonListCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  skeletonCaption: {
     textAlign: 'center',
+    fontSize: 11,
+    color: COLORS.muted,
+    fontWeight: '600',
+    marginTop: 4,
   },
   emptyBox: {
     backgroundColor: COLORS.surface,

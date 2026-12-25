@@ -3,8 +3,11 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
+import { MobileNotificationProvider } from '@/context/MobileNotificationContext';
 import { SystemControlProvider, useSystemControl } from '@/context/SystemControlContext';
+import { MobileNotificationOverlay } from '@/components/MobileNotificationOverlay';
 import { ServiceLockedScreen } from '@/components/ServiceLockedScreen';
+import { SlowNetworkBanner } from '@/components/SlowNetworkBanner';
 import { COLORS } from '@/constants/school';
 
 function AppNavigator() {
@@ -39,9 +42,12 @@ function AppNavigator() {
         <Stack.Screen name="login" />
         <Stack.Screen name="school-info" />
         <Stack.Screen name="(admin)" options={{ animation: 'fade' }} />
+        <Stack.Screen name="(director)" options={{ animation: 'fade' }} />
         <Stack.Screen name="(teacher)" options={{ animation: 'fade' }} />
         <Stack.Screen name="(student)" options={{ animation: 'fade' }} />
       </Stack>
+      <MobileNotificationOverlay />
+      <SlowNetworkBanner />
     </>
   );
 }
@@ -51,7 +57,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <SystemControlProvider>
         <AuthProvider>
-          <AppNavigator />
+          <MobileNotificationProvider>
+            <AppNavigator />
+          </MobileNotificationProvider>
         </AuthProvider>
       </SystemControlProvider>
     </SafeAreaProvider>

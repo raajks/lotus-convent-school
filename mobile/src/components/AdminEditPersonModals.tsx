@@ -16,6 +16,7 @@ import { CLASS_LIST, COLORS, SECTIONS } from '@/constants/school';
 import { adminApi, showApiError } from '@/services/api';
 import type { StudentProfile, TeacherProfile } from '@/types';
 import { PrimaryButton } from './AppUI';
+import { pickProfilePhotoDataUrl, ProfilePhotoEditorRow } from './AvatarCircle';
 import { OptionPicker } from './OptionPicker';
 
 const GENDERS = ['Male', 'Female', 'Other'] as const;
@@ -49,6 +50,7 @@ export function EditStudentModal({
   const [villageOrSector, setVillageOrSector] = useState('');
   const [status, setStatus] = useState<string>('Active');
   const [accountEmail, setAccountEmail] = useState('');
+  const [profilePhoto, setProfilePhoto] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -69,6 +71,7 @@ export function EditStudentModal({
     setVillageOrSector(student.villageOrSector || '');
     setStatus(student.status || 'Active');
     setAccountEmail(student.accountEmail || '');
+    setProfilePhoto(student.profilePhoto || '');
     setNewPassword('');
     setShowPwd(false);
   }, [student]);
@@ -102,6 +105,7 @@ export function EditStudentModal({
         villageOrSector: villageOrSector.trim(),
         status,
         accountEmail: accountEmail.trim(),
+        profilePhoto,
         ...(newPassword.trim() ? { newPassword: newPassword.trim() } : {}),
       });
       Alert.alert('Saved', res.message || 'Student profile updated.');
@@ -132,6 +136,17 @@ export function EditStudentModal({
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.formBody}>
+            <ProfilePhotoEditorRow
+              label="Student Passport Photo"
+              name={name || student.name}
+              photo={profilePhoto}
+              onPick={() => {
+                void pickProfilePhotoDataUrl().then((url) => {
+                  if (url) setProfilePhoto(url);
+                });
+              }}
+              onRemove={() => setProfilePhoto('')}
+            />
             <View style={styles.twoCol}>
               <Field label="Admission No. *" value={admissionNo} onChangeText={setAdmissionNo} />
               <Field label="Roll No. *" value={rollNo} onChangeText={setRollNo} keyboardType="number-pad" />
@@ -220,6 +235,7 @@ export function EditTeacherModal({
   const [assignedClasses, setAssignedClasses] = useState('');
   const [classTeacherOf, setClassTeacherOf] = useState('None');
   const [status, setStatus] = useState('Active');
+  const [profilePhoto, setProfilePhoto] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -237,6 +253,7 @@ export function EditTeacherModal({
     setAssignedClasses(teacher.assignedClasses?.join(', ') || '');
     setClassTeacherOf(teacher.classTeacherOf || 'None');
     setStatus(teacher.status || 'Active');
+    setProfilePhoto(teacher.profilePhoto || '');
     setNewPassword('');
     setShowPwd(false);
   }, [teacher]);
@@ -267,6 +284,7 @@ export function EditTeacherModal({
         assignedClasses,
         classTeacherOf,
         status,
+        profilePhoto,
         ...(newPassword.trim() ? { newPassword: newPassword.trim() } : {}),
       });
       Alert.alert('Saved', res.message || 'Teacher profile updated.');
@@ -297,6 +315,17 @@ export function EditTeacherModal({
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.formBody}>
+            <ProfilePhotoEditorRow
+              label="Teacher Profile Photo"
+              name={name || teacher.name}
+              photo={profilePhoto}
+              onPick={() => {
+                void pickProfilePhotoDataUrl().then((url) => {
+                  if (url) setProfilePhoto(url);
+                });
+              }}
+              onRemove={() => setProfilePhoto('')}
+            />
             <View style={styles.twoCol}>
               <Field label="Employee ID *" value={employeeId} onChangeText={setEmployeeId} />
               <Field label="Experience (Yrs)" value={experienceYears} onChangeText={setExperienceYears} keyboardType="number-pad" />

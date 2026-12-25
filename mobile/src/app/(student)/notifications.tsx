@@ -32,12 +32,15 @@ interface FeedNotification {
   body: string;
   dateLabel: string;
   category: string;
+  senderRole?: 'admin' | 'teacher';
+  senderLabel: string;
   iconType: 'circular' | 'event' | 'exam' | 'bell' | 'gallery';
 }
 
 export default function StudentNotificationsScreen() {
   usePortalBackHandler({ isHomeTab: false, homeRoute: '/(student)' });
 
+  const [senderFilter, setSenderFilter] = useState<'all' | 'admin' | 'teacher'>('all');
   const [notices, setNotices] = useState<NoticeItem[]>([]);
   const [dash, setDash] = useState<StudentDashboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -85,6 +88,8 @@ export default function StudentNotificationsScreen() {
         body: n.content,
         dateLabel: n.eventDate || (n.createdAt ? n.createdAt.slice(0, 10) : 'Circular'),
         category: n.category,
+        senderRole: n.senderRole || 'admin',
+        senderLabel: n.senderRole === 'teacher' ? 'Teacher' : 'Principal',
         iconType,
       });
     }
@@ -96,6 +101,8 @@ export default function StudentNotificationsScreen() {
         body: `${dash.latestResult.examType} Result (${dash.latestResult.percentage}% • Grade ${dash.latestResult.grade}) is now available in your Report Card.`,
         dateLabel: dash.latestResult.academicYear || '2026-27',
         category: 'Academic',
+        senderRole: 'teacher',
+        senderLabel: 'Academic',
         iconType: 'exam',
       });
     }
@@ -109,6 +116,8 @@ export default function StudentNotificationsScreen() {
           body: `Your ward ${dash.student.name} was marked Absent on ${abs.date}. Please keep class teacher informed.`,
           dateLabel: abs.date,
           category: 'Attendance',
+          senderRole: 'teacher',
+          senderLabel: 'Attendance',
           iconType: 'bell',
         });
       }
@@ -116,6 +125,14 @@ export default function StudentNotificationsScreen() {
 
     return items;
   }, [dash, notices]);
+
+  const filteredFeed = useMemo(
+    () =>
+      senderFilter === 'all'
+        ? feed
+        : feed.filter((item) => (item.senderRole || 'admin') === senderFilter),
+    [feed, senderFilter]
+  );
 
   const renderIcon = (type: FeedNotification['iconType']) => {
     if (type === 'exam') return <Award size={21} color={COLORS.royalBlue} />;
@@ -130,8 +147,7 @@ export default function StudentNotificationsScreen() {
       <StudentTopBar
         title="Notifications"
         leftMode="back"
-        rightMode="bell"
-        hasUnread={feed.length > 0}
+        rightMode="none"
       />
 
       {loading && feed.length === 0 ? (
@@ -153,13 +169,47 @@ export default function StudentNotificationsScreen() {
         >
           {error ? <ErrorBanner message={error} onRetry={() => void loadAll()} /> : null}
 
-          {feed.length === 0 ? (
+          <View style={{ flexDirection: 'row', gap: 8, marginBottom: 4 }}>
+            {(
+              [
+                { key: 'all', label: 'All Notices' },
+                { key: 'admin', label: 'Principal' },
+                { key: 'teacher', label: 'Teachers' },
+              ] as const
+            ).map((f) => (
+              <Pressable
+                key={f.key}
+                onPress={() => setSenderFilter(f.key)}
+                style={{
+                  flex: 1,
+                  paddingVertical: 8,
+                  borderRadius: 10,
+                  alignItems: 'center',
+                  backgroundColor: senderFilter === f.key ? COLORS.royalBlue : COLORS.white,
+                  borderWidth: 1,
+                  borderColor: senderFilter === f.key ? COLORS.royalBlue : COLORS.border,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 12,
+                    fontWeight: '700',
+                    color: senderFilter === f.key ? COLORS.white : COLORS.navyDark,
+                  }}
+                >
+                  {f.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+
+          {filteredFeed.length === 0 ? (
             <EmptyState
               title="No notifications right now"
               subtitle="School circulars, exam notices, and alerts appear here."
             />
           ) : (
-            feed.map((item) => (
+            filteredFeed.map((item) => (
               <Pressable
                 key={item.id}
                 onPress={() => setSelected(item)}
@@ -178,6 +228,9 @@ export default function StudentNotificationsScreen() {
                       <Text style={styles.dateText}>{item.dateLabel}</Text>
                     </View>
                   </View>
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: COLORS.royalBlue }}>
+                    From {item.senderLabel} • {item.category}
+                  </Text>
                   <Text style={styles.cardBody} numberOfLines={2}>
                     {item.body}
                   </Text>

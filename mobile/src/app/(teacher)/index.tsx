@@ -14,9 +14,11 @@ import {
   Card,
   EmptyState,
   ErrorBanner,
+  HeaderBellButton,
   LoadingView,
   StatTile,
 } from '@/components/AppUI';
+import { AvatarCircle } from '@/components/AvatarCircle';
 import { COLORS, SCHOOL_INFO } from '@/constants/school';
 import { useAuth } from '@/context/AuthContext';
 import { usePortalBackHandler } from '@/hooks/usePortalBackHandler';
@@ -52,7 +54,11 @@ export default function TeacherDashboardScreen() {
   if (loading && !data) {
     return (
       <View style={styles.root}>
-        <AppHeader title="Teacher Portal" subtitle={SCHOOL_INFO.name} />
+        <AppHeader
+          title="Teacher Portal"
+          subtitle={SCHOOL_INFO.name}
+          rightElement={<HeaderBellButton />}
+        />
         <LoadingView />
       </View>
     );
@@ -66,6 +72,7 @@ export default function TeacherDashboardScreen() {
       <AppHeader
         title={`Hello, ${teacher?.name || user?.name || 'Teacher'}`}
         subtitle={`${SCHOOL_INFO.name} • Faculty Portal`}
+        rightElement={<HeaderBellButton hasUnread={(data?.notices?.length || 0) > 0} />}
       />
 
       <ScrollView
@@ -86,11 +93,18 @@ export default function TeacherDashboardScreen() {
         {teacher ? (
           <Card style={styles.teacherBanner}>
             <View style={styles.rowBetween}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.tName}>{teacher.name}</Text>
-                <Text style={styles.tSub}>
-                  {teacher.employeeId} • {teacher.qualification}
-                </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1 }}>
+                <AvatarCircle
+                  name={teacher.name}
+                  photo={teacher.profilePhoto || user?.profilePhoto}
+                  size={48}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.tName}>{teacher.name}</Text>
+                  <Text style={styles.tSub}>
+                    {teacher.employeeId} • {teacher.qualification}
+                  </Text>
+                </View>
               </View>
               {teacher.classTeacherOf && teacher.classTeacherOf !== 'None' ? (
                 <Badge label={`Class Teacher: ${teacher.classTeacherOf}`} tone="gold" />

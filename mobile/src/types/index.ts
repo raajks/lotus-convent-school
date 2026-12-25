@@ -1,7 +1,14 @@
-export type UserRole = 'admin' | 'teacher' | 'student';
-export type AttendanceStatus = 'Present' | 'Absent' | 'Late';
+export type UserRole = 'admin' | 'director' | 'teacher' | 'student';
+export type AttendanceStatus = 'Present' | 'Absent';
 export type EnquiryStatus = 'New' | 'Called' | 'Campus Visit Scheduled' | 'Admitted';
 export type PaymentMode = 'Cash' | 'UPI' | 'Bank Transfer';
+
+export interface AttendanceClassOption {
+  className: string;
+  section: string;
+  label: string;
+  isClassTeacher?: boolean;
+}
 
 export interface StudentProfile {
   _id: string;
@@ -14,9 +21,10 @@ export interface StudentProfile {
   dob?: string;
   fatherName: string;
   motherName?: string;
-    contactNo: string;
+  contactNo: string;
   villageOrSector: string;
   bloodGroup?: string;
+  profilePhoto?: string;
   status: string;
   accountEmail?: string;
 }
@@ -33,6 +41,7 @@ export interface TeacherProfile {
   classTeacherOf?: string;
   experienceYears?: number;
   joiningDate?: string;
+  profilePhoto?: string;
   status: string;
 }
 
@@ -45,6 +54,8 @@ export interface AuthUser {
   designation: string;
   phone?: string;
   address?: string;
+  profilePhoto?: string;
+  allowedAttendanceClasses?: AttendanceClassOption[];
   studentProfile?: StudentProfile | null;
   teacherProfile?: TeacherProfile | null;
 }
@@ -55,10 +66,26 @@ export interface NoticeItem {
   content: string;
   category: 'General' | 'Exam' | 'Holiday' | 'Event' | 'Circular';
   targetAudience: 'All' | 'Students' | 'Teachers' | 'Parents';
+  priority?: 'Normal' | 'Important' | 'Urgent';
+  isBroadcast?: boolean;
+  senderRole?: 'admin' | 'teacher';
+  targetClass?: string;
   eventDate?: string;
   isPinned?: boolean;
   createdBy?: string;
   createdAt?: string;
+}
+
+export interface SubjectItem {
+  _id: string;
+  name: string;
+  code: string;
+  category: 'Core' | 'Language' | 'Science & Math' | 'Co-Curricular' | 'Activity';
+  applicableClasses: string[];
+  assignedTeacherIds: Array<string | { _id: string; name: string; employeeId: string; profilePhoto?: string }>;
+  defaultMaxMarks: number;
+  description?: string;
+  isActive: boolean;
 }
 
 export interface EnquiryItem {
@@ -138,7 +165,6 @@ export interface AdminDashboardResponse {
     attendanceDateUsed: string;
     presentCount: number;
     absentCount: number;
-    lateCount: number;
     totalMarked: number;
     totalFeeCollected: number;
     totalPendingDues: number;
@@ -165,6 +191,7 @@ export interface TeacherLecture {
 
 export interface TeacherDashboardResponse {
   teacher: TeacherProfile | null;
+  allowedAttendanceClasses?: AttendanceClassOption[];
   stats: {
     classTeacherStudents: number;
     homeworkPosted: number;
@@ -182,8 +209,86 @@ export interface AttendanceRosterItem {
   rollNo: number;
   name: string;
   fatherName: string;
+  profilePhoto?: string;
   status: AttendanceStatus;
   remarks?: string;
+}
+
+export interface TimetablePeriodItem {
+  periodNo: number;
+  timeSlot: string;
+  subject: string;
+  teacherId?: string;
+  teacherName: string;
+  room?: string;
+}
+
+export interface TimetableDayItem {
+  _id?: string;
+  className: string;
+  section: string;
+  day: string;
+  periods: TimetablePeriodItem[];
+}
+
+export interface DirectorScheduleLecture {
+  day: string;
+  className: string;
+  section: string;
+  periodNo: number;
+  timeSlot: string;
+  subject: string;
+  room: string;
+}
+
+export interface DirectorOverviewResponse {
+  targetDate: string;
+  activeDay: string;
+  kpis: {
+    totalStudents: number;
+    totalTeachers: number;
+    todayAttendancePct: number;
+    attendanceDateUsed: string;
+    totalFeeCollected: number;
+    totalPendingDues: number;
+    newEnquiriesCount: number;
+    totalEnquiriesCount: number;
+    noticesCount: number;
+    galleryCount: number;
+    classesMarkedOnDate: number;
+    totalActiveClasses: number;
+    homeworkCount: number;
+  };
+  teacherSchedules: Array<{
+    teacher: TeacherProfile;
+    todayLectures: DirectorScheduleLecture[];
+    weeklyLectures: DirectorScheduleLecture[];
+  }>;
+  attendanceStatusByClass: Array<{
+    className: string;
+    section: string;
+    enrolled: number;
+    marked: boolean;
+    present: number;
+    absent: number;
+    markedByName: string;
+  }>;
+  absentAlerts: Array<{
+    studentId: string;
+    name: string;
+    admissionNo: string;
+    className: string;
+    section: string;
+    fatherName: string;
+    contactNo: string;
+    remarks: string;
+  }>;
+  recentHomework: HomeworkItem[];
+  recentResults: Array<Omit<ExamResultItem, 'studentId'> & { studentId: StudentProfile | string }>;
+  recentBehaviour: Array<Omit<BehaviourReportItem, 'studentId'> & { studentId: StudentProfile | string }>;
+  recentPayments: FeePaymentItem[];
+  recentEnquiries: EnquiryItem[];
+  notices: NoticeItem[];
 }
 
 export interface HomeworkItem {
@@ -247,7 +352,6 @@ export interface StudentDashboardResponse {
   attendanceSummary: {
     totalDays: number;
     present: number;
-    late: number;
     absent: number;
     percentage: number;
   };
@@ -318,6 +422,7 @@ export interface SystemControlConfig {
   mobileApp: ServiceRule;
   erpLogin: ServiceRule;
   adminDashboard: ServiceRule;
+  directorDashboard?: ServiceRule;
   teacherDashboard: ServiceRule;
   studentDashboard: ServiceRule;
   pages: Record<PageControlKey, ServiceRule>;

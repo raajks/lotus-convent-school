@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { Tabs, router } from 'expo-router';
-import { Bell, BookOpenCheck, ClipboardCheck, LayoutDashboard } from 'lucide-react-native';
+import { BookOpenCheck, ClipboardCheck, LayoutDashboard, UserCircle } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '@/constants/school';
 import { getHomeRouteForRole, useAuth } from '@/context/AuthContext';
@@ -74,11 +74,15 @@ export default function TeacherTabLayout() {
         }}
       />
       <Tabs.Screen
-        name="notices"
+        name="profile"
         options={{
-          title: 'Notices & Me',
-          tabBarIcon: ({ color, size }) => <Bell size={size} color={color} />,
+          title: 'Profile',
+          tabBarIcon: ({ color, size }) => <UserCircle size={size} color={color} />,
         }}
+      />
+      <Tabs.Screen
+        name="notices"
+        options={{ href: null }}
       />
     </Tabs>
   );

@@ -3,10 +3,12 @@ import * as SecureStore from 'expo-secure-store';
 import type {
   AdminDashboardResponse,
   AdminLedgerRow,
+  AttendanceClassOption,
   AttendanceRosterItem,
   AttendanceStatus,
   AuthUser,
   BehaviourReportItem,
+  DirectorOverviewResponse,
   EnquiryItem,
   EnquiryStatus,
   ExamResultItem,
@@ -20,10 +22,12 @@ import type {
   PublicHomeData,
   StudentDashboardResponse,
   StudentProfile,
+  SubjectItem,
   SubjectMark,
   SystemControlConfig,
   TeacherDashboardResponse,
   TeacherProfile,
+  TimetableDayItem,
 } from '@/types';
 import { SCHOOL_INFO } from '@/constants/school';
 
@@ -35,7 +39,7 @@ export const SERVER_ROOT_URL = API_BASE_URL.replace(/\/api$/, '');
 
 export function resolveImageUrl(url: string): string {
   if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) return url;
   return `${SERVER_ROOT_URL}${url.startsWith('/') ? '' : '/'}${url}`;
 }
 
@@ -133,12 +137,46 @@ export function showApiError(error: unknown, title = 'Request Failed'): void {
   Alert.alert(title, message);
 }
 
+export interface MobileNetworkSnapshot {
+  isSlow: boolean;
+  reason: 'slow' | 'error' | null;
+}
+
+type NetworkListener = (snapshot: MobileNetworkSnapshot) => void;
+const networkListeners = new Set<NetworkListener>();
+const pendingTimers = new Map<number, ReturnType<typeof setTimeout>>();
+const slowRequests = new Set<number>();
+let nextReqId = 1;
+let lastFailureSlow = false;
+
+function getNetworkSnapshot(): MobileNetworkSnapshot {
+  const isSlow = slowRequests.size > 0 || lastFailureSlow;
+  return {
+    isSlow,
+    reason: slowRequests.size > 0 ? 'slow' : lastFailureSlow ? 'error' : null,
+  };
+}
+
+function emitNetworkSnapshot(): void {
+  const snap = getNetworkSnapshot();
+  networkListeners.forEach((fn) => fn(snap));
+}
+
+export function subscribeMobileNetworkStatus(listener: NetworkListener): () => void {
+  networkListeners.add(listener);
+  listener(getNetworkSnapshot());
+  return () => {
+    networkListeners.delete(listener);
+  };
+}
+
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: Record<string, unknown>;
   query?: Record<string, string | number | undefined | null>;
   skipAuth?: boolean;
   suppressUnauthorizedEvent?: boolean;
+  silent?: boolean;
 }
 
 function buildUrl(path: string, query?: RequestOptions['query']): string {
@@ -163,6 +201,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     query,
     skipAuth = false,
     suppressUnauthorizedEvent = false,
+    silent = false,
   } = options;
 
   const headers: Record<string, string> = {
@@ -183,6 +222,17 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 18000);
+  const reqId = !silent ? nextReqId++ : 0;
+
+  if (!silent) {
+    const slowTimer = setTimeout(() => {
+      if (pendingTimers.has(reqId)) {
+        slowRequests.add(reqId);
+        emitNetworkSnapshot();
+      }
+    }, 2600);
+    pendingTimers.set(reqId, slowTimer);
+  }
 
   try {
     const response = await fetch(buildUrl(path, query), {
@@ -225,9 +275,16 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       throw new ApiError(msg, response.status, false);
     }
 
+    if (!silent) {
+      lastFailureSlow = false;
+    }
     return data as unknown as T;
   } catch (err) {
     if (err instanceof ApiError) throw err;
+
+    if (!silent) {
+      lastFailureSlow = true;
+    }
 
     if (err instanceof Error && err.name === 'AbortError') {
       throw new ApiError(
@@ -244,11 +301,20 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     );
   } finally {
     clearTimeout(timeout);
+    if (!silent) {
+      const slowTimer = pendingTimers.get(reqId);
+      if (slowTimer) {
+        clearTimeout(slowTimer);
+        pendingTimers.delete(reqId);
+      }
+      slowRequests.delete(reqId);
+      emitNetworkSnapshot();
+    }
   }
 }
 
 export const systemApi = {
-  getStatus: () => request<SystemControlConfig>('/system/status', { skipAuth: true }),
+  getStatus: () => request<SystemControlConfig>('/system/status', { skipAuth: true, silent: true }),
 };
 
 export const publicApi = {
@@ -291,6 +357,11 @@ export const authApi = {
     request<{ message: string }>('/auth/password', {
       method: 'PUT',
       body: payload,
+    }),
+  uploadProfilePhoto: (profilePhoto: string) =>
+    request<{ message: string; user: AuthUser }>('/auth/profile-photo', {
+      method: 'POST',
+      body: { profilePhoto },
     }),
 };
 
@@ -348,15 +419,128 @@ export const adminApi = {
     content: string;
     category: string;
     targetAudience: string;
+    priority?: string;
+    isBroadcast?: boolean;
     eventDate?: string;
     isPinned?: boolean;
   }) => request<{ message: string; notice: NoticeItem }>('/admin/notices', { method: 'POST', body: payload }),
+  updateNotice: (
+    id: string,
+    payload: {
+      title?: string;
+      content?: string;
+      category?: string;
+      targetAudience?: string;
+      priority?: string;
+      isBroadcast?: boolean;
+      eventDate?: string;
+      isPinned?: boolean;
+    }
+  ) => request<{ message: string; notice: NoticeItem }>(`/admin/notices/${id}`, { method: 'PUT', body: payload }),
   deleteNotice: (id: string) =>
     request<{ message: string }>(`/admin/notices/${id}`, { method: 'DELETE' }),
+  getSubjects: () =>
+    request<{ subjects: SubjectItem[]; teachers: TeacherProfile[] }>('/admin/subjects'),
+  createSubject: (payload: Record<string, unknown>) =>
+    request<{ message: string; subject: SubjectItem }>('/admin/subjects', {
+      method: 'POST',
+      body: payload,
+    }),
+  updateSubject: (id: string, payload: Record<string, unknown>) =>
+    request<{ message: string; subject: SubjectItem }>(`/admin/subjects/${id}`, {
+      method: 'PUT',
+      body: payload,
+    }),
+  deleteSubject: (id: string) =>
+    request<{ message: string }>(`/admin/subjects/${id}`, { method: 'DELETE' }),
+  getSchedules: () =>
+    request<{ teachers: TeacherProfile[]; timetables: TimetableDayItem[] }>('/admin/schedules'),
+  saveScheduleSlot: (payload: {
+    teacherId: string;
+    days: string[];
+    className: string;
+    section: string;
+    periodNo: number;
+    timeSlot: string;
+    subject: string;
+    room?: string;
+  }) =>
+    request<{ message: string }>('/admin/schedules/slot', { method: 'POST', body: payload }),
+  deleteScheduleSlot: (params: {
+    className: string;
+    section: string;
+    day: string;
+    periodNo: number;
+  }) =>
+    request<{ message: string }>('/admin/schedules/slot', {
+      method: 'DELETE',
+      query: params,
+    }),
+};
+
+export const directorApi = {
+  getOverview: (date?: string) =>
+    request<DirectorOverviewResponse>('/director/overview', {
+      query: date ? { date } : undefined,
+    }),
+  getSchedules: (day?: string) =>
+    request<{
+      activeDay: string;
+      teacherSchedules: DirectorOverviewResponse['teacherSchedules'];
+    }>('/director/schedules', { query: day ? { day } : undefined }),
+  getAttendance: (date?: string) =>
+    request<{
+      targetDate: string;
+      attendanceStatusByClass: DirectorOverviewResponse['attendanceStatusByClass'];
+      absentAlerts: DirectorOverviewResponse['absentAlerts'];
+    }>('/director/attendance', { query: date ? { date } : undefined }),
+  getHomework: (className?: string) =>
+    request<{ homework: HomeworkItem[] }>('/director/homework', {
+      query: className && className !== 'All' ? { className } : undefined,
+    }),
+  getAcademics: () =>
+    request<{
+      results: DirectorOverviewResponse['recentResults'];
+      behaviour: DirectorOverviewResponse['recentBehaviour'];
+    }>('/director/academics'),
+  getFees: () =>
+    request<{
+      totalCollected: number;
+      totalPendingDues: number;
+      recentPayments: FeePaymentItem[];
+    }>('/director/fees'),
+  getDirectory: () =>
+    request<{ students: StudentProfile[]; teachers: TeacherProfile[] }>('/director/directory'),
+};
+
+export const notificationApi = {
+  getFeed: () =>
+    request<{
+      role: string;
+      notices: NoticeItem[];
+      newEnquiries: EnquiryItem[];
+      serverTime: string;
+    }>('/notifications/feed', { silent: true }),
 };
 
 export const teacherApi = {
   getDashboard: () => request<TeacherDashboardResponse>('/teacher/dashboard'),
+  getNotices: () =>
+    request<{ facultyNotices: NoticeItem[]; studentNotices: NoticeItem[] }>('/teacher/notices'),
+  postNotice: (payload: {
+    title: string;
+    content: string;
+    category?: string;
+    targetAudience: 'Students' | 'Parents' | 'All';
+    priority?: 'Normal' | 'Important' | 'Urgent';
+    targetClass?: string;
+  }) =>
+    request<{ message: string; notice: NoticeItem }>('/teacher/notices', {
+      method: 'POST',
+      body: payload,
+    }),
+  deleteNotice: (id: string) =>
+    request<{ message: string }>(`/teacher/notices/${id}`, { method: 'DELETE' }),
   getStudents: (params?: { className?: string; section?: string }) =>
     request<{ students: StudentProfile[] }>('/teacher/students', { query: params }),
   getAttendance: (className: string, section: string, date: string) =>
@@ -364,6 +548,7 @@ export const teacherApi = {
       date: string;
       className: string;
       section: string;
+      allowedClasses?: AttendanceClassOption[];
       alreadyMarked: boolean;
       markedByName: string | null;
       roster: AttendanceRosterItem[];
@@ -444,7 +629,7 @@ export const studentApi = {
     request<{
       student: StudentProfile;
       entries: { date: string; status: AttendanceStatus; remarks?: string }[];
-      summary: { totalDays: number; present: number; late: number; absent: number; percentage: number };
+      summary: { totalDays: number; present: number; absent: number; percentage: number };
     }>('/student/attendance', { query: month ? { month } : undefined }),
   getFees: () =>
     request<{

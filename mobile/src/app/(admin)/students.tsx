@@ -25,6 +25,7 @@ import {
   PrimaryButton,
 } from '@/components/AppUI';
 import { EditStudentModal, EditTeacherModal } from '@/components/AdminEditPersonModals';
+import { AvatarCircle } from '@/components/AvatarCircle';
 import { FeeReceiptModal } from '@/components/FeeReceiptModal';
 import { OptionPicker } from '@/components/OptionPicker';
 import { StudentProfileModal, TeacherProfileModal } from '@/components/PersonProfileModal';
@@ -310,6 +311,7 @@ export default function AdminStudentsFeesScreen() {
           renderItem={({ item }) => (
             <Card style={styles.studentCard}>
               <View style={styles.cardTop}>
+                <AvatarCircle name={item.name} photo={item.profilePhoto} size={44} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.studentName}>{item.name}</Text>
                   <Text style={styles.studentSub}>
@@ -372,6 +374,7 @@ export default function AdminStudentsFeesScreen() {
           renderItem={({ item }) => (
             <Card style={styles.studentCard}>
               <View style={styles.cardTop}>
+                <AvatarCircle name={item.student.name} photo={item.student.profilePhoto} size={44} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.studentName}>{item.student.name}</Text>
                   <Text style={styles.studentSub}>

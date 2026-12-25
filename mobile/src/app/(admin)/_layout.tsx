@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { Tabs, router } from 'expo-router';
-import { LayoutDashboard, Megaphone, UserCircle, Users } from 'lucide-react-native';
+import { LayoutDashboard, Megaphone, UserCircle, Users, Clock } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '@/constants/school';
 import { getHomeRouteForRole, useAuth } from '@/context/AuthContext';
@@ -62,14 +62,21 @@ export default function AdminTabLayout() {
       <Tabs.Screen
         name="students"
         options={{
-          title: 'Students & Fees',
+          title: 'Students',
           tabBarIcon: ({ color, size }) => <Users size={size} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="schedules"
+        options={{
+          title: 'Schedules',
+          tabBarIcon: ({ color, size }) => <Clock size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="notices"
         options={{
-          title: 'Notices & CRM',
+          title: 'Notices',
           tabBarIcon: ({ color, size }) => <Megaphone size={size} color={color} />,
         }}
       />

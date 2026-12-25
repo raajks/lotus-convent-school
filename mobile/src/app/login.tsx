@@ -177,7 +177,7 @@ export default function LoginScreen() {
             style={styles.enquiryFooter}
           >
             <Text style={styles.enquiryFooterText}>
-              New parent? <Text style={styles.enquiryFooterLink}>Submit Admission Enquiry</Text>
+              Looking for campus details? <Text style={styles.enquiryFooterLink}>School Info & Map</Text>
             </Text>
           </Pressable>
         </ScrollView>
