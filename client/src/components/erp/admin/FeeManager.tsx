@@ -1,5 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { IndianRupee, Receipt, Search, Settings2, CheckCircle2 } from 'lucide-react';
+import {
+  IndianRupee,
+  Pencil,
+  Plus,
+  Receipt,
+  Search,
+  Settings2,
+  CheckCircle2,
+  Trash2,
+} from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
 import { CLASS_LIST, formatINR } from '../../../lib/constants';
 import { FeePayment, FeeStructure, Student } from '../../../types';
@@ -40,8 +49,19 @@ export function FeeManager({ onToast }: FeeManagerProps) {
   // Printable Receipt Modal state
   const [activeReceipt, setActiveReceipt] = useState<{ receipt: FeePayment; student?: Student | null } | null>(null);
 
-  // Edit Structure Modal state
+  // Edit / Create Structure Modal state
   const [editingStruct, setEditingStruct] = useState<FeeStructure | null>(null);
+  const [creatingStruct, setCreatingStruct] = useState(false);
+  const [newStruct, setNewStruct] = useState({
+    className: 'Nursery',
+    admissionFee: 3000,
+    monthlyTuitionFee: 1400,
+    examFee: 600,
+    annualCharges: 1500,
+  });
+
+  // Edit Fee Payment Modal state
+  const [editingPayment, setEditingPayment] = useState<FeePayment | null>(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -146,6 +166,63 @@ export function FeeManager({ onToast }: FeeManagerProps) {
       loadData();
     } catch (err) {
       onToast('error', err instanceof Error ? err.message : 'Failed to update fee heads');
+    }
+  };
+
+  const handleCreateStructure = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await apiRequest<{ message: string }>('/admin/fee-structures', {
+        method: 'POST',
+        body: JSON.stringify(newStruct),
+      });
+      onToast('success', res.message);
+      setCreatingStruct(false);
+      loadData();
+    } catch (err) {
+      onToast('error', err instanceof Error ? err.message : 'Failed to add fee structure');
+    }
+  };
+
+  const handleDeleteStructure = async (fs: FeeStructure) => {
+    if (!window.confirm(`Delete fee structure for ${fs.className}?`)) return;
+    try {
+      const res = await apiRequest<{ message: string }>(`/admin/fee-structures/${fs._id}`, {
+        method: 'DELETE',
+      });
+      onToast('success', res.message);
+      loadData();
+    } catch (err) {
+      onToast('error', err instanceof Error ? err.message : 'Delete failed');
+    }
+  };
+
+  const handleSavePaymentEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingPayment) return;
+    try {
+      const res = await apiRequest<{ message: string }>(`/admin/fees/payment/${editingPayment._id}`, {
+        method: 'PUT',
+        body: JSON.stringify(editingPayment),
+      });
+      onToast('success', res.message);
+      setEditingPayment(null);
+      loadData();
+    } catch (err) {
+      onToast('error', err instanceof Error ? err.message : 'Failed to update receipt');
+    }
+  };
+
+  const handleDeletePayment = async (p: FeePayment) => {
+    if (!window.confirm(`Void and permanently delete receipt ${p.receiptNo} (${formatINR(p.totalAmount)})?`)) return;
+    try {
+      const res = await apiRequest<{ message: string }>(`/admin/fees/payment/${p._id}`, {
+        method: 'DELETE',
+      });
+      onToast('success', res.message);
+      loadData();
+    } catch (err) {
+      onToast('error', err instanceof Error ? err.message : 'Failed to delete receipt');
     }
   };
 
@@ -274,17 +351,37 @@ export function FeeManager({ onToast }: FeeManagerProps) {
                         </td>
                         <td className="py-3 px-4">
                           <div className="flex flex-wrap gap-1.5">
-                            {row.payments.slice(0, 3).map((p) => (
-                              <button
+                            {row.payments.slice(0, 4).map((p) => (
+                              <div
                                 key={p._id}
-                                type="button"
-                                onClick={() => setActiveReceipt({ receipt: p, student: row.student })}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1E3A8A] text-[11px] font-bold"
-                                title="View & Print Fee Receipt"
+                                className="inline-flex items-center rounded-lg bg-blue-50 border border-blue-100 overflow-hidden"
                               >
-                                <Receipt className="w-3 h-3" />
-                                {p.receiptNo}
-                              </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setActiveReceipt({ receipt: p, student: row.student })}
+                                  className="inline-flex items-center gap-1 px-2 py-1 hover:bg-blue-100 text-[#1E3A8A] text-[11px] font-bold"
+                                  title="View & Print Fee Receipt"
+                                >
+                                  <Receipt className="w-3 h-3" />
+                                  {p.receiptNo}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingPayment({ ...p })}
+                                  className="px-1.5 py-1 hover:bg-amber-100 text-amber-700"
+                                  title="Edit Receipt"
+                                >
+                                  <Pencil className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeletePayment(p)}
+                                  className="px-1.5 py-1 hover:bg-rose-100 text-rose-600"
+                                  title="Void / Delete Receipt"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
                             ))}
                           </div>
                         </td>
@@ -309,6 +406,20 @@ export function FeeManager({ onToast }: FeeManagerProps) {
       ) : (
         /* Class-Wise Fee Structures Table */
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="p-4 border-b border-slate-200 flex items-center justify-between gap-3">
+            <div>
+              <h4 className="font-extrabold text-sm text-[#1E3A8A]">Class-Wise Fee Heads</h4>
+              <p className="text-xs text-slate-500">Add, edit, or delete fee schedules per class</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCreatingStruct(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1E3A8A] hover:bg-[#0F2152] text-white text-xs font-bold"
+            >
+              <Plus className="w-4 h-4 text-[#F59E0B]" />
+              <span>Add Class Structure</span>
+            </button>
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
               <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-600 font-bold">
@@ -330,13 +441,23 @@ export function FeeManager({ onToast }: FeeManagerProps) {
                     <td className="py-3 px-4">{formatINR(fs.examFee)}</td>
                     <td className="py-3 px-4">{formatINR(fs.annualCharges)}</td>
                     <td className="py-3 px-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setEditingStruct({ ...fs })}
-                        className="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1E3A8A] font-bold text-xs"
-                      >
-                        Edit Fee Heads
-                      </button>
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingStruct({ ...fs })}
+                          className="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1E3A8A] font-bold text-xs"
+                        >
+                          Edit Fee Heads
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteStructure(fs)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          title="Delete Fee Structure"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -562,6 +683,182 @@ export function FeeManager({ onToast }: FeeManagerProps) {
         )}
       </Modal>
       </div>
+
+      {/* Create Fee Structure Modal */}
+      <Modal
+        open={creatingStruct}
+        title="Add Class Fee Structure"
+        onClose={() => setCreatingStruct(false)}
+        maxWidth="max-w-lg"
+      >
+        <form onSubmit={handleCreateStructure} className="grid grid-cols-2 gap-4">
+          <div className="col-span-2">
+            <label className="block text-xs font-bold text-slate-600 mb-1">Class *</label>
+            <select
+              value={newStruct.className}
+              onChange={(e) => setNewStruct({ ...newStruct, className: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+            >
+              {CLASS_LIST.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-600 mb-1">Admission Fee (₹)</label>
+            <input
+              type="number"
+              required
+              value={newStruct.admissionFee}
+              onChange={(e) => setNewStruct({ ...newStruct, admissionFee: Number(e.target.value) })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-600 mb-1">Monthly Tuition Fee (₹)</label>
+            <input
+              type="number"
+              required
+              value={newStruct.monthlyTuitionFee}
+              onChange={(e) =>
+                setNewStruct({ ...newStruct, monthlyTuitionFee: Number(e.target.value) })
+              }
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-600 mb-1">Exam Fee (₹)</label>
+            <input
+              type="number"
+              required
+              value={newStruct.examFee}
+              onChange={(e) => setNewStruct({ ...newStruct, examFee: Number(e.target.value) })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-600 mb-1">Annual Charges (₹)</label>
+            <input
+              type="number"
+              required
+              value={newStruct.annualCharges}
+              onChange={(e) => setNewStruct({ ...newStruct, annualCharges: Number(e.target.value) })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+            />
+          </div>
+          <div className="col-span-2 flex justify-end gap-2 pt-3 border-t border-slate-200">
+            <button
+              type="button"
+              onClick={() => setCreatingStruct(false)}
+              className="px-4 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-700"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-5 py-2 rounded-xl bg-[#1E3A8A] text-white text-sm font-bold"
+            >
+              Create Fee Structure
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Edit Fee Payment Receipt Modal */}
+      <Modal
+        open={Boolean(editingPayment)}
+        title={`Edit Fee Receipt — ${editingPayment?.receiptNo || ''}`}
+        onClose={() => setEditingPayment(null)}
+        maxWidth="max-w-lg"
+      >
+        {editingPayment && (
+          <form onSubmit={handleSavePaymentEdit} className="space-y-3.5">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Months Covered *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingPayment.monthsCovered}
+                  onChange={(e) =>
+                    setEditingPayment({ ...editingPayment, monthsCovered: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Payment Mode</label>
+                <select
+                  value={editingPayment.paymentMode}
+                  onChange={(e) =>
+                    setEditingPayment({
+                      ...editingPayment,
+                      paymentMode: e.target.value as FeePayment['paymentMode'],
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                >
+                  <option value="Cash">Cash</option>
+                  <option value="UPI">UPI</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
+                </select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Paid Date</label>
+                <input
+                  type="date"
+                  value={editingPayment.paidDate}
+                  onChange={(e) =>
+                    setEditingPayment({ ...editingPayment, paidDate: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Transaction Ref</label>
+                <input
+                  type="text"
+                  value={editingPayment.transactionRef || ''}
+                  onChange={(e) =>
+                    setEditingPayment({ ...editingPayment, transactionRef: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Remarks</label>
+              <input
+                type="text"
+                value={editingPayment.remarks || ''}
+                onChange={(e) =>
+                  setEditingPayment({ ...editingPayment, remarks: e.target.value })
+                }
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+              <button
+                type="button"
+                onClick={() => setEditingPayment(null)}
+                className="px-4 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2 rounded-xl bg-[#1E3A8A] text-white text-sm font-bold"
+              >
+                Update Receipt
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
 
       {/* Printable Fee Receipt Modal */}
       <Modal

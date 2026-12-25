@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { BookOpen, Calendar, PlusCircle, Trash2 } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
 import { CLASS_LIST, DEFAULT_SUBJECTS, SECTIONS } from '../../../lib/constants';
-import { Homework } from '../../../types';
+import { Homework, SubjectItem } from '../../../types';
 import { ErpCardGridSkeleton } from '../../common/ErpSkeleton';
 
 interface HomeworkManagerProps {
@@ -11,6 +11,7 @@ interface HomeworkManagerProps {
 
 export function HomeworkManager({ onToast }: HomeworkManagerProps) {
   const [items, setItems] = useState<Homework[]>([]);
+  const [subjectOptions, setSubjectOptions] = useState<string[]>(DEFAULT_SUBJECTS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -37,6 +38,11 @@ export function HomeworkManager({ onToast }: HomeworkManagerProps) {
 
   useEffect(() => {
     loadHomework();
+    apiRequest<{ subjects: SubjectItem[] }>('/teacher/subjects')
+      .then((res) => {
+        if (res.subjects?.length) setSubjectOptions(res.subjects.map((s) => s.name));
+      })
+      .catch(() => {});
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -114,13 +120,11 @@ export function HomeworkManager({ onToast }: HomeworkManagerProps) {
                 onChange={(e) => setForm({ ...form, subject: e.target.value })}
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
               >
-                {DEFAULT_SUBJECTS.map((sub) => (
+                {subjectOptions.map((sub) => (
                   <option key={sub} value={sub}>
                     {sub}
                   </option>
                 ))}
-                <option value="General Knowledge">General Knowledge</option>
-                <option value="EVS">EVS</option>
               </select>
             </div>
             <div>

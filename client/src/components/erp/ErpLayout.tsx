@@ -4,6 +4,11 @@ import { LogOut, Home, Menu, X } from 'lucide-react';
 import { SchoolLogo } from '../common/SchoolLogo';
 import { ProfileAvatar } from '../common/ProfileAvatar';
 import { SlowNetworkPopup } from '../common/SlowNetworkPopup';
+import {
+  ErpNotificationBell,
+  LiveNotificationBanner,
+  useLiveNotifications,
+} from './ErpNotificationBell';
 import { useAuth } from '../../context/AuthContext';
 
 export interface NavItem {
@@ -31,6 +36,7 @@ export function ErpLayout({
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const liveNotifications = useLiveNotifications();
 
   const handleLogout = () => {
     logout();
@@ -45,6 +51,7 @@ export function ErpLayout({
           <SchoolLogo size="sm" lightText showSubtext={false} />
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          <ErpNotificationBell state={liveNotifications} darkTrigger onSelectTab={onSelectTab} />
           <Link
             to="/"
             className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold"
@@ -186,6 +193,7 @@ export function ErpLayout({
             </p>
           </div>
           <div className="flex items-center gap-3">
+            <ErpNotificationBell state={liveNotifications} onSelectTab={onSelectTab} />
             <button
               type="button"
               onClick={() => navItems.some((n) => n.id === 'profile') && onSelectTab('profile')}
@@ -202,6 +210,10 @@ export function ErpLayout({
       </div>
 
       <SlowNetworkPopup />
+      <LiveNotificationBanner
+        notice={liveNotifications.liveAlert}
+        onDismiss={liveNotifications.dismissLiveAlert}
+      />
     </div>
   );
 }

@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlarmClock, CalendarDays, Plus, Trash2 } from 'lucide-react';
+import { AlarmClock, CalendarDays, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
 import { CLASS_LIST, DEFAULT_SUBJECTS, SECTIONS } from '../../../lib/constants';
-import { Teacher, TimetableDay } from '../../../types';
+import { SubjectItem, Teacher, TimetableDay } from '../../../types';
 import { ErpCardGridSkeleton } from '../../common/ErpSkeleton';
 import { ProfileAvatar } from '../../common/ProfileAvatar';
 
@@ -31,11 +31,30 @@ function formatTime12Or24(hhmm: string): string {
   return `${String(h12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${suffix}`;
 }
 
+function to24Hour(part: string): string {
+  const m = part.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+  if (!m) return '08:15';
+  let h = Number(m[1]);
+  const mins = m[2];
+  const mer = m[3]?.toUpperCase();
+  if (mer === 'PM' && h < 12) h += 12;
+  if (mer === 'AM' && h === 12) h = 0;
+  return `${String(h).padStart(2, '0')}:${mins}`;
+}
+
 export function TeacherScheduleManager({ onToast }: TeacherScheduleManagerProps) {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [timetables, setTimetables] = useState<TimetableDay[]>([]);
+  const [subjectNames, setSubjectNames] = useState<string[]>(DEFAULT_SUBJECTS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+
+  const [editingOriginal, setEditingOriginal] = useState<{
+    className: string;
+    section: string;
+    day: string;
+    periodNo: number;
+  } | null>(null);
 
   // Alarm-style builder state
   const [teacherId, setTeacherId] = useState('');
@@ -56,9 +75,15 @@ export function TeacherScheduleManager({ onToast }: TeacherScheduleManagerProps)
   const loadSchedules = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await apiRequest<{ teachers: Teacher[]; timetables: TimetableDay[] }>('/admin/schedules');
+      const [res, subRes] = await Promise.all([
+        apiRequest<{ teachers: Teacher[]; timetables: TimetableDay[] }>('/admin/schedules'),
+        apiRequest<{ subjects: SubjectItem[] }>('/admin/subjects').catch(() => ({ subjects: [] })),
+      ]);
       setTeachers(res.teachers);
       setTimetables(res.timetables);
+      if (subRes.subjects?.length) {
+        setSubjectNames(subRes.subjects.map((s) => s.name));
+      }
       if (res.teachers.length > 0) {
         setTeacherId((prev) => prev || res.teachers[0]._id);
         setFilterTeacherId((prev) => prev || res.teachers[0]._id);
@@ -123,15 +148,51 @@ export function TeacherScheduleManager({ onToast }: TeacherScheduleManagerProps)
           timeSlot,
           subject: subject.trim(),
           room: room.trim(),
+          editOriginal: editingOriginal || undefined,
         }),
       });
       onToast('success', res.message);
+      setEditingOriginal(null);
       await loadSchedules();
     } catch (err) {
       onToast('error', err instanceof Error ? err.message : 'Failed to save schedule');
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleStartEditSlot = (params: {
+    teacherId?: string;
+    teacherName?: string;
+    className: string;
+    section: string;
+    day: string;
+    periodNo: number;
+    timeSlot: string;
+    subject: string;
+    room?: string;
+  }) => {
+    const matchedTeacher =
+      teachers.find((t) => params.teacherId && String(t._id) === String(params.teacherId)) ||
+      teachers.find((t) => params.teacherName && t.name === params.teacherName) ||
+      teachers[0];
+    if (matchedTeacher) setTeacherId(matchedTeacher._id);
+    setClassName(params.className);
+    setSection(params.section);
+    setPeriodNo(params.periodNo);
+    const [sPart, ePart] = String(params.timeSlot || '08:15 AM - 08:55 AM').split('-');
+    if (sPart) setStartTime(to24Hour(sPart));
+    if (ePart) setEndTime(to24Hour(ePart));
+    setSelectedDays([params.day]);
+    setSubject(params.subject);
+    setRoom(params.room || '');
+    setEditingOriginal({
+      className: params.className,
+      section: params.section,
+      day: params.day,
+      periodNo: params.periodNo,
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleDeleteSlot = async (cls: string, sec: string, day: string, pNo: number) => {
@@ -335,7 +396,7 @@ export function TeacherScheduleManager({ onToast }: TeacherScheduleManagerProps)
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
             />
             <datalist id="lcs-subjects-list">
-              {DEFAULT_SUBJECTS.map((s) => (
+              {subjectNames.map((s) => (
                 <option key={s} value={s} />
               ))}
             </datalist>
@@ -391,6 +452,21 @@ export function TeacherScheduleManager({ onToast }: TeacherScheduleManagerProps)
           </div>
         </div>
 
+        {editingOriginal && (
+          <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between gap-2 text-xs">
+            <span className="font-bold text-amber-900">
+              Editing Slot: Period {editingOriginal.periodNo} on {editingOriginal.day} ({editingOriginal.className}-{editingOriginal.section})
+            </span>
+            <button
+              type="button"
+              onClick={() => setEditingOriginal(null)}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-amber-300 font-bold text-slate-700"
+            >
+              <X className="w-3 h-3" /> Cancel Edit
+            </button>
+          </div>
+        )}
+
         <div className="flex items-center justify-between pt-3 border-t border-slate-100 flex-wrap gap-3">
           <div className="text-xs font-semibold text-slate-600">
             Preview Slot: <strong className="text-[#1E3A8A]">{formatTime12Or24(startTime)} - {formatTime12Or24(endTime)}</strong> •{' '}
@@ -402,7 +478,7 @@ export function TeacherScheduleManager({ onToast }: TeacherScheduleManagerProps)
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1E3A8A] hover:bg-[#0F2152] text-white text-sm font-bold shadow-sm disabled:opacity-60"
           >
             <Plus className="w-4 h-4 text-[#F59E0B]" />
-            <span>{saving ? 'Saving Schedule...' : 'Save & Sync Schedule'}</span>
+            <span>{saving ? 'Saving Schedule...' : editingOriginal ? 'Update Timetable Slot' : 'Save & Sync Schedule'}</span>
           </button>
         </div>
       </form>
@@ -502,16 +578,38 @@ export function TeacherScheduleManager({ onToast }: TeacherScheduleManagerProps)
                             {lec.className}-{lec.section}{lec.room ? ` • ${lec.room}` : ''}
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleDeleteSlot(lec.className, lec.section, row.day, lec.periodNo)
-                          }
-                          className="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                          title="Delete slot"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleStartEditSlot({
+                                teacherId: activeTeacher._id,
+                                teacherName: activeTeacher.name,
+                                className: lec.className,
+                                section: lec.section,
+                                day: row.day,
+                                periodNo: lec.periodNo,
+                                timeSlot: lec.timeSlot,
+                                subject: lec.subject,
+                                room: lec.room,
+                              })
+                            }
+                            className="p-1.5 rounded-lg text-slate-500 hover:bg-blue-50 hover:text-[#1E3A8A]"
+                            title="Edit slot"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleDeleteSlot(lec.className, lec.section, row.day, lec.periodNo)
+                            }
+                            className="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                            title="Delete slot"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
                     ))
                   )}
@@ -543,15 +641,38 @@ export function TeacherScheduleManager({ onToast }: TeacherScheduleManagerProps)
                           <div className="font-bold text-slate-900">{p.subject}</div>
                           <div className="text-slate-600">{p.teacherName}{p.room ? ` • ${p.room}` : ''}</div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleDeleteSlot(doc.className, doc.section, day, p.periodNo)
-                          }
-                          className="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleStartEditSlot({
+                                teacherId: p.teacherId,
+                                teacherName: p.teacherName,
+                                className: doc.className,
+                                section: doc.section,
+                                day,
+                                periodNo: p.periodNo,
+                                timeSlot: p.timeSlot,
+                                subject: p.subject,
+                                room: p.room,
+                              })
+                            }
+                            className="p-1.5 rounded-lg text-slate-500 hover:bg-blue-50 hover:text-[#1E3A8A]"
+                            title="Edit slot"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleDeleteSlot(doc.className, doc.section, day, p.periodNo)
+                            }
+                            className="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                            title="Delete slot"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
                     ))
                   )}

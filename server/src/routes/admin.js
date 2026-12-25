@@ -12,12 +12,17 @@ import AdmissionEnquiry from '../models/AdmissionEnquiry.js';
 import Notice from '../models/Notice.js';
 import GalleryPhoto from '../models/GalleryPhoto.js';
 import Timetable from '../models/Timetable.js';
+import Subject from '../models/Subject.js';
+import Homework from '../models/Homework.js';
+import ExamResult from '../models/ExamResult.js';
+import BehaviourReport from '../models/BehaviourReport.js';
 import {
   CLASS_LIST,
   DAYS_OF_WEEK,
   ENQUIRY_STATUSES,
   SCHOOL_INFO,
   SECTIONS,
+  calculateGrade,
   computeStudentFeeSummary,
   toISODateString,
 } from '../config/constants.js';
@@ -31,6 +36,9 @@ function resolveAdminModule(req) {
   if (req.path.startsWith('/fees') || req.path.startsWith('/fee-structures')) return 'fees';
   if (req.path.startsWith('/notices') || req.path.startsWith('/gallery')) return 'noticesAndCms';
   if (req.path.startsWith('/enquiries')) return 'admissionsCrm';
+  if (req.path.startsWith('/academics/homework')) return 'homework';
+  if (req.path.startsWith('/academics/results')) return 'results';
+  if (req.path.startsWith('/academics/behaviour')) return 'behaviour';
   return null;
 }
 
@@ -772,6 +780,7 @@ router.post('/schedules/slot', async (req, res) => {
       timeSlot,
       subject,
       room = '',
+      editOriginal,
     } = req.body || {};
 
     if (!teacherId || !className || !periodNo || !timeSlot?.trim() || !subject?.trim()) {
@@ -791,6 +800,20 @@ router.post('/schedules/slot', async (req, res) => {
       .filter((d) => DAYS_OF_WEEK.includes(d));
     if (validDays.length === 0) {
       return res.status(400).json({ message: 'Please choose at least one valid school day.' });
+    }
+
+    if (editOriginal && editOriginal.className && editOriginal.day && editOriginal.periodNo) {
+      const origDoc = await Timetable.findOne({
+        className: editOriginal.className,
+        section: editOriginal.section || 'A',
+        day: editOriginal.day,
+      });
+      if (origDoc) {
+        origDoc.periods = (origDoc.periods || []).filter(
+          (p) => Number(p.periodNo) !== Number(editOriginal.periodNo)
+        );
+        await origDoc.save();
+      }
     }
 
     const pNum = Math.max(1, Number(periodNo) || 1);
@@ -943,6 +966,97 @@ router.get('/attendance/monitor', async (req, res) => {
   }
 });
 
+// ======================== PRINCIPAL ATTENDANCE SHEET CRUD ========================
+router.get('/attendance/sheet', async (req, res) => {
+  try {
+    const className = String(req.query.className || 'Class 8');
+    const section = String(req.query.section || 'A');
+    const date = String(req.query.date || toISODateString());
+
+    const [students, existing] = await Promise.all([
+      Student.find({ className, section, status: 'Active' }).sort({ rollNo: 1 }).lean(),
+      Attendance.findOne({ date, className, section }).lean(),
+    ]);
+
+    const statusMap = new Map(
+      (existing?.records || []).map((r) => [String(r.studentId), { status: r.status, remarks: r.remarks || '' }])
+    );
+
+    const roster = students.map((st) => {
+      const rec = statusMap.get(String(st._id));
+      return {
+        studentId: st._id,
+        admissionNo: st.admissionNo,
+        rollNo: st.rollNo,
+        name: st.name,
+        fatherName: st.fatherName,
+        profilePhoto: st.profilePhoto || '',
+        status: rec?.status || 'Present',
+        remarks: rec?.remarks || '',
+      };
+    });
+
+    return res.json({
+      date,
+      className,
+      section,
+      alreadyMarked: Boolean(existing),
+      markedByName: existing?.markedByName || null,
+      roster,
+    });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to fetch attendance sheet.', error: error.message });
+  }
+});
+
+router.post('/attendance/sheet', async (req, res) => {
+  try {
+    const { date, className, section = 'A', records } = req.body || {};
+    if (!date || !className || !Array.isArray(records) || records.length === 0) {
+      return res.status(400).json({ message: 'Date, class, and attendance records are required.' });
+    }
+
+    const doc = await Attendance.findOneAndUpdate(
+      { date, className, section },
+      {
+        date,
+        className,
+        section,
+        markedBy: req.user._id,
+        markedByName: `${req.user.name} (Principal Office)`,
+        records: records.map((r) => ({
+          studentId: r.studentId,
+          status: r.status || 'Present',
+          remarks: r.remarks || '',
+        })),
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+
+    return res.json({
+      message: `Saved attendance for ${className}-${section} on ${date}.`,
+      attendance: doc,
+    });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to save attendance sheet.', error: error.message });
+  }
+});
+
+router.delete('/attendance/sheet', async (req, res) => {
+  try {
+    const date = String(req.query.date || req.body?.date || '');
+    const className = String(req.query.className || req.body?.className || '');
+    const section = String(req.query.section || req.body?.section || 'A');
+    if (!date || !className) {
+      return res.status(400).json({ message: 'date and className are required.' });
+    }
+    await Attendance.findOneAndDelete({ date, className, section });
+    return res.json({ message: `Cleared attendance record for ${className}-${section} (${date}).` });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to delete attendance sheet.', error: error.message });
+  }
+});
+
 // ======================== FEE STRUCTURES & COLLECTION ========================
 router.get('/fee-structures', async (_req, res) => {
   try {
@@ -951,6 +1065,30 @@ router.get('/fee-structures', async (_req, res) => {
     return res.json({ feeStructures: structures });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to load fee structures.', error: error.message });
+  }
+});
+
+router.post('/fee-structures', async (req, res) => {
+  try {
+    const { className, admissionFee = 0, monthlyTuitionFee = 0, examFee = 0, annualCharges = 0 } = req.body || {};
+    if (!className || !CLASS_LIST.includes(className)) {
+      return res.status(400).json({ message: 'Please select a valid class (Nursery to Class 8).' });
+    }
+    const existing = await FeeStructure.findOne({ className });
+    if (existing) {
+      return res.status(409).json({ message: `Fee structure for ${className} already exists.` });
+    }
+    const created = await FeeStructure.create({
+      className,
+      academicYear: SCHOOL_INFO.academicYear,
+      admissionFee: Number(admissionFee) || 0,
+      monthlyTuitionFee: Number(monthlyTuitionFee) || 0,
+      examFee: Number(examFee) || 0,
+      annualCharges: Number(annualCharges) || 0,
+    });
+    return res.status(201).json({ message: `Created fee structure for ${className}.`, feeStructure: created });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to create fee structure.', error: error.message });
   }
 });
 
@@ -971,6 +1109,16 @@ router.put('/fee-structures/:id', async (req, res) => {
     return res.json({ message: `Updated fee structure for ${updated.className}.`, feeStructure: updated });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to update fee structure.', error: error.message });
+  }
+});
+
+router.delete('/fee-structures/:id', async (req, res) => {
+  try {
+    const deleted = await FeeStructure.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ message: 'Fee structure not found.' });
+    return res.json({ message: `Removed fee structure for ${deleted.className}.` });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to delete fee structure.', error: error.message });
   }
 });
 
@@ -1092,6 +1240,45 @@ router.get('/fees/receipt/:id', async (req, res) => {
   }
 });
 
+router.put('/fees/payment/:id', async (req, res) => {
+  try {
+    const { monthsCovered, paymentMode, transactionRef = '', paidDate, remarks = '', feeHeads } = req.body || {};
+    const existing = await FeePayment.findById(req.params.id);
+    if (!existing) return res.status(404).json({ message: 'Receipt not found.' });
+
+    if (monthsCovered?.trim()) existing.monthsCovered = monthsCovered.trim();
+    if (paymentMode) existing.paymentMode = paymentMode;
+    existing.transactionRef = String(transactionRef || '').trim();
+    if (paidDate) existing.paidDate = paidDate;
+    existing.remarks = String(remarks || '').trim();
+
+    if (Array.isArray(feeHeads) && feeHeads.length > 0) {
+      const validHeads = feeHeads
+        .map((h) => ({ head: String(h.head).trim(), amount: Number(h.amount) || 0 }))
+        .filter((h) => h.head && h.amount > 0);
+      if (validHeads.length > 0) {
+        existing.feeHeads = validHeads;
+        existing.totalAmount = validHeads.reduce((sum, h) => sum + h.amount, 0);
+      }
+    }
+
+    await existing.save();
+    return res.json({ message: `Receipt ${existing.receiptNo} updated.`, receipt: existing });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to update receipt.', error: error.message });
+  }
+});
+
+router.delete('/fees/payment/:id', async (req, res) => {
+  try {
+    const deleted = await FeePayment.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ message: 'Receipt not found.' });
+    return res.json({ message: `Voided & deleted receipt ${deleted.receiptNo}.` });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to delete receipt.', error: error.message });
+  }
+});
+
 // ======================== ADMISSION ENQUIRIES CRM ========================
 router.get('/enquiries', async (req, res) => {
   try {
@@ -1100,6 +1287,126 @@ router.get('/enquiries', async (req, res) => {
     return res.json({ enquiries });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to load admission enquiries.', error: error.message });
+  }
+});
+
+router.post('/enquiries', async (req, res) => {
+  try {
+    const {
+      studentName,
+      applyingClass,
+      parentName,
+      phone,
+      villageAddress,
+      previousSchool = 'N/A (Walk-in)',
+      status = 'New',
+      notes = '',
+    } = req.body || {};
+
+    if (!studentName?.trim() || !applyingClass || !parentName?.trim() || !phone?.trim() || !villageAddress?.trim()) {
+      return res.status(400).json({ message: 'Student name, class, parent name, mobile, and address are required.' });
+    }
+    const enquiry = await AdmissionEnquiry.create({
+      studentName: studentName.trim(),
+      applyingClass,
+      parentName: parentName.trim(),
+      phone: phone.trim(),
+      villageAddress: villageAddress.trim(),
+      previousSchool: String(previousSchool || '').trim(),
+      status: ENQUIRY_STATUSES.includes(status) ? status : 'New',
+      notes: String(notes || '').trim(),
+    });
+    return res.status(201).json({ message: 'Admission enquiry added.', enquiry });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to create enquiry.', error: error.message });
+  }
+});
+
+router.put('/enquiries/:id', async (req, res) => {
+  try {
+    const { studentName, applyingClass, parentName, phone, villageAddress, previousSchool, status, notes } = req.body || {};
+    const update = {};
+    if (studentName?.trim()) update.studentName = studentName.trim();
+    if (applyingClass) update.applyingClass = applyingClass;
+    if (parentName?.trim()) update.parentName = parentName.trim();
+    if (phone?.trim()) update.phone = phone.trim();
+    if (villageAddress?.trim()) update.villageAddress = villageAddress.trim();
+    if (previousSchool !== undefined) update.previousSchool = String(previousSchool).trim();
+    if (status) update.status = status;
+    if (notes !== undefined) update.notes = String(notes).trim();
+
+    const updated = await AdmissionEnquiry.findByIdAndUpdate(req.params.id, update, {
+      new: true,
+      runValidators: true,
+    });
+    if (!updated) return res.status(404).json({ message: 'Enquiry not found.' });
+    return res.json({ message: 'Enquiry details updated.', enquiry: updated });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to update enquiry.', error: error.message });
+  }
+});
+
+router.post('/enquiries/:id/admit', async (req, res) => {
+  try {
+    const enquiry = await AdmissionEnquiry.findById(req.params.id);
+    if (!enquiry) return res.status(404).json({ message: 'Enquiry not found.' });
+
+    const { section = 'A', gender = 'Male', dob = '', admissionNo } = req.body || {};
+    const totalStudents = await Student.countDocuments();
+    const cleanAdmNo =
+      admissionNo?.trim() || `LCS-2026-${String(totalStudents + 101).padStart(3, '0')}`;
+
+    const duplicate = await Student.findOne({ admissionNo: cleanAdmNo });
+    if (duplicate) {
+      return res.status(409).json({ message: `Admission No. ${cleanAdmNo} already exists.` });
+    }
+
+    const rollCount = await Student.countDocuments({
+      className: enquiry.applyingClass,
+      section,
+      status: 'Active',
+    });
+
+    const student = await Student.create({
+      admissionNo: cleanAdmNo,
+      rollNo: rollCount + 1,
+      name: enquiry.studentName,
+      className: enquiry.applyingClass,
+      section,
+      gender,
+      dob: String(dob || '').trim(),
+      bloodGroup: 'B+',
+      fatherName: enquiry.parentName,
+      motherName: '',
+      contactNo: enquiry.phone,
+      villageOrSector: enquiry.villageAddress,
+      status: 'Active',
+    });
+
+    const studentEmail = `${cleanAdmNo.toLowerCase().replace(/[^a-z0-9]/g, '')}@student.lotusconventschool.in`;
+    const user = await User.create({
+      name: student.name,
+      email: studentEmail,
+      loginId: student.admissionNo,
+      password: process.env.DEFAULT_STUDENT_PASSWORD || 'Lotus@Student2026',
+      role: 'student',
+      designation: `${student.className}-${student.section}`,
+      studentId: student._id,
+    });
+    student.userId = user._id;
+    await student.save();
+
+    enquiry.status = 'Admitted';
+    enquiry.notes = `${enquiry.notes ? `${enquiry.notes} • ` : ''}Admitted as ${cleanAdmNo} (${student.className}-${section})`;
+    await enquiry.save();
+
+    return res.status(201).json({
+      message: `${student.name} admitted cleanly as ${cleanAdmNo} (${student.className}-${section}).`,
+      student,
+      enquiry,
+    });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to admit student from enquiry.', error: error.message });
   }
 });
 
@@ -1142,7 +1449,16 @@ router.get('/notices', async (_req, res) => {
 
 router.post('/notices', async (req, res) => {
   try {
-    const { title, content, category = 'General', targetAudience = 'All', eventDate = '', isPinned = false } = req.body;
+    const {
+      title,
+      content,
+      category = 'General',
+      targetAudience = 'All',
+      priority = 'Normal',
+      isBroadcast = false,
+      eventDate = '',
+      isPinned = false,
+    } = req.body;
     if (!title?.trim() || !content?.trim()) {
       return res.status(400).json({ message: 'Notice title and content are required.' });
     }
@@ -1151,11 +1467,19 @@ router.post('/notices', async (req, res) => {
       content: content.trim(),
       category,
       targetAudience,
+      priority,
+      isBroadcast: Boolean(isBroadcast),
       eventDate,
       isPinned: Boolean(isPinned),
       createdBy: req.user.name,
     });
-    return res.status(201).json({ message: 'Notice published.', notice });
+    return res.status(201).json({
+      message:
+        targetAudience === 'Teachers'
+          ? 'Faculty message sent to all Teachers.'
+          : 'Broadcast notice published live.',
+      notice,
+    });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to publish notice.', error: error.message });
   }
@@ -1163,11 +1487,41 @@ router.post('/notices', async (req, res) => {
 
 router.put('/notices/:id', async (req, res) => {
   try {
-    const updated = await Notice.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    const { title, content, category, targetAudience, priority, isBroadcast, eventDate, isPinned } =
+      req.body || {};
+    const update = {};
+    if (title?.trim()) update.title = title.trim();
+    if (content?.trim()) update.content = content.trim();
+    if (category) update.category = category;
+    if (targetAudience) update.targetAudience = targetAudience;
+    if (priority) update.priority = priority;
+    if (isBroadcast !== undefined) update.isBroadcast = Boolean(isBroadcast);
+    if (eventDate !== undefined) update.eventDate = eventDate;
+    if (isPinned !== undefined) update.isPinned = Boolean(isPinned);
+
+    const updated = await Notice.findByIdAndUpdate(req.params.id, update, {
+      new: true,
+      runValidators: true,
+    });
     if (!updated) return res.status(404).json({ message: 'Notice not found.' });
     return res.json({ message: 'Notice updated.', notice: updated });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to update notice.', error: error.message });
+  }
+});
+
+router.patch('/notices/:id/pin', async (req, res) => {
+  try {
+    const doc = await Notice.findById(req.params.id);
+    if (!doc) return res.status(404).json({ message: 'Notice not found.' });
+    doc.isPinned = !doc.isPinned;
+    await doc.save();
+    return res.json({
+      message: doc.isPinned ? 'Notice pinned to top.' : 'Notice unpinned.',
+      notice: doc,
+    });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to toggle pin.', error: error.message });
   }
 });
 
@@ -1237,12 +1591,427 @@ router.post('/gallery/upload', uploadGalleryImage.single('image'), async (req, r
   }
 });
 
+router.put('/gallery/:id', async (req, res) => {
+  try {
+    const { title, category, description, imageUrl } = req.body || {};
+    const update = {};
+    if (title?.trim()) update.title = title.trim();
+    if (category) update.category = category;
+    if (description !== undefined) update.description = String(description).trim();
+    if (imageUrl?.trim()) update.imageUrl = imageUrl.trim();
+    const updated = await GalleryPhoto.findByIdAndUpdate(req.params.id, update, {
+      new: true,
+      runValidators: true,
+    });
+    if (!updated) return res.status(404).json({ message: 'Photo not found.' });
+    return res.json({ message: 'Gallery photo updated.', photo: updated });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to update photo.', error: error.message });
+  }
+});
+
 router.delete('/gallery/:id', async (req, res) => {
   try {
     await GalleryPhoto.findByIdAndDelete(req.params.id);
     return res.json({ message: 'Gallery photo removed.' });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to remove photo.', error: error.message });
+  }
+});
+
+// ======================== SUBJECTS & TEACHER ASSIGNMENT CRUD ========================
+async function bootstrapDefaultSubjectsIfEmpty() {
+  const count = await Subject.countDocuments();
+  if (count > 0) return;
+
+  const allTeachers = await Teacher.find().lean();
+  const baseSubjects = [
+    { name: 'English', code: 'ENG', category: 'Language', applicableClasses: [...CLASS_LIST] },
+    { name: 'Hindi', code: 'HIN', category: 'Language', applicableClasses: [...CLASS_LIST] },
+    { name: 'Mathematics', code: 'MAT', category: 'Science & Math', applicableClasses: [...CLASS_LIST] },
+    { name: 'Science', code: 'SCI', category: 'Science & Math', applicableClasses: ['Class 3', 'Class 4', 'Class 5', 'Class 6', 'Class 7', 'Class 8'] },
+    { name: 'Social Studies', code: 'SST', category: 'Core', applicableClasses: ['Class 3', 'Class 4', 'Class 5', 'Class 6', 'Class 7', 'Class 8'] },
+    { name: 'Computer Science', code: 'CSC', category: 'Core', applicableClasses: ['Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5', 'Class 6', 'Class 7', 'Class 8'] },
+    { name: 'EVS', code: 'EVS', category: 'Core', applicableClasses: ['Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5'] },
+    { name: 'General Knowledge', code: 'GK', category: 'Co-Curricular', applicableClasses: [...CLASS_LIST] },
+    { name: 'Drawing & Art', code: 'ART', category: 'Activity', applicableClasses: ['Nursery', 'LKG', 'UKG', 'Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5'] },
+  ];
+
+  const payload = baseSubjects.map((s) => {
+    const matchedIds = allTeachers
+      .filter((t) =>
+        (t.subjects || []).some((sub) => sub.toLowerCase().includes(s.name.toLowerCase()))
+      )
+      .map((t) => t._id);
+    return { ...s, assignedTeacherIds: matchedIds, defaultMaxMarks: 100 };
+  });
+
+  await Subject.insertMany(payload);
+}
+
+async function syncTeachersForSubject(subjectName, previousName, nextTeacherIds = []) {
+  const nextIdSet = new Set((nextTeacherIds || []).map((id) => String(id)));
+  const allTeachers = await Teacher.find();
+
+  for (const teacher of allTeachers) {
+    let subjects = Array.isArray(teacher.subjects) ? [...teacher.subjects] : [];
+    const before = JSON.stringify(subjects);
+
+    if (previousName && previousName !== subjectName) {
+      subjects = subjects.filter((s) => s.toLowerCase() !== previousName.toLowerCase());
+    }
+
+    const isAssigned = nextIdSet.has(String(teacher._id));
+    if (isAssigned) {
+      if (!subjects.some((s) => s.toLowerCase() === subjectName.toLowerCase())) {
+        subjects.push(subjectName);
+      }
+    } else if (previousName !== null) {
+      // Remove if previously linked or unassigned by Subject manager
+      subjects = subjects.filter((s) => s.toLowerCase() !== subjectName.toLowerCase());
+    }
+
+    if (JSON.stringify(subjects) !== before) {
+      teacher.subjects = subjects;
+      await teacher.save();
+    }
+  }
+}
+
+router.get('/subjects', async (_req, res) => {
+  try {
+    await bootstrapDefaultSubjectsIfEmpty();
+    const [subjects, teachers] = await Promise.all([
+      Subject.find()
+        .populate('assignedTeacherIds', 'name employeeId qualification profilePhoto status classTeacherOf')
+        .sort({ name: 1 })
+        .lean(),
+      Teacher.find().sort({ employeeId: 1 }).lean(),
+    ]);
+    return res.json({ subjects, teachers });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to load subjects.', error: error.message });
+  }
+});
+
+router.post('/subjects', async (req, res) => {
+  try {
+    const {
+      name,
+      code,
+      category = 'Core',
+      applicableClasses = [...CLASS_LIST],
+      assignedTeacherIds = [],
+      defaultMaxMarks = 100,
+      description = '',
+    } = req.body || {};
+
+    if (!name?.trim()) {
+      return res.status(400).json({ message: 'Subject name is required.' });
+    }
+    const cleanName = name.trim();
+    const exists = await Subject.findOne({ name: new RegExp(`^${cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') });
+    if (exists) {
+      return res.status(409).json({ message: `Subject "${cleanName}" already exists.` });
+    }
+
+    const cleanCode =
+      code?.trim().toUpperCase() ||
+      cleanName
+        .replace(/[^A-Za-z0-9]/g, '')
+        .slice(0, 4)
+        .toUpperCase() ||
+      'SUB';
+
+    const subject = await Subject.create({
+      name: cleanName,
+      code: cleanCode,
+      category,
+      applicableClasses: Array.isArray(applicableClasses) && applicableClasses.length > 0 ? applicableClasses : [...CLASS_LIST],
+      assignedTeacherIds: Array.isArray(assignedTeacherIds) ? assignedTeacherIds : [],
+      defaultMaxMarks: Number(defaultMaxMarks) || 100,
+      description: String(description || '').trim(),
+      isActive: true,
+    });
+
+    if (Array.isArray(assignedTeacherIds) && assignedTeacherIds.length > 0) {
+      await syncTeachersForSubject(subject.name, null, assignedTeacherIds);
+    }
+
+    const populated = await Subject.findById(subject._id)
+      .populate('assignedTeacherIds', 'name employeeId qualification profilePhoto status classTeacherOf')
+      .lean();
+    return res.status(201).json({ message: `Subject "${cleanName}" added.`, subject: populated });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to create subject.', error: error.message });
+  }
+});
+
+router.put('/subjects/:id', async (req, res) => {
+  try {
+    const existing = await Subject.findById(req.params.id);
+    if (!existing) return res.status(404).json({ message: 'Subject not found.' });
+
+    const previousName = existing.name;
+    const {
+      name,
+      code,
+      category,
+      applicableClasses,
+      assignedTeacherIds,
+      defaultMaxMarks,
+      description,
+      isActive,
+    } = req.body || {};
+
+    if (name?.trim()) existing.name = name.trim();
+    if (code?.trim()) existing.code = code.trim().toUpperCase();
+    if (category) existing.category = category;
+    if (Array.isArray(applicableClasses)) existing.applicableClasses = applicableClasses;
+    if (Array.isArray(assignedTeacherIds)) existing.assignedTeacherIds = assignedTeacherIds;
+    if (defaultMaxMarks !== undefined) existing.defaultMaxMarks = Number(defaultMaxMarks) || 100;
+    if (description !== undefined) existing.description = String(description).trim();
+    if (isActive !== undefined) existing.isActive = Boolean(isActive);
+
+    await existing.save();
+
+    if (Array.isArray(assignedTeacherIds) || existing.name !== previousName) {
+      await syncTeachersForSubject(existing.name, previousName, existing.assignedTeacherIds);
+    }
+
+    const populated = await Subject.findById(existing._id)
+      .populate('assignedTeacherIds', 'name employeeId qualification profilePhoto status classTeacherOf')
+      .lean();
+
+    return res.json({ message: `Subject "${existing.name}" updated & synced with faculty.`, subject: populated });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to update subject.', error: error.message });
+  }
+});
+
+router.delete('/subjects/:id', async (req, res) => {
+  try {
+    const deleted = await Subject.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ message: 'Subject not found.' });
+    await syncTeachersForSubject(deleted.name, deleted.name, []);
+    return res.json({ message: `Subject "${deleted.name}" removed.` });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to delete subject.', error: error.message });
+  }
+});
+
+// ======================== PRINCIPAL ACADEMICS CRUD (HOMEWORK, RESULTS, BEHAVIOUR) ========================
+router.get('/academics/homework', async (req, res) => {
+  try {
+    const query = {};
+    if (req.query.className && req.query.className !== 'All') query.className = req.query.className;
+    if (req.query.section && req.query.section !== 'All') query.section = req.query.section;
+    const homework = await Homework.find(query).sort({ createdAt: -1 }).lean();
+    return res.json({ homework });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to load homework.', error: error.message });
+  }
+});
+
+router.post('/academics/homework', async (req, res) => {
+  try {
+    const { className, section = 'A', subject, title, description, dueDate } = req.body || {};
+    if (!className || !subject?.trim() || !title?.trim() || !description?.trim() || !dueDate) {
+      return res.status(400).json({ message: 'Class, subject, title, description, and due date are required.' });
+    }
+    const created = await Homework.create({
+      className,
+      section,
+      subject: subject.trim(),
+      title: title.trim(),
+      description: description.trim(),
+      dueDate,
+      teacherName: `${req.user.name} (Principal Office)`,
+    });
+    return res.status(201).json({ message: 'Homework posted.', homework: created });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to create homework.', error: error.message });
+  }
+});
+
+router.put('/academics/homework/:id', async (req, res) => {
+  try {
+    const { className, section, subject, title, description, dueDate } = req.body || {};
+    const update = {};
+    if (className) update.className = className;
+    if (section) update.section = section;
+    if (subject?.trim()) update.subject = subject.trim();
+    if (title?.trim()) update.title = title.trim();
+    if (description?.trim()) update.description = description.trim();
+    if (dueDate) update.dueDate = dueDate;
+    const updated = await Homework.findByIdAndUpdate(req.params.id, update, { new: true });
+    if (!updated) return res.status(404).json({ message: 'Homework not found.' });
+    return res.json({ message: 'Homework updated.', homework: updated });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to update homework.', error: error.message });
+  }
+});
+
+router.delete('/academics/homework/:id', async (req, res) => {
+  try {
+    await Homework.findByIdAndDelete(req.params.id);
+    return res.json({ message: 'Homework deleted.' });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to delete homework.', error: error.message });
+  }
+});
+
+router.get('/academics/results', async (req, res) => {
+  try {
+    const className = String(req.query.className || 'Class 8');
+    const section = String(req.query.section || 'A');
+    const examType = String(req.query.examType || 'Half-Yearly');
+
+    const [students, results] = await Promise.all([
+      Student.find({ className, section, status: 'Active' }).sort({ rollNo: 1 }).lean(),
+      ExamResult.find({ className, section, examType }).lean(),
+    ]);
+    const resultMap = new Map(results.map((r) => [String(r.studentId), r]));
+    const rows = students.map((student) => ({
+      student,
+      result: resultMap.get(String(student._id)) || null,
+    }));
+    return res.json({ className, section, examType, rows });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to load exam results.', error: error.message });
+  }
+});
+
+router.post('/academics/results', async (req, res) => {
+  try {
+    const { studentId, className, section = 'A', examType, subjects, remarks = '' } = req.body || {};
+    if (!studentId || !className || !examType || !Array.isArray(subjects) || subjects.length === 0) {
+      return res.status(400).json({ message: 'Student, class, exam type, and subject marks are required.' });
+    }
+    const cleanSubjects = subjects
+      .filter((s) => s.subject?.trim())
+      .map((s) => ({
+        subject: s.subject.trim(),
+        maxMarks: Math.max(1, Number(s.maxMarks) || 100),
+        obtainedMarks: Math.max(0, Number(s.obtainedMarks) || 0),
+      }));
+
+    const totalMax = cleanSubjects.reduce((sum, s) => sum + s.maxMarks, 0);
+    const totalObtained = cleanSubjects.reduce((sum, s) => sum + s.obtainedMarks, 0);
+    const percentage = totalMax > 0 ? Number(((totalObtained / totalMax) * 100).toFixed(1)) : 0;
+    const grade = calculateGrade(percentage);
+
+    const saved = await ExamResult.findOneAndUpdate(
+      { studentId, examType, academicYear: SCHOOL_INFO.academicYear },
+      {
+        studentId,
+        className,
+        section,
+        examType,
+        academicYear: SCHOOL_INFO.academicYear,
+        subjects: cleanSubjects,
+        totalMax,
+        totalObtained,
+        percentage,
+        grade,
+        remarks: String(remarks || '').trim(),
+        enteredBy: `${req.user.name} (Principal Office)`,
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+    return res.json({ message: 'Exam marks saved cleanly.', result: saved });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to save marks.', error: error.message });
+  }
+});
+
+router.delete('/academics/results/:id', async (req, res) => {
+  try {
+    await ExamResult.findByIdAndDelete(req.params.id);
+    return res.json({ message: 'Exam result deleted.' });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to delete result.', error: error.message });
+  }
+});
+
+router.get('/academics/behaviour', async (req, res) => {
+  try {
+    const className = String(req.query.className || 'Class 8');
+    const section = String(req.query.section || 'A');
+    const term = String(req.query.term || 'Term 2 (Oct–Mar)');
+
+    const [students, reports] = await Promise.all([
+      Student.find({ className, section, status: 'Active' }).sort({ rollNo: 1 }).lean(),
+      BehaviourReport.find({ className, section, term }).lean(),
+    ]);
+    const map = new Map(reports.map((r) => [String(r.studentId), r]));
+    const rows = students.map((student) => ({
+      student,
+      report: map.get(String(student._id)) || null,
+    }));
+    return res.json({ className, section, term, rows });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to load behaviour reports.', error: error.message });
+  }
+});
+
+router.post('/academics/behaviour', async (req, res) => {
+  try {
+    const {
+      studentId,
+      className,
+      section = 'A',
+      term = 'Term 2 (Oct–Mar)',
+      punctuality,
+      classroomConduct,
+      uniformAndNeatness,
+      homeworkRegularity,
+      peerInteraction,
+      coCurricular,
+      overallConductGrade,
+      strengths,
+      improvementAreas,
+      teacherRemarks,
+    } = req.body || {};
+
+    if (!studentId || !className) {
+      return res.status(400).json({ message: 'Student and class are required.' });
+    }
+    const saved = await BehaviourReport.findOneAndUpdate(
+      { studentId, term, academicYear: SCHOOL_INFO.academicYear },
+      {
+        studentId,
+        className,
+        section,
+        academicYear: SCHOOL_INFO.academicYear,
+        term,
+        reportDate: toISODateString(),
+        punctuality,
+        classroomConduct,
+        uniformAndNeatness,
+        homeworkRegularity,
+        peerInteraction,
+        coCurricular: String(coCurricular || '').trim(),
+        overallConductGrade,
+        strengths: String(strengths || '').trim(),
+        improvementAreas: String(improvementAreas || '').trim(),
+        teacherRemarks: String(teacherRemarks || '').trim(),
+        enteredBy: `${req.user.name} (Principal Office)`,
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+    return res.json({ message: 'Behaviour report saved.', report: saved });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to save behaviour report.', error: error.message });
+  }
+});
+
+router.delete('/academics/behaviour/:id', async (req, res) => {
+  try {
+    await BehaviourReport.findByIdAndDelete(req.params.id);
+    return res.json({ message: 'Behaviour report deleted.' });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to delete behaviour report.', error: error.message });
   }
 });
 

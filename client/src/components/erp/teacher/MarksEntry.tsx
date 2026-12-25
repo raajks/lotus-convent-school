@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Award, Save } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
 import { CLASS_LIST, DEFAULT_SUBJECTS, EXAM_TYPES, SECTIONS } from '../../../lib/constants';
-import { ExamResult, Student, SubjectMark } from '../../../types';
+import { ExamResult, Student, SubjectItem, SubjectMark } from '../../../types';
 import { Modal } from '../../common/Modal';
 import { ErpTableRowsSkeleton } from '../../common/ErpSkeleton';
 
@@ -31,6 +31,7 @@ export function MarksEntry({ onToast }: MarksEntryProps) {
   const [section, setSection] = useState('A');
   const [examType, setExamType] = useState<string>('Half-Yearly');
   const [rows, setRows] = useState<ResultRow[]>([]);
+  const [masterSubjects, setMasterSubjects] = useState<string[]>(DEFAULT_SUBJECTS);
   const [loading, setLoading] = useState(true);
 
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
@@ -53,6 +54,14 @@ export function MarksEntry({ onToast }: MarksEntryProps) {
   };
 
   useEffect(() => {
+    apiRequest<{ subjects: SubjectItem[] }>('/teacher/subjects')
+      .then((res) => {
+        if (res.subjects?.length) setMasterSubjects(res.subjects.map((s) => s.name));
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     loadResults();
   }, [className, section, examType]);
 
@@ -64,7 +73,7 @@ export function MarksEntry({ onToast }: MarksEntryProps) {
       setRemarks(row.result.remarks || '');
     } else {
       setMarksForm(
-        DEFAULT_SUBJECTS.map((sub) => ({
+        masterSubjects.slice(0, 6).map((sub) => ({
           subject: sub,
           maxMarks: defaultMax,
           obtainedMarks: Math.round(defaultMax * 0.8),

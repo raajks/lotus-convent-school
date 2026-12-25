@@ -9,6 +9,7 @@ import adminRoutes from './routes/admin.js';
 import directorRoutes from './routes/director.js';
 import teacherRoutes from './routes/teacher.js';
 import studentRoutes from './routes/student.js';
+import notificationRoutes from './routes/notifications.js';
 import systemControlRoutes, { handlePublicSystemStatus } from './routes/systemControl.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -89,6 +90,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/director', directorRoutes);
 app.use('/api/teacher', teacherRoutes);
 app.use('/api/student', studentRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // Global error handler (including Multer upload errors)
 app.use((err, _req, res, _next) => {

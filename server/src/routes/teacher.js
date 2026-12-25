@@ -9,6 +9,7 @@ import ExamResult from '../models/ExamResult.js';
 import Timetable from '../models/Timetable.js';
 import Notice from '../models/Notice.js';
 import BehaviourReport from '../models/BehaviourReport.js';
+import Subject from '../models/Subject.js';
 import {
   CLASS_LIST,
   DAYS_OF_WEEK,
@@ -513,6 +514,21 @@ router.post('/behaviour', async (req, res) => {
     return res.json({ message: 'Student behaviour & conduct report saved.', report: saved });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to save behaviour report.', error: error.message });
+  }
+});
+
+/**
+ * GET /api/teacher/subjects
+ */
+router.get('/subjects', async (_req, res) => {
+  try {
+    const subjects = await Subject.find({ isActive: true })
+      .populate('assignedTeacherIds', 'name employeeId')
+      .sort({ name: 1 })
+      .lean();
+    return res.json({ subjects });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to fetch subjects.', error: error.message });
   }
 });
 

@@ -122,10 +122,26 @@ export interface Notice {
   content: string;
   category: 'General' | 'Exam' | 'Holiday' | 'Event' | 'Circular';
   targetAudience: 'All' | 'Students' | 'Teachers' | 'Parents';
+  priority?: 'Normal' | 'Important' | 'Urgent';
+  isBroadcast?: boolean;
   eventDate?: string;
   isPinned: boolean;
   createdBy: string;
   createdAt: string;
+}
+
+export interface SubjectItem {
+  _id: string;
+  name: string;
+  code: string;
+  category: 'Core' | 'Language' | 'Science & Math' | 'Co-Curricular' | 'Activity';
+  applicableClasses: string[];
+  assignedTeacherIds: Array<
+    string | { _id: string; name: string; employeeId: string; qualification?: string; profilePhoto?: string; status?: string; classTeacherOf?: string }
+  >;
+  defaultMaxMarks: number;
+  description?: string;
+  isActive: boolean;
 }
 
 export interface GalleryPhoto {

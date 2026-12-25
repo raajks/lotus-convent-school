@@ -9,14 +9,18 @@ import {
   ImagePlus,
   UserPlus,
   UserCircle,
+  BookMarked,
+  BookOpenCheck,
 } from 'lucide-react';
 import { ErpLayout, NavItem } from '../components/erp/ErpLayout';
 import { UserProfilePanel } from '../components/erp/UserProfilePanel';
 import { AdminOverview, AdminDashboardData } from '../components/erp/admin/AdminOverview';
 import { StudentManager } from '../components/erp/admin/StudentManager';
 import { TeacherManager } from '../components/erp/admin/TeacherManager';
+import { SubjectManager } from '../components/erp/admin/SubjectManager';
 import { TeacherScheduleManager } from '../components/erp/admin/TeacherScheduleManager';
 import { AttendanceMonitor } from '../components/erp/admin/AttendanceMonitor';
+import { AcademicsControlManager } from '../components/erp/admin/AcademicsControlManager';
 import { FeeManager } from '../components/erp/admin/FeeManager';
 import { ContentGalleryManager } from '../components/erp/admin/ContentGalleryManager';
 import { AdmissionCrm } from '../components/erp/admin/AdmissionCrm';
@@ -59,12 +63,14 @@ export function AdminDashboardPage() {
 
   const navItems: NavItem[] = [
     { id: 'overview', label: 'Principal Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
-    { id: 'students', label: 'Student Directory', icon: <GraduationCap className="w-4 h-4" /> },
+    { id: 'subjects', label: 'Subjects & Assign', icon: <BookMarked className="w-4 h-4" /> },
     { id: 'teachers', label: 'Teachers & Staff', icon: <Users className="w-4 h-4" /> },
-    { id: 'schedules', label: 'Teacher Schedules', icon: <Clock className="w-4 h-4" /> },
-    { id: 'attendance', label: 'Attendance Monitor', icon: <CalendarCheck className="w-4 h-4" /> },
+    { id: 'schedules', label: 'Timetable & Schedules', icon: <Clock className="w-4 h-4" /> },
+    { id: 'students', label: 'Student Directory', icon: <GraduationCap className="w-4 h-4" /> },
+    { id: 'attendance', label: 'Attendance Control', icon: <CalendarCheck className="w-4 h-4" /> },
+    { id: 'academics', label: 'Academics & Marks', icon: <BookOpenCheck className="w-4 h-4" /> },
     { id: 'fees', label: 'Fee Management (₹)', icon: <IndianRupee className="w-4 h-4" /> },
-    { id: 'content', label: 'Website & Gallery CMS', icon: <ImagePlus className="w-4 h-4" /> },
+    { id: 'content', label: 'Broadcasts & Gallery', icon: <ImagePlus className="w-4 h-4" /> },
     {
       id: 'enquiries',
       label: 'Admission Leads CRM',
@@ -114,10 +120,12 @@ export function AdminDashboardPage() {
             ) : (
               <ErpDashboardSkeleton kpiCount={6} />
             ))}
+          {activeTab === 'subjects' && <SubjectManager onToast={pushToast} />}
           {activeTab === 'students' && <StudentManager onToast={pushToast} />}
           {activeTab === 'teachers' && <TeacherManager onToast={pushToast} />}
           {activeTab === 'schedules' && <TeacherScheduleManager onToast={pushToast} />}
-          {activeTab === 'attendance' && <AttendanceMonitor />}
+          {activeTab === 'attendance' && <AttendanceMonitor onToast={pushToast} />}
+          {activeTab === 'academics' && <AcademicsControlManager onToast={pushToast} />}
           {activeTab === 'fees' && <FeeManager onToast={pushToast} />}
           {activeTab === 'content' && <ContentGalleryManager onToast={pushToast} />}
           {activeTab === 'enquiries' && <AdmissionCrm onToast={pushToast} />}

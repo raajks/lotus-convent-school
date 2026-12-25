@@ -14,6 +14,12 @@ const noticeSchema = new mongoose.Schema(
       enum: ['All', 'Students', 'Teachers', 'Parents'],
       default: 'All',
     },
+    priority: {
+      type: String,
+      enum: ['Normal', 'Important', 'Urgent'],
+      default: 'Normal',
+    },
+    isBroadcast: { type: Boolean, default: false },
     eventDate: { type: String, trim: true, default: '' },
     isPinned: { type: Boolean, default: false },
     createdBy: { type: String, default: 'Principal Office' },

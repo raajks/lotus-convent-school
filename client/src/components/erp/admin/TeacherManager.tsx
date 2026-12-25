@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2, Award, Mail, Phone, Eye, EyeOff } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
-import { CLASS_LIST, SECTIONS } from '../../../lib/constants';
-import { Teacher } from '../../../types';
+import { CLASS_LIST, DEFAULT_SUBJECTS, SECTIONS } from '../../../lib/constants';
+import { SubjectItem, Teacher } from '../../../types';
 import { Modal } from '../../common/Modal';
 import { ErpCardGridSkeleton } from '../../common/ErpSkeleton';
 import { ProfileAvatar, ProfilePhotoField } from '../../common/ProfileAvatar';
@@ -32,6 +32,7 @@ const EMPTY_TEACHER = {
 
 export function TeacherManager({ onToast }: TeacherManagerProps) {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
+  const [masterSubjects, setMasterSubjects] = useState<string[]>(DEFAULT_SUBJECTS);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [profileTeacher, setProfileTeacher] = useState<Teacher | null>(null);
@@ -43,13 +44,31 @@ export function TeacherManager({ onToast }: TeacherManagerProps) {
   const loadTeachers = async () => {
     setLoading(true);
     try {
-      const res = await apiRequest<{ teachers: Teacher[] }>('/admin/teachers');
-      setTeachers(res.teachers);
+      const [tRes, sRes] = await Promise.all([
+        apiRequest<{ teachers: Teacher[] }>('/admin/teachers'),
+        apiRequest<{ subjects: SubjectItem[] }>('/admin/subjects').catch(() => ({ subjects: [] })),
+      ]);
+      setTeachers(tRes.teachers);
+      if (sRes.subjects?.length) {
+        setMasterSubjects(sRes.subjects.map((s) => s.name));
+      }
     } catch (err) {
       onToast('error', err instanceof Error ? err.message : 'Failed to load faculty');
     } finally {
       setLoading(false);
     }
+  };
+
+  const toggleTeacherSubject = (subName: string) => {
+    const current = form.subjects
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const exists = current.some((s) => s.toLowerCase() === subName.toLowerCase());
+    const next = exists
+      ? current.filter((s) => s.toLowerCase() !== subName.toLowerCase())
+      : [...current, subName];
+    setForm({ ...form, subjects: next.join(', ') });
   };
 
   useEffect(() => {
@@ -304,7 +323,31 @@ export function TeacherManager({ onToast }: TeacherManagerProps) {
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="block text-xs font-bold text-slate-600 mb-1">Subjects (comma-separated)</label>
+            <label className="block text-xs font-bold text-slate-600 mb-1.5">
+              Assign Subjects (Click Chips or Type Custom Comma-Separated)
+            </label>
+            <div className="flex flex-wrap gap-1.5 mb-2">
+              {masterSubjects.map((sub) => {
+                const selected = form.subjects
+                  .split(',')
+                  .map((s) => s.trim().toLowerCase())
+                  .includes(sub.toLowerCase());
+                return (
+                  <button
+                    key={sub}
+                    type="button"
+                    onClick={() => toggleTeacherSubject(sub)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                      selected
+                        ? 'bg-[#1E3A8A] border-[#1E3A8A] text-white'
+                        : 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-blue-50'
+                    }`}
+                  >
+                    {selected ? `✓ ${sub}` : `+ ${sub}`}
+                  </button>
+                );
+              })}
+            </div>
             <input
               type="text"
               value={form.subjects}
