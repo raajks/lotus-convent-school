@@ -11,8 +11,8 @@ export const SCHOOL_META = {
   coordinates: { lat: 28.6249, lng: 77.5374 },
   googleMapsUrl: 'https://www.google.com/maps/dir/?api=1&destination=28.6249,77.5374',
   googleMapsEmbedUrl: 'https://maps.google.com/maps?q=28.6249,77.5374&z=15&output=embed',
-  androidApkUrl: 'https://expo.dev/artifacts/eas/X0ECAIO5ZN9nsaFKCRyJvkxs59bAZDvMgJJIbyGRkt4.apk',
-  androidBuildPageUrl: 'https://expo.dev/accounts/raajk/projects/lotus-convent-school/builds/6d471c32-48fc-4fb1-81ca-c64fe2604701',
+  androidApkUrl: 'https://expo.dev/artifacts/eas/IpfTua8aPTL1DnFs-zlz6Vq3cseIaJK2p69fXP_rxpM.apk',
+  androidBuildPageUrl: 'https://expo.dev/accounts/raajk/projects/lotus-convent-school/builds/5ff6a64b-dee2-444c-9f61-a3b88292afc9',
 };
 
 export const CLASS_LIST = [
