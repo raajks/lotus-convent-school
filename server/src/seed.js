@@ -1,4 +1,4 @@
-﻿import path from 'path';
+import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
@@ -493,7 +493,17 @@ async function seed() {
     loginId: 'ADMIN-001',
     password: process.env.DEFAULT_ADMIN_PASSWORD || 'Lotus@Admin2026',
     role: 'admin',
-    designation: 'Principal & Director',
+    designation: 'Principal & Head of School',
+  });
+
+  // 1b. School Director Account (Read-Only Oversight Desk)
+  await User.create({
+    name: 'Shri Devender Sharma',
+    email: 'director@lotusconventschool.in',
+    loginId: 'DIR-001',
+    password: process.env.DEFAULT_DIRECTOR_PASSWORD || 'Lotus@Director2026',
+    role: 'director',
+    designation: 'Director & School Management',
   });
 
   // 2. Fee Structures for Nursery to Class 8

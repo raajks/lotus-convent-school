@@ -11,10 +11,13 @@ import FeePayment from '../models/FeePayment.js';
 import AdmissionEnquiry from '../models/AdmissionEnquiry.js';
 import Notice from '../models/Notice.js';
 import GalleryPhoto from '../models/GalleryPhoto.js';
+import Timetable from '../models/Timetable.js';
 import {
   CLASS_LIST,
+  DAYS_OF_WEEK,
   ENQUIRY_STATUSES,
   SCHOOL_INFO,
+  SECTIONS,
   computeStudentFeeSummary,
   toISODateString,
 } from '../config/constants.js';
@@ -183,12 +186,13 @@ async function attachStudentAccountEmails(students) {
   if (!students.length) return students;
   const studentIds = students.map((s) => s._id);
   const linkedUsers = await User.find({ studentId: { $in: studentIds } })
-    .select('studentId email')
+    .select('studentId email profilePhoto')
     .lean();
-  const emailMap = new Map(linkedUsers.map((u) => [String(u.studentId), u.email]));
+  const userMap = new Map(linkedUsers.map((u) => [String(u.studentId), u]));
   return students.map((s) => ({
     ...s,
-    accountEmail: emailMap.get(String(s._id)) || '',
+    accountEmail: userMap.get(String(s._id))?.email || '',
+    profilePhoto: s.profilePhoto || userMap.get(String(s._id))?.profilePhoto || '',
   }));
 }
 
@@ -242,6 +246,7 @@ router.post('/students', async (req, res) => {
       contactNo,
       villageOrSector,
       status = 'Active',
+      profilePhoto = '',
       accountEmail,
       newPassword,
     } = req.body;
@@ -282,6 +287,7 @@ router.post('/students', async (req, res) => {
       motherName: motherName.trim(),
       contactNo: contactNo.trim(),
       villageOrSector: villageOrSector.trim(),
+      profilePhoto: String(profilePhoto || '').trim(),
       status,
     });
 
@@ -292,6 +298,7 @@ router.post('/students', async (req, res) => {
       password: newPassword?.trim() || process.env.DEFAULT_STUDENT_PASSWORD || 'Lotus@Student2026',
       role: 'student',
       designation: `${student.className}-${student.section}`,
+      profilePhoto: student.profilePhoto,
       studentId: student._id,
     });
 
@@ -325,6 +332,7 @@ router.put('/students/:id', async (req, res) => {
       motherName,
       contactNo,
       villageOrSector,
+      profilePhoto,
       status,
       accountEmail,
       email,
@@ -379,6 +387,7 @@ router.put('/students/:id', async (req, res) => {
     if (motherName !== undefined) existingStudent.motherName = String(motherName).trim();
     if (contactNo !== undefined && String(contactNo).trim()) existingStudent.contactNo = String(contactNo).trim();
     if (villageOrSector !== undefined && String(villageOrSector).trim()) existingStudent.villageOrSector = String(villageOrSector).trim();
+    if (profilePhoto !== undefined) existingStudent.profilePhoto = String(profilePhoto).trim();
     if (status !== undefined) existingStudent.status = status;
 
     await existingStudent.save();
@@ -390,6 +399,9 @@ router.put('/students/:id', async (req, res) => {
       linkedUser.isActive = existingStudent.status === 'Active';
       linkedUser.studentId = existingStudent._id;
       linkedUser.email = nextEmail;
+      if (profilePhoto !== undefined) {
+        linkedUser.profilePhoto = existingStudent.profilePhoto;
+      }
       if (newPassword && String(newPassword).trim()) {
         linkedUser.password = String(newPassword).trim();
       }
@@ -402,6 +414,7 @@ router.put('/students/:id', async (req, res) => {
         password: newPassword?.trim() || process.env.DEFAULT_STUDENT_PASSWORD || 'Lotus@Student2026',
         role: 'student',
         designation: `${existingStudent.className}-${existingStudent.section}`,
+        profilePhoto: existingStudent.profilePhoto || '',
         studentId: existingStudent._id,
         isActive: existingStudent.status === 'Active',
       });
@@ -459,6 +472,7 @@ router.post('/teachers', async (req, res) => {
       classTeacherOf = 'None',
       experienceYears = 3,
       joiningDate = toISODateString(),
+      profilePhoto = '',
       status = 'Active',
       newPassword,
     } = req.body;
@@ -507,6 +521,7 @@ router.post('/teachers', async (req, res) => {
       classTeacherOf: classTeacherOf || 'None',
       experienceYears: Number(experienceYears) || 1,
       joiningDate,
+      profilePhoto: String(profilePhoto || '').trim(),
       status,
     });
 
@@ -517,6 +532,7 @@ router.post('/teachers', async (req, res) => {
       password: newPassword?.trim() || process.env.DEFAULT_TEACHER_PASSWORD || 'Lotus@Teacher2026',
       role: 'teacher',
       designation: classTeacherOf && classTeacherOf !== 'None' ? `Class Teacher (${classTeacherOf})` : 'Subject Teacher',
+      profilePhoto: teacher.profilePhoto,
       teacherId: teacher._id,
     });
 
@@ -545,6 +561,7 @@ router.put('/teachers/:id', async (req, res) => {
       classTeacherOf,
       experienceYears,
       joiningDate,
+      profilePhoto,
       status,
       newPassword,
     } = req.body || {};
@@ -613,6 +630,7 @@ router.put('/teachers/:id', async (req, res) => {
       existingTeacher.experienceYears = Math.max(0, Number(experienceYears) || 0);
     }
     if (joiningDate !== undefined) existingTeacher.joiningDate = String(joiningDate).trim();
+    if (profilePhoto !== undefined) existingTeacher.profilePhoto = String(profilePhoto).trim();
     if (status !== undefined) existingTeacher.status = status;
 
     await existingTeacher.save();
@@ -629,6 +647,9 @@ router.put('/teachers/:id', async (req, res) => {
       linkedUser.designation = nextDesignation;
       linkedUser.isActive = existingTeacher.status !== 'Inactive';
       linkedUser.teacherId = existingTeacher._id;
+      if (profilePhoto !== undefined) {
+        linkedUser.profilePhoto = existingTeacher.profilePhoto;
+      }
       if (newPassword && String(newPassword).trim()) {
         linkedUser.password = String(newPassword).trim();
       }
@@ -641,6 +662,7 @@ router.put('/teachers/:id', async (req, res) => {
         password: newPassword?.trim() || process.env.DEFAULT_TEACHER_PASSWORD || 'Lotus@Teacher2026',
         role: 'teacher',
         designation: nextDesignation,
+        profilePhoto: existingTeacher.profilePhoto || '',
         teacherId: existingTeacher._id,
         isActive: existingTeacher.status !== 'Inactive',
       });
@@ -672,6 +694,156 @@ router.delete('/teachers/:id', async (req, res) => {
     return res.json({ message: 'Teacher removed.' });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to delete teacher.', error: error.message });
+  }
+});
+
+// ======================== PROFILE PHOTO UPLOADS (ADMIN) ========================
+router.post('/students/:id/photo', uploadGalleryImage.single('image'), async (req, res) => {
+  try {
+    const student = await Student.findById(req.params.id);
+    if (!student) return res.status(404).json({ message: 'Student not found.' });
+
+    const photoValue = req.file
+      ? req.file.buffer
+        ? `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`
+        : `/uploads/${req.file.filename}`
+      : String(req.body?.profilePhoto || '').trim();
+
+    student.profilePhoto = photoValue;
+    await student.save();
+    if (student.userId) {
+      await User.findByIdAndUpdate(student.userId, { profilePhoto: photoValue });
+    }
+    return res.json({ message: 'Student profile photo updated.', student });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to upload student photo.', error: error.message });
+  }
+});
+
+router.post('/teachers/:id/photo', uploadGalleryImage.single('image'), async (req, res) => {
+  try {
+    const teacher = await Teacher.findById(req.params.id);
+    if (!teacher) return res.status(404).json({ message: 'Teacher not found.' });
+
+    const photoValue = req.file
+      ? req.file.buffer
+        ? `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`
+        : `/uploads/${req.file.filename}`
+      : String(req.body?.profilePhoto || '').trim();
+
+    teacher.profilePhoto = photoValue;
+    await teacher.save();
+    if (teacher.userId) {
+      await User.findByIdAndUpdate(teacher.userId, { profilePhoto: photoValue });
+    }
+    return res.json({ message: 'Teacher profile photo updated.', teacher });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to upload teacher photo.', error: error.message });
+  }
+});
+
+// ======================== TEACHER SCHEDULE & TIMETABLE MANAGER ========================
+router.get('/schedules', async (req, res) => {
+  try {
+    const [teachers, timetables] = await Promise.all([
+      Teacher.find().sort({ employeeId: 1 }).lean(),
+      Timetable.find().lean(),
+    ]);
+    timetables.sort((a, b) => {
+      const cd = CLASS_LIST.indexOf(a.className) - CLASS_LIST.indexOf(b.className);
+      if (cd !== 0) return cd;
+      if (a.section !== b.section) return a.section.localeCompare(b.section);
+      return DAYS_OF_WEEK.indexOf(a.day) - DAYS_OF_WEEK.indexOf(b.day);
+    });
+    return res.json({ teachers, timetables });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to load schedules.', error: error.message });
+  }
+});
+
+router.post('/schedules/slot', async (req, res) => {
+  try {
+    const {
+      teacherId,
+      days,
+      className,
+      section = 'A',
+      periodNo,
+      timeSlot,
+      subject,
+      room = '',
+    } = req.body || {};
+
+    if (!teacherId || !className || !periodNo || !timeSlot?.trim() || !subject?.trim()) {
+      return res.status(400).json({
+        message: 'Teacher, class, period number, time slot, and subject are required.',
+      });
+    }
+
+    if (!CLASS_LIST.includes(className) || !SECTIONS.includes(section)) {
+      return res.status(400).json({ message: 'Invalid class or section selected.' });
+    }
+
+    const teacher = await Teacher.findById(teacherId).lean();
+    if (!teacher) return res.status(404).json({ message: 'Selected teacher not found.' });
+
+    const validDays = (Array.isArray(days) && days.length > 0 ? days : ['Monday'])
+      .filter((d) => DAYS_OF_WEEK.includes(d));
+    if (validDays.length === 0) {
+      return res.status(400).json({ message: 'Please choose at least one valid school day.' });
+    }
+
+    const pNum = Math.max(1, Number(periodNo) || 1);
+    const slotData = {
+      periodNo: pNum,
+      timeSlot: String(timeSlot).trim(),
+      subject: String(subject).trim(),
+      teacherId: teacher._id,
+      teacherName: teacher.name,
+      room: String(room || '').trim(),
+    };
+
+    for (const day of validDays) {
+      let doc = await Timetable.findOne({ className, section, day });
+      if (!doc) {
+        doc = new Timetable({ className, section, day, periods: [slotData] });
+      } else {
+        const filtered = (doc.periods || []).filter((p) => Number(p.periodNo) !== pNum);
+        filtered.push(slotData);
+        filtered.sort((a, b) => a.periodNo - b.periodNo);
+        doc.periods = filtered;
+      }
+      await doc.save();
+    }
+
+    return res.json({
+      message: `Scheduled ${teacher.name} for ${className}-${section} (${validDays.length} day${validDays.length > 1 ? 's' : ''}, Period ${pNum}).`,
+    });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to save schedule slot.', error: error.message });
+  }
+});
+
+router.delete('/schedules/slot', async (req, res) => {
+  try {
+    const className = req.body?.className || req.query.className;
+    const section = req.body?.section || req.query.section || 'A';
+    const day = req.body?.day || req.query.day;
+    const periodNo = Number(req.body?.periodNo || req.query.periodNo);
+
+    if (!className || !day || !periodNo) {
+      return res.status(400).json({ message: 'className, day, and periodNo are required.' });
+    }
+
+    const doc = await Timetable.findOne({ className, section, day });
+    if (!doc) return res.status(404).json({ message: 'Schedule day record not found.' });
+
+    doc.periods = (doc.periods || []).filter((p) => Number(p.periodNo) !== periodNo);
+    await doc.save();
+
+    return res.json({ message: `Removed Period ${periodNo} on ${day} (${className}-${section}).` });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to remove schedule slot.', error: error.message });
   }
 });
 

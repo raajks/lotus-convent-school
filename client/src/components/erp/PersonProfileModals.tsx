@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Student, Teacher } from '../../types';
 import { Modal } from '../common/Modal';
+import { ProfileAvatar } from '../common/ProfileAvatar';
 
 export function StudentProfileModal({
   student,
@@ -33,9 +34,7 @@ export function StudentProfileModal({
         <div className="space-y-5">
           <div className="bg-gradient-to-r from-[#0F2152] to-[#1E3A8A] rounded-2xl p-5 text-white flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-xl bg-amber-400 text-[#0F2152] flex items-center justify-center font-extrabold text-lg">
-                {student.name.slice(0, 2).toUpperCase()}
-              </div>
+              <ProfileAvatar name={student.name} photo={student.profilePhoto} size="md" />
               <div>
                 <h4 className="text-lg font-extrabold">{student.name}</h4>
                 <p className="text-xs text-blue-100">
@@ -141,9 +140,7 @@ export function TeacherProfileModal({
         <div className="space-y-5">
           <div className="bg-gradient-to-r from-[#0F2152] to-[#1E3A8A] rounded-2xl p-5 text-white flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-xl bg-amber-400 text-[#0F2152] flex items-center justify-center font-extrabold text-lg">
-                {teacher.name.slice(0, 2).toUpperCase()}
-              </div>
+              <ProfileAvatar name={teacher.name} photo={teacher.profilePhoto} size="md" />
               <div>
                 <h4 className="text-lg font-extrabold">{teacher.name}</h4>
                 <p className="text-xs text-blue-100">{teacher.qualification}</p>

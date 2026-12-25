@@ -4,6 +4,7 @@ import { apiRequest } from '../../../lib/api';
 import { CLASS_LIST, SECTIONS } from '../../../lib/constants';
 import { Student } from '../../../types';
 import { Modal } from '../../common/Modal';
+import { ProfileAvatar, ProfilePhotoField } from '../../common/ProfileAvatar';
 import { StudentProfileModal } from '../PersonProfileModals';
 
 interface StudentManagerProps {
@@ -26,6 +27,7 @@ const EMPTY_FORM = {
   status: 'Active',
   accountEmail: '',
   newPassword: '',
+  profilePhoto: '',
 };
 
 export function StudentManager({ onToast }: StudentManagerProps) {
@@ -92,6 +94,7 @@ export function StudentManager({ onToast }: StudentManagerProps) {
       status: st.status,
       accountEmail: st.accountEmail || '',
       newPassword: '',
+      profilePhoto: st.profilePhoto || '',
     });
     setModalOpen(true);
   };
@@ -231,11 +234,14 @@ export function StudentManager({ onToast }: StudentManagerProps) {
                       <button
                         type="button"
                         onClick={() => setProfileStudent(st)}
-                        className="font-bold text-slate-900 hover:text-[#1E3A8A] text-left"
+                        className="flex items-center gap-2.5 text-left group"
                       >
-                        {st.name}
+                        <ProfileAvatar name={st.name} photo={st.profilePhoto} size="sm" />
+                        <div>
+                          <div className="font-bold text-slate-900 group-hover:text-[#1E3A8A]">{st.name}</div>
+                          <div className="text-xs text-slate-500">{st.gender}</div>
+                        </div>
                       </button>
-                      <div className="text-xs text-slate-500">{st.gender}</div>
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap">
                       <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1E3A8A] font-bold text-xs">
@@ -302,6 +308,15 @@ export function StudentManager({ onToast }: StudentManagerProps) {
         onClose={() => setModalOpen(false)}
       >
         <form onSubmit={handleSave} className="grid sm:grid-cols-2 gap-4">
+          <div className="sm:col-span-2">
+            <ProfilePhotoField
+              label="Student Passport Photo"
+              name={form.name || 'Student'}
+              photo={form.profilePhoto}
+              onChange={(profilePhoto) => setForm((prev) => ({ ...prev, profilePhoto }))}
+              onError={(msg) => onToast('error', msg)}
+            />
+          </div>
           <div>
             <label className="block text-xs font-bold text-slate-600 mb-1">Admission No. *</label>
             <input

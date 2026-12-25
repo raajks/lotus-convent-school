@@ -6,6 +6,7 @@ import { connectDB } from './config/db.js';
 import authRoutes from './routes/auth.js';
 import publicRoutes from './routes/public.js';
 import adminRoutes from './routes/admin.js';
+import directorRoutes from './routes/director.js';
 import teacherRoutes from './routes/teacher.js';
 import studentRoutes from './routes/student.js';
 import systemControlRoutes, { handlePublicSystemStatus } from './routes/systemControl.js';
@@ -85,6 +86,7 @@ app.use('/api/system-control', systemControlRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/public', publicRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/director', directorRoutes);
 app.use('/api/teacher', teacherRoutes);
 app.use('/api/student', studentRoutes);
 

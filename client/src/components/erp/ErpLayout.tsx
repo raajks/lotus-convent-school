@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LogOut, Home, Menu, X, UserCircle } from 'lucide-react';
+import { LogOut, Home, Menu, X } from 'lucide-react';
 import { SchoolLogo } from '../common/SchoolLogo';
+import { ProfileAvatar } from '../common/ProfileAvatar';
 import { useAuth } from '../../context/AuthContext';
 
 export interface NavItem {
@@ -102,12 +103,17 @@ export function ErpLayout({
               }}
               className="mt-4 w-full text-left px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-amber-400/20 transition-colors"
             >
-              <div className="text-[11px] uppercase tracking-wider font-bold text-amber-300">
-                {portalTitle}
-              </div>
-              <div className="text-sm font-bold text-white truncate mt-0.5">{user?.name}</div>
-              <div className="text-xs text-blue-200 truncate">
-                {user?.designation || user?.role.toUpperCase()}
+              <div className="flex items-center gap-2.5">
+                <ProfileAvatar name={user?.name || 'User'} photo={user?.profilePhoto} size="sm" />
+                <div className="min-w-0">
+                  <div className="text-[11px] uppercase tracking-wider font-bold text-amber-300">
+                    {portalTitle}
+                  </div>
+                  <div className="text-sm font-bold text-white truncate mt-0.5">{user?.name}</div>
+                  <div className="text-xs text-blue-200 truncate">
+                    {user?.designation || user?.role.toUpperCase()}
+                  </div>
+                </div>
               </div>
             </button>
           </div>
@@ -185,7 +191,7 @@ export function ErpLayout({
               className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 hover:bg-blue-100 text-[#1E3A8A] text-xs font-bold border border-blue-200 transition-colors"
               title="View My Profile"
             >
-              <UserCircle className="w-4 h-4 text-[#F59E0B]" />
+              <ProfileAvatar name={user?.name || 'User'} photo={user?.profilePhoto} size="xs" />
               <span>{user?.name} ({user?.loginId || user?.email})</span>
             </button>
           </div>

@@ -101,3 +101,44 @@ export function computeStudentFeeSummary(_student, feeStructure, payments = [], 
     },
   };
 }
+
+/**
+ * Parses a "Class 8-A" or "Class 8" string into { className, section, label }.
+ */
+export function parseClassSectionLabel(raw) {
+  const value = String(raw || '').trim();
+  if (!value || value === 'None') return null;
+  const lastDash = value.lastIndexOf('-');
+  if (lastDash > 0) {
+    const cls = value.slice(0, lastDash).trim();
+    const sec = value.slice(lastDash + 1).trim() || 'A';
+    if (CLASS_LIST.includes(cls) && SECTIONS.includes(sec)) {
+      return { className: cls, section: sec, label: `${cls}-${sec}` };
+    }
+  }
+  if (CLASS_LIST.includes(value)) {
+    return { className: value, section: 'A', label: `${value}-A` };
+  }
+  return null;
+}
+
+/**
+ * Resolves the exact class-section(s) a teacher is authorized to mark attendance for.
+ * Prioritizes classTeacherOf; falls back to assignedClasses only when not a Class Teacher.
+ */
+export function getTeacherAttendanceClasses(teacher) {
+  if (!teacher) return [];
+  const primary = parseClassSectionLabel(teacher.classTeacherOf);
+  if (primary) return [primary];
+
+  const seen = new Set();
+  const list = [];
+  for (const item of teacher.assignedClasses || []) {
+    const parsed = parseClassSectionLabel(item);
+    if (parsed && !seen.has(parsed.label)) {
+      seen.add(parsed.label);
+      list.push(parsed);
+    }
+  }
+  return list;
+}

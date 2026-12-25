@@ -1,4 +1,10 @@
-export type UserRole = 'admin' | 'teacher' | 'student';
+export type UserRole = 'admin' | 'director' | 'teacher' | 'student';
+
+export interface AttendanceClassOption {
+  className: string;
+  section: string;
+  label: string;
+}
 
 export interface Student {
   _id: string;
@@ -14,6 +20,7 @@ export interface Student {
   contactNo: string;
   villageOrSector: string;
   bloodGroup?: string;
+  profilePhoto?: string;
   status: 'Active' | 'Inactive' | 'TC Issued';
   accountEmail?: string;
 }
@@ -30,6 +37,7 @@ export interface Teacher {
   classTeacherOf: string;
   experienceYears: number;
   joiningDate?: string;
+  profilePhoto?: string;
   status: 'Active' | 'On Leave' | 'Inactive';
 }
 
@@ -42,6 +50,8 @@ export interface AuthUser {
   designation?: string;
   phone?: string;
   address?: string;
+  profilePhoto?: string;
+  allowedAttendanceClasses?: AttendanceClassOption[];
   studentProfile?: Student;
   teacherProfile?: Teacher;
 }
@@ -166,6 +176,7 @@ export interface TimetablePeriod {
   periodNo: number;
   timeSlot: string;
   subject: string;
+  teacherId?: string;
   teacherName: string;
   room?: string;
 }
@@ -239,6 +250,7 @@ export interface SystemControlConfig {
   mobileApp: ServiceRule;
   erpLogin: ServiceRule;
   adminDashboard: ServiceRule;
+  directorDashboard: ServiceRule;
   teacherDashboard: ServiceRule;
   studentDashboard: ServiceRule;
   pages: Record<PageControlKey, ServiceRule>;

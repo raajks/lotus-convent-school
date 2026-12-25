@@ -4,6 +4,8 @@ import User from '../models/User.js';
 import Student from '../models/Student.js';
 import Teacher from '../models/Teacher.js';
 import { authenticate } from '../middleware/auth.js';
+import { uploadGalleryImage } from '../middleware/upload.js';
+import { getTeacherAttendanceClasses } from '../config/constants.js';
 import {
   buildBlockedPayload,
   checkPlatformLock,
@@ -68,21 +70,49 @@ export async function buildUserPayload(user) {
     designation: user.designation || '',
     phone: user.phone || '',
     address: user.address || '',
+    profilePhoto: user.profilePhoto || '',
   };
 
   if (user.role === 'student') {
     const st = await resolveStudentForUser(user);
-    if (st) payload.studentProfile = st.toObject();
+    if (st) {
+      payload.studentProfile = st.toObject();
+      payload.profilePhoto = st.profilePhoto || payload.profilePhoto || '';
+    }
   }
   if (user.role === 'teacher') {
     const tr = await resolveTeacherForUser(user);
-    if (tr) payload.teacherProfile = tr.toObject();
+    if (tr) {
+      payload.teacherProfile = tr.toObject();
+      payload.profilePhoto = tr.profilePhoto || payload.profilePhoto || '';
+      payload.allowedAttendanceClasses = getTeacherAttendanceClasses(tr);
+    }
   }
   return payload;
 }
 
 function isBlockedStudentWebClient(req) {
   return String(req.headers['x-client-platform'] || '').toLowerCase() === 'web';
+}
+
+async function ensureDemoDirectorIfNeeded(rawLogin) {
+  const normalized = rawLogin.toLowerCase();
+  if (normalized !== 'director@lotusconventschool.in' && normalized !== 'dir-001') {
+    return;
+  }
+  const existingDirectorCount = await User.countDocuments({ role: 'director' });
+  if (existingDirectorCount > 0) return;
+
+  await User.create({
+    name: 'Shri Devender Sharma',
+    email: 'director@lotusconventschool.in',
+    loginId: 'DIR-001',
+    password: process.env.DEFAULT_DIRECTOR_PASSWORD || 'Lotus@Director2026',
+    role: 'director',
+    designation: 'Director & School Management',
+    phone: '+91 98110 20327',
+    address: '255, Near Pani Ki Tanki, Bambawar (Dujana), Greater Noida, UP - 203207',
+  });
 }
 
 /**
@@ -116,6 +146,8 @@ router.post('/login', async (req, res) => {
         );
     }
 
+    await ensureDemoDirectorIfNeeded(rawLogin);
+
     const user = await User.findOne({
       $or: [
         { email: rawLogin.toLowerCase() },
@@ -135,7 +167,7 @@ router.post('/login', async (req, res) => {
     if (isBlockedStudentWebClient(req) && user.role === 'student') {
       return res.status(403).json({
         message:
-          'Student & Parent access is available only on the Lotus Convent School Android Mobile App. Website ERP is strictly for Admin and Teachers.',
+          'Student & Parent access is available only on the Lotus Convent School Android Mobile App. Website ERP is strictly for Principal, Director, and Teachers.',
       });
     }
 
@@ -186,14 +218,15 @@ router.get('/me', authenticate, async (req, res) => {
 
 /**
  * PUT /api/auth/profile
- * Allows any authenticated user (admin, teacher, student) to edit their own profile details.
+ * Allows Admin, Director, and Teachers to edit their own profile details & photo.
+ * Students are strictly read-only for self-service profile editing.
  */
 router.put('/profile', authenticate, async (req, res) => {
   try {
-    if (isBlockedStudentWebClient(req) && req.user.role === 'student') {
+    if (req.user.role === 'student') {
       return res.status(403).json({
         message:
-          'Student & Parent access is available only on the Lotus Convent School Android Mobile App.',
+          'Students cannot edit profile details directly. Please contact School Office / Principal.',
       });
     }
 
@@ -212,7 +245,6 @@ router.put('/profile', authenticate, async (req, res) => {
     const user = req.user;
     const body = req.body || {};
 
-    // Check email uniqueness if email change is requested
     if (body.email !== undefined && String(body.email).trim()) {
       const nextEmail = String(body.email).trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
@@ -227,7 +259,7 @@ router.put('/profile', authenticate, async (req, res) => {
       }
     }
 
-    if (user.role === 'admin') {
+    if (user.role === 'admin' || user.role === 'director') {
       if (body.name !== undefined && String(body.name).trim()) {
         user.name = String(body.name).trim();
       }
@@ -245,6 +277,7 @@ router.put('/profile', authenticate, async (req, res) => {
       if (body.designation !== undefined) user.designation = String(body.designation).trim();
       if (body.phone !== undefined) user.phone = String(body.phone).trim();
       if (body.address !== undefined) user.address = String(body.address).trim();
+      if (body.profilePhoto !== undefined) user.profilePhoto = String(body.profilePhoto).trim();
       await user.save();
     } else if (user.role === 'teacher') {
       const teacher = await resolveTeacherForUser(user);
@@ -287,6 +320,10 @@ router.put('/profile', authenticate, async (req, res) => {
       if (body.classTeacherOf !== undefined) {
         teacher.classTeacherOf = String(body.classTeacherOf).trim() || 'None';
       }
+      if (body.profilePhoto !== undefined) {
+        teacher.profilePhoto = String(body.profilePhoto).trim();
+        user.profilePhoto = teacher.profilePhoto;
+      }
 
       user.teacherId = teacher._id;
       user.designation =
@@ -295,34 +332,6 @@ router.put('/profile', authenticate, async (req, res) => {
           : 'Subject Teacher';
 
       await Promise.all([teacher.save(), user.save()]);
-    } else if (user.role === 'student') {
-      const student = await resolveStudentForUser(user);
-      if (!student) {
-        return res.status(404).json({ message: 'Linked student profile was not found.' });
-      }
-
-      if (body.name !== undefined && String(body.name).trim()) {
-        student.name = String(body.name).trim();
-        user.name = student.name;
-      }
-      if (body.gender !== undefined && ['Male', 'Female', 'Other'].includes(body.gender)) {
-        student.gender = body.gender;
-      }
-      if (body.dob !== undefined) student.dob = String(body.dob).trim();
-      if (body.bloodGroup !== undefined) student.bloodGroup = String(body.bloodGroup).trim();
-      if (body.fatherName !== undefined && String(body.fatherName).trim()) {
-        student.fatherName = String(body.fatherName).trim();
-      }
-      if (body.motherName !== undefined) student.motherName = String(body.motherName).trim();
-      if (body.contactNo !== undefined && String(body.contactNo).trim()) {
-        student.contactNo = String(body.contactNo).trim();
-      }
-      if (body.villageOrSector !== undefined && String(body.villageOrSector).trim()) {
-        student.villageOrSector = String(body.villageOrSector).trim();
-      }
-
-      user.studentId = student._id;
-      await Promise.all([student.save(), user.save()]);
     }
 
     const userPayload = await buildUserPayload(user);
@@ -333,15 +342,57 @@ router.put('/profile', authenticate, async (req, res) => {
 });
 
 /**
+ * POST /api/auth/profile-photo
+ * Uploads or updates profile picture for Admin, Director, or Teacher.
+ */
+router.post(
+  '/profile-photo',
+  authenticate,
+  uploadGalleryImage.single('image'),
+  async (req, res) => {
+    try {
+      if (req.user.role === 'student') {
+        return res.status(403).json({
+          message: 'Students cannot upload or change profile photos directly.',
+        });
+      }
+
+      const photoValue = req.file
+        ? req.file.buffer
+          ? `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`
+          : `/uploads/${req.file.filename}`
+        : String(req.body?.profilePhoto || '').trim();
+
+      req.user.profilePhoto = photoValue;
+      await req.user.save();
+
+      if (req.user.role === 'teacher') {
+        const teacher = await resolveTeacherForUser(req.user);
+        if (teacher) {
+          teacher.profilePhoto = photoValue;
+          await teacher.save();
+        }
+      }
+
+      const userPayload = await buildUserPayload(req.user);
+      return res.json({ message: 'Profile photo updated.', user: userPayload });
+    } catch (error) {
+      return res.status(500).json({ message: 'Failed to upload profile photo.', error: error.message });
+    }
+  }
+);
+
+/**
  * PUT /api/auth/password
- * Allows any authenticated user to update their own login password.
+ * Allows Admin, Director, and Teachers to update their own login password.
+ * Students are strictly disallowed from changing passwords themselves.
  */
 router.put('/password', authenticate, async (req, res) => {
   try {
-    if (isBlockedStudentWebClient(req) && req.user.role === 'student') {
+    if (req.user.role === 'student') {
       return res.status(403).json({
         message:
-          'Student & Parent access is available only on the Lotus Convent School Android Mobile App.',
+          'Students cannot change their password directly. Please contact School Office / Principal.',
       });
     }
 

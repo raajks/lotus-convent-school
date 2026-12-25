@@ -22,6 +22,8 @@ export function TopBarAndNav() {
   const portalHref = user
     ? user.role === 'admin'
       ? '/admin'
+      : user.role === 'director'
+      ? '/director'
       : user.role === 'teacher'
       ? '/teacher'
       : '/login'

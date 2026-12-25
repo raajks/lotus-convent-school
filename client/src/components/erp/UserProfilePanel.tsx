@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Award,
   BookOpen,
   Building2,
   Calendar,
+  Camera,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -16,14 +17,16 @@ import {
   Phone,
   Save,
   ShieldCheck,
-  UserCircle,
+  Trash2,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { apiRequest } from '../../lib/api';
+import { fileToCompressedDataUrl } from '../../lib/imageUtils';
 import { CLASS_LIST, SCHOOL_META, SECTIONS } from '../../lib/constants';
 import { AuthUser } from '../../types';
 import { SchoolLogo } from '../common/SchoolLogo';
+import { ProfileAvatar } from '../common/ProfileAvatar';
 
 interface UserProfilePanelProps {
   onToast?: (type: 'success' | 'error', text: string) => void;
@@ -33,8 +36,10 @@ const CLASS_SECTION_OPTIONS = CLASS_LIST.flatMap((c) => SECTIONS.map((s) => `${c
 
 export function UserProfilePanel({ onToast }: UserProfilePanelProps) {
   const { user, updateUser } = useAuth();
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
   const [editing, setEditing] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -79,16 +84,48 @@ export function UserProfilePanel({ onToast }: UserProfilePanelProps) {
   if (!user) return null;
 
   const teacher = user.teacherProfile;
-  const initials = user.name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join('');
+  const activePhoto = user.profilePhoto || teacher?.profilePhoto || '';
 
   const notify = (type: 'success' | 'error', text: string) => {
     setFeedback({ type, text });
     onToast?.(type, text);
+  };
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingPhoto(true);
+    setFeedback(null);
+    try {
+      const dataUrl = await fileToCompressedDataUrl(file);
+      const res = await apiRequest<{ message: string; user: AuthUser }>('/auth/profile-photo', {
+        method: 'POST',
+        body: JSON.stringify({ profilePhoto: dataUrl }),
+      });
+      updateUser(res.user);
+      notify('success', 'Profile picture updated successfully.');
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Failed to upload profile photo.');
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const handleRemovePhoto = async () => {
+    setUploadingPhoto(true);
+    try {
+      const res = await apiRequest<{ message: string; user: AuthUser }>('/auth/profile-photo', {
+        method: 'POST',
+        body: JSON.stringify({ profilePhoto: '' }),
+      });
+      updateUser(res.user);
+      notify('success', 'Profile photo removed.');
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Failed to remove photo.');
+    } finally {
+      setUploadingPhoto(false);
+    }
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -171,18 +208,62 @@ export function UserProfilePanel({ onToast }: UserProfilePanelProps) {
       <div className="bg-gradient-to-br from-[#0F2152] via-[#1E3A8A] to-[#172554] rounded-3xl p-6 sm:p-8 text-white shadow-lg border border-blue-900">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-amber-400 text-[#0F2152] flex items-center justify-center text-2xl sm:text-3xl font-extrabold shadow-md shrink-0">
-              {initials || <UserCircle className="w-9 h-9" />}
+            <div className="relative shrink-0">
+              <ProfileAvatar name={user.name} photo={activePhoto} size="lg" />
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handlePhotoUpload}
+                className="hidden"
+              />
+              <button
+                type="button"
+                disabled={uploadingPhoto}
+                onClick={() => photoInputRef.current?.click()}
+                className="absolute -bottom-1.5 -right-1.5 w-8 h-8 rounded-full bg-[#F59E0B] hover:bg-amber-400 text-[#0F2152] flex items-center justify-center shadow-md border-2 border-[#0F2152]"
+                title="Upload / Change Profile Picture"
+              >
+                <Camera className="w-4 h-4" />
+              </button>
             </div>
             <div className="min-w-0">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[11px] font-bold uppercase tracking-wider text-amber-300">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>{user.role === 'admin' ? 'Super Admin / Principal' : 'Faculty Member'}</span>
+                <span>
+                  {user.role === 'admin'
+                    ? 'Super Admin / Principal'
+                    : user.role === 'director'
+                    ? 'School Director (Oversight)'
+                    : 'Faculty Member'}
+                </span>
               </div>
               <h2 className="text-xl sm:text-2xl font-extrabold mt-1.5 truncate">{user.name}</h2>
               <p className="text-xs sm:text-sm text-blue-100 mt-0.5">
-                {user.designation || (user.role === 'admin' ? 'Principal Office' : 'Teacher')}
+                {user.designation || (user.role === 'admin' ? 'Principal Office' : user.role === 'director' ? 'Director Desk' : 'Teacher')}
               </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={uploadingPhoto}
+                  onClick={() => photoInputRef.current?.click()}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold text-amber-200"
+                >
+                  <Camera className="w-3 h-3" />
+                  <span>{uploadingPhoto ? 'Uploading...' : activePhoto ? 'Change Photo' : 'Upload Photo'}</span>
+                </button>
+                {activePhoto && (
+                  <button
+                    type="button"
+                    disabled={uploadingPhoto}
+                    onClick={handleRemovePhoto}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-[11px] font-bold text-rose-200"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>Remove</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
@@ -452,7 +533,13 @@ export function UserProfilePanel({ onToast }: UserProfilePanelProps) {
               <ProfileRow
                 icon={<ShieldCheck className="w-4 h-4 text-slate-400" />}
                 label="Role & Access"
-                value={user.role === 'admin' ? 'Principal / Full School ERP' : 'Teacher Academic ERP'}
+                value={
+                  user.role === 'admin'
+                    ? 'Principal / Full School ERP'
+                    : user.role === 'director'
+                    ? 'Director Desk (Executive Read-Only)'
+                    : 'Teacher Academic ERP'
+                }
               />
               <ProfileRow
                 icon={<Calendar className="w-4 h-4 text-slate-400" />}

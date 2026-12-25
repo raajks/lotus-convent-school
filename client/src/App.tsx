@@ -14,6 +14,7 @@ import { AdmissionsPage } from './pages/AdmissionsPage';
 import { ContactPage } from './pages/ContactPage';
 import { LoginPage } from './pages/LoginPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { DirectorDashboardPage } from './pages/DirectorDashboardPage';
 import { TeacherDashboardPage } from './pages/TeacherDashboardPage';
 import { StudentDashboardPage } from './pages/StudentDashboardPage';
 
@@ -53,6 +54,14 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRoles={['admin']}>
                   <AdminDashboardPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/director"
+              element={
+                <ProtectedRoute allowedRoles={['director']}>
+                  <DirectorDashboardPage />
                 </ProtectedRoute>
               }
             />

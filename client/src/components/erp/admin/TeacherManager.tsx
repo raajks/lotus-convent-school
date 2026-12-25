@@ -4,6 +4,7 @@ import { apiRequest } from '../../../lib/api';
 import { CLASS_LIST, SECTIONS } from '../../../lib/constants';
 import { Teacher } from '../../../types';
 import { Modal } from '../../common/Modal';
+import { ProfileAvatar, ProfilePhotoField } from '../../common/ProfileAvatar';
 import { TeacherProfileModal } from '../PersonProfileModals';
 
 interface TeacherManagerProps {
@@ -23,6 +24,7 @@ const EMPTY_TEACHER = {
   classTeacherOf: 'None',
   experienceYears: 3,
   joiningDate: '',
+  profilePhoto: '',
   status: 'Active',
   newPassword: '',
 };
@@ -77,6 +79,7 @@ export function TeacherManager({ onToast }: TeacherManagerProps) {
       classTeacherOf: t.classTeacherOf || 'None',
       experienceYears: t.experienceYears,
       joiningDate: t.joiningDate || '',
+      profilePhoto: t.profilePhoto || '',
       status: t.status,
       newPassword: '',
     });
@@ -150,12 +153,15 @@ export function TeacherManager({ onToast }: TeacherManagerProps) {
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <span className="text-[11px] font-bold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full">
-                      {t.employeeId}
-                    </span>
-                    <h4 className="mt-2 text-lg font-extrabold text-slate-900">{t.name}</h4>
-                    <p className="text-xs font-semibold text-[#1E3A8A]">{t.qualification}</p>
+                  <div className="flex items-start gap-3 min-w-0">
+                    <ProfileAvatar name={t.name} photo={t.profilePhoto} size="md" />
+                    <div className="min-w-0">
+                      <span className="text-[11px] font-bold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full">
+                        {t.employeeId}
+                      </span>
+                      <h4 className="mt-1.5 text-lg font-extrabold text-slate-900 truncate">{t.name}</h4>
+                      <p className="text-xs font-semibold text-[#1E3A8A]">{t.qualification}</p>
+                    </div>
                   </div>
                   <div className="flex gap-1">
                     <button
@@ -230,6 +236,13 @@ export function TeacherManager({ onToast }: TeacherManagerProps) {
         onClose={() => setModalOpen(false)}
       >
         <form onSubmit={handleSave} className="grid sm:grid-cols-2 gap-4">
+          <ProfilePhotoField
+            label="Teacher Profile Picture"
+            name={form.name || 'Teacher'}
+            photo={form.profilePhoto}
+            onChange={(val) => setForm({ ...form, profilePhoto: val })}
+            onError={(msg) => onToast('error', msg)}
+          />
           <div>
             <label className="block text-xs font-bold text-slate-600 mb-1">Employee ID *</label>
             <input

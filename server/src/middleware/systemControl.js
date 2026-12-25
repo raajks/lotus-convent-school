@@ -33,6 +33,7 @@ export const PORTAL_KEYS = [
   'mobileApp',
   'erpLogin',
   'adminDashboard',
+  'directorDashboard',
   'teacherDashboard',
   'studentDashboard',
 ];
@@ -69,6 +70,7 @@ export function sanitizeSystemControl(doc) {
     mobileApp: sanitizeRule(doc.mobileApp),
     erpLogin: sanitizeRule(doc.erpLogin),
     adminDashboard: sanitizeRule(doc.adminDashboard),
+    directorDashboard: sanitizeRule(doc.directorDashboard),
     teacherDashboard: sanitizeRule(doc.teacherDashboard),
     studentDashboard: sanitizeRule(doc.studentDashboard),
     pages,
@@ -146,6 +148,9 @@ export function getRoleDashboardRule(control, role) {
   if (role === 'admin') {
     return { scope: 'adminDashboard', rule: control.adminDashboard, fallbackTitle: 'Admin Dashboard Closed' };
   }
+  if (role === 'director') {
+    return { scope: 'directorDashboard', rule: control.directorDashboard, fallbackTitle: 'Director Desk Closed' };
+  }
   if (role === 'teacher') {
     return { scope: 'teacherDashboard', rule: control.teacherDashboard, fallbackTitle: 'Teacher Dashboard Closed' };
   }
@@ -186,9 +191,9 @@ export function enforcePortalAndModule(portalType, resolveModuleKey) {
       }
 
       const activeRole =
-        portalType === 'teacher' && req.user?.role === 'admin'
+        (portalType === 'teacher' || portalType === 'director') && req.user?.role === 'admin'
           ? 'admin'
-          : portalType === 'teacher' || portalType === 'admin' || portalType === 'student'
+          : ['admin', 'director', 'teacher', 'student'].includes(portalType)
           ? portalType
           : req.user?.role;
 

@@ -40,6 +40,7 @@ const systemControlSchema = new mongoose.Schema(
 
     // Role Portal / Dashboard Switches
     adminDashboard: { type: serviceRuleSchema, default: () => ({ enabled: true }) },
+    directorDashboard: { type: serviceRuleSchema, default: () => ({ enabled: true }) },
     teacherDashboard: { type: serviceRuleSchema, default: () => ({ enabled: true }) },
     studentDashboard: { type: serviceRuleSchema, default: () => ({ enabled: true }) },
 

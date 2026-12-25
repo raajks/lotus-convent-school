@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
+  Eye,
   KeyRound,
   ShieldCheck,
   Smartphone,
@@ -31,11 +32,20 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
   {
     role: 'admin',
     buttonLabel: 'Login as Principal/Admin',
-    subtitle: 'Dr. Rajeshwari Sharma • Full ERP, Fees, CRM & Website CMS',
+    subtitle: 'Dr. Rajeshwari Sharma • Full ERP, Schedules, Fees & CMS',
     identifier: 'principal@lotusconventschool.in',
     password: 'Lotus@Admin2026',
     badgeColor: 'border-[#1E3A8A] bg-blue-50/70 hover:bg-blue-100/70 text-[#1E3A8A]',
     icon: <ShieldCheck className="w-5 h-5 text-[#1E3A8A]" />,
+  },
+  {
+    role: 'director',
+    buttonLabel: 'Login as Director Desk',
+    subtitle: 'Shri Devender Sharma • Executive Read-Only School Oversight',
+    identifier: 'director@lotusconventschool.in',
+    password: 'Lotus@Director2026',
+    badgeColor: 'border-emerald-400 bg-emerald-50/70 hover:bg-emerald-100/80 text-emerald-950',
+    icon: <Eye className="w-5 h-5 text-emerald-700" />,
   },
   {
     role: 'teacher',
@@ -64,6 +74,7 @@ export function LoginPage() {
 
   const navigateByRole = (role: UserRole) => {
     if (role === 'admin') navigate('/admin');
+    else if (role === 'director') navigate('/director');
     else if (role === 'teacher') navigate('/teacher');
     else navigate('/student');
   };
@@ -126,7 +137,7 @@ export function LoginPage() {
               Staff & Admin ERP Sign In
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              Website ERP is for Principal / Admin & Teachers only. Enter your School Email or Employee ID.
+              Website ERP is for Principal / Admin, Director & Teachers only. Enter your School Email or ID.
             </p>
           </div>
 

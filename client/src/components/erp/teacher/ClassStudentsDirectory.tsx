@@ -4,6 +4,7 @@ import { apiRequest } from '../../../lib/api';
 import { CLASS_LIST, SECTIONS } from '../../../lib/constants';
 import { Student } from '../../../types';
 import { StudentProfileModal } from '../PersonProfileModals';
+import { ProfileAvatar } from '../../common/ProfileAvatar';
 
 export function ClassStudentsDirectory({
   defaultClass,
@@ -121,7 +122,12 @@ export function ClassStudentsDirectory({
                 filtered.map((st) => (
                   <tr key={st._id} className="hover:bg-slate-50/70">
                     <td className="py-3 px-4 font-bold text-[#1E3A8A]">{st.admissionNo}</td>
-                    <td className="py-3 px-4 font-bold text-slate-900">{st.name}</td>
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-2.5">
+                        <ProfileAvatar name={st.name} photo={st.profilePhoto} size="sm" />
+                        <span className="font-bold text-slate-900">{st.name}</span>
+                      </div>
+                    </td>
                     <td className="py-3 px-4 text-xs font-bold text-[#1E3A8A]">
                       {st.className}-{st.section} (Roll #{st.rollNo})
                     </td>

@@ -15,6 +15,7 @@ const studentSchema = new mongoose.Schema(
     contactNo: { type: String, required: true, trim: true },
     villageOrSector: { type: String, required: true, trim: true },
     bloodGroup: { type: String, default: 'B+', trim: true },
+    profilePhoto: { type: String, trim: true, default: '' },
     status: {
       type: String,
       enum: ['Active', 'Inactive', 'TC Issued'],

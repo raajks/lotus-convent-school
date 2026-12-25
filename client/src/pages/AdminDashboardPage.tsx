@@ -4,6 +4,7 @@ import {
   GraduationCap,
   Users,
   CalendarCheck,
+  Clock,
   IndianRupee,
   ImagePlus,
   UserPlus,
@@ -14,6 +15,7 @@ import { UserProfilePanel } from '../components/erp/UserProfilePanel';
 import { AdminOverview, AdminDashboardData } from '../components/erp/admin/AdminOverview';
 import { StudentManager } from '../components/erp/admin/StudentManager';
 import { TeacherManager } from '../components/erp/admin/TeacherManager';
+import { TeacherScheduleManager } from '../components/erp/admin/TeacherScheduleManager';
 import { AttendanceMonitor } from '../components/erp/admin/AttendanceMonitor';
 import { FeeManager } from '../components/erp/admin/FeeManager';
 import { ContentGalleryManager } from '../components/erp/admin/ContentGalleryManager';
@@ -58,6 +60,7 @@ export function AdminDashboardPage() {
     { id: 'overview', label: 'Principal Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
     { id: 'students', label: 'Student Directory', icon: <GraduationCap className="w-4 h-4" /> },
     { id: 'teachers', label: 'Teachers & Staff', icon: <Users className="w-4 h-4" /> },
+    { id: 'schedules', label: 'Teacher Schedules', icon: <Clock className="w-4 h-4" /> },
     { id: 'attendance', label: 'Attendance Monitor', icon: <CalendarCheck className="w-4 h-4" /> },
     { id: 'fees', label: 'Fee Management (₹)', icon: <IndianRupee className="w-4 h-4" /> },
     { id: 'content', label: 'Website & Gallery CMS', icon: <ImagePlus className="w-4 h-4" /> },
@@ -114,6 +117,7 @@ export function AdminDashboardPage() {
             ))}
           {activeTab === 'students' && <StudentManager onToast={pushToast} />}
           {activeTab === 'teachers' && <TeacherManager onToast={pushToast} />}
+          {activeTab === 'schedules' && <TeacherScheduleManager onToast={pushToast} />}
           {activeTab === 'attendance' && <AttendanceMonitor />}
           {activeTab === 'fees' && <FeeManager onToast={pushToast} />}
           {activeTab === 'content' && <ContentGalleryManager onToast={pushToast} />}

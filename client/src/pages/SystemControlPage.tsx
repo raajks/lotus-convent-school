@@ -35,7 +35,7 @@ import { ServiceUnavailableView } from '../components/common/ServiceUnavailableV
 const TOKEN_STORAGE_KEY = 'lcs_dev_control_token';
 
 const CHANNEL_AND_PORTAL_META: Array<{
-  key: 'publicWebsite' | 'mobileApp' | 'erpLogin' | 'adminDashboard' | 'teacherDashboard' | 'studentDashboard';
+  key: 'publicWebsite' | 'mobileApp' | 'erpLogin' | 'adminDashboard' | 'directorDashboard' | 'teacherDashboard' | 'studentDashboard';
   label: string;
   desc: string;
   defaultTitle: string;
@@ -63,6 +63,12 @@ const CHANNEL_AND_PORTAL_META: Array<{
     label: 'Admin / Principal Dashboard',
     desc: 'Web Admin ERP (/admin), Mobile Admin Portal & /api/admin/* APIs',
     defaultTitle: 'Admin Dashboard Closed',
+  },
+  {
+    key: 'directorDashboard',
+    label: 'Director Desk Portal',
+    desc: 'Web Director Desk (/director), Mobile Director Portal & /api/director/* APIs',
+    defaultTitle: 'Director Desk Closed',
   },
   {
     key: 'teacherDashboard',
@@ -239,6 +245,7 @@ export function SystemControlPage() {
       mobileApp: enableRule(config.mobileApp),
       erpLogin: enableRule(config.erpLogin),
       adminDashboard: enableRule(config.adminDashboard),
+      directorDashboard: enableRule(config.directorDashboard || { enabled: true, title: '', message: '' }),
       teacherDashboard: enableRule(config.teacherDashboard),
       studentDashboard: enableRule(config.studentDashboard),
       pages,

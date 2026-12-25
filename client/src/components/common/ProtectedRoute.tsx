@@ -28,6 +28,7 @@ export function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) 
 
   if (!allowedRoles.includes(user.role)) {
     if (user.role === 'admin') return <Navigate to="/admin" replace />;
+    if (user.role === 'director') return <Navigate to="/director" replace />;
     if (user.role === 'teacher') return <Navigate to="/teacher" replace />;
     return <Navigate to="/student" replace />;
   }

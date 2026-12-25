@@ -13,10 +13,23 @@ import {
   CLASS_LIST,
   DAYS_OF_WEEK,
   calculateGrade,
+  getTeacherAttendanceClasses,
   toISODateString,
 } from '../config/constants.js';
 
 const router = express.Router();
+
+async function resolveTeacherDoc(req) {
+  if (req.user.teacherId) {
+    const byId = await Teacher.findById(req.user.teacherId).lean();
+    if (byId) return byId;
+  }
+  if (req.user.loginId) {
+    const byEmp = await Teacher.findOne({ employeeId: req.user.loginId }).lean();
+    if (byEmp) return byEmp;
+  }
+  return Teacher.findOne({ email: req.user.email }).lean();
+}
 
 function resolveTeacherModule(req) {
   if (req.path.startsWith('/students')) return 'studentsDirectory';
@@ -38,9 +51,8 @@ router.use(
  */
 router.get('/dashboard', async (req, res) => {
   try {
-    const teacher = req.user.teacherId
-      ? await Teacher.findById(req.user.teacherId).lean()
-      : await Teacher.findOne({ email: req.user.email }).lean();
+    const teacher = await resolveTeacherDoc(req);
+    const allowedAttendanceClasses = getTeacherAttendanceClasses(teacher);
 
     const today = toISODateString();
     const [homeworkCount, todayAttendanceDocs, notices, timetables] = await Promise.all([
@@ -85,6 +97,7 @@ router.get('/dashboard', async (req, res) => {
 
     return res.json({
       teacher,
+      allowedAttendanceClasses,
       stats: {
         classTeacherStudents: myClassesStudentCount,
         homeworkPosted: homeworkCount,
@@ -121,7 +134,37 @@ router.get('/students', async (req, res) => {
  */
 router.get('/attendance', async (req, res) => {
   try {
-    const { className, section = 'A', date = toISODateString() } = req.query;
+    const teacher = await resolveTeacherDoc(req);
+    const allowedAttendanceClasses =
+      req.user.role === 'teacher' ? getTeacherAttendanceClasses(teacher) : [];
+
+    let className = req.query.className;
+    let section = req.query.section || 'A';
+
+    if (req.user.role === 'teacher') {
+      if (allowedAttendanceClasses.length === 0) {
+        return res.status(403).json({
+          message: 'No class has been assigned to your profile for marking attendance.',
+        });
+      }
+      if (!className) {
+        className = allowedAttendanceClasses[0].className;
+        section = allowedAttendanceClasses[0].section;
+      } else {
+        const isAllowed = allowedAttendanceClasses.some(
+          (a) => a.className === className && a.section === section
+        );
+        if (!isAllowed) {
+          return res.status(403).json({
+            message: `You can only view & mark attendance for your assigned class (${allowedAttendanceClasses
+              .map((a) => a.label)
+              .join(', ')}).`,
+          });
+        }
+      }
+    }
+
+    const date = req.query.date || toISODateString();
     if (!className) {
       return res.status(400).json({ message: 'className is required.' });
     }
@@ -146,6 +189,7 @@ router.get('/attendance', async (req, res) => {
         rollNo: student.rollNo,
         name: student.name,
         fatherName: student.fatherName,
+        profilePhoto: student.profilePhoto || '',
         status: saved ? saved.status : 'Present',
         remarks: saved ? saved.remarks : '',
       };
@@ -155,6 +199,7 @@ router.get('/attendance', async (req, res) => {
       date,
       className,
       section,
+      allowedAttendanceClasses,
       alreadyMarked: Boolean(existing),
       markedByName: existing?.markedByName || null,
       roster,
@@ -172,6 +217,21 @@ router.post('/attendance', async (req, res) => {
     const { date, className, section = 'A', records } = req.body;
     if (!date || !className || !Array.isArray(records) || records.length === 0) {
       return res.status(400).json({ message: 'Date, class, and attendance records are required.' });
+    }
+
+    if (req.user.role === 'teacher') {
+      const teacher = await resolveTeacherDoc(req);
+      const allowedAttendanceClasses = getTeacherAttendanceClasses(teacher);
+      const isAllowed = allowedAttendanceClasses.some(
+        (a) => a.className === className && a.section === section
+      );
+      if (!isAllowed) {
+        return res.status(403).json({
+          message: `Access denied: You are only authorized to mark attendance for ${
+            allowedAttendanceClasses.map((a) => a.label).join(', ') || 'your assigned class'
+          }.`,
+        });
+      }
     }
 
     const doc = await Attendance.findOneAndUpdate(

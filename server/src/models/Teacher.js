@@ -12,6 +12,7 @@ const teacherSchema = new mongoose.Schema(
     classTeacherOf: { type: String, default: 'None', trim: true }, // e.g., "Class 8-A" or "None"
     experienceYears: { type: Number, default: 3, min: 0 },
     joiningDate: { type: String, trim: true },
+    profilePhoto: { type: String, trim: true, default: '' },
     status: { type: String, enum: ['Active', 'On Leave', 'Inactive'], default: 'Active' },
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   },

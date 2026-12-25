@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { CheckCheck, Save, CalendarCheck } from 'lucide-react';
+import { CheckCheck, Save, CalendarCheck, Lock } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
+import { useAuth } from '../../../context/AuthContext';
 import { CLASS_LIST, SECTIONS } from '../../../lib/constants';
+import { ProfileAvatar } from '../../common/ProfileAvatar';
 
 interface RosterStudent {
   studentId: string;
@@ -9,6 +11,7 @@ interface RosterStudent {
   rollNo: number;
   name: string;
   fatherName: string;
+  profilePhoto?: string;
   status: 'Present' | 'Absent' | 'Late';
   remarks: string;
 }
@@ -19,21 +22,48 @@ interface AttendanceMarkingProps {
 }
 
 export function AttendanceMarking({ defaultClass = 'Class 8', onToast }: AttendanceMarkingProps) {
-  const [className, setClassName] = useState(defaultClass);
-  const [section, setSection] = useState('A');
+  const { user } = useAuth();
+  const isTeacher = user?.role === 'teacher';
+  const allowedClasses = user?.allowedAttendanceClasses || [];
+
+  const initialClass =
+    isTeacher && allowedClasses.length > 0 ? allowedClasses[0].className : defaultClass;
+  const initialSection =
+    isTeacher && allowedClasses.length > 0 ? allowedClasses[0].section : 'A';
+
+  const [className, setClassName] = useState(initialClass);
+  const [section, setSection] = useState(initialSection);
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [roster, setRoster] = useState<RosterStudent[]>([]);
   const [alreadyMarked, setAlreadyMarked] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    if (isTeacher && allowedClasses.length > 0) {
+      const matches = allowedClasses.some(
+        (c) => c.className === className && c.section === section
+      );
+      if (!matches) {
+        setClassName(allowedClasses[0].className);
+        setSection(allowedClasses[0].section);
+      }
+    }
+  }, [isTeacher, allowedClasses, className, section]);
+
   const loadRoster = async () => {
+    if (isTeacher && allowedClasses.length === 0) {
+      setRoster([]);
+      return;
+    }
     setLoading(true);
     try {
       const res = await apiRequest<{
         alreadyMarked: boolean;
         roster: RosterStudent[];
-      }>(`/teacher/attendance?className=${encodeURIComponent(className)}&section=${section}&date=${date}`);
+      }>(
+        `/teacher/attendance?className=${encodeURIComponent(className)}&section=${section}&date=${date}`
+      );
       setRoster(res.roster);
       setAlreadyMarked(res.alreadyMarked);
     } catch (err) {
@@ -90,6 +120,20 @@ export function AttendanceMarking({ defaultClass = 'Class 8', onToast }: Attenda
     }
   };
 
+  if (isTeacher && allowedClasses.length === 0) {
+    return (
+      <div className="bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center space-y-2">
+        <Lock className="w-8 h-8 text-amber-600 mx-auto" />
+        <h3 className="font-extrabold text-amber-950 text-base">
+          No Class Assigned for Attendance
+        </h3>
+        <p className="text-xs sm:text-sm text-amber-800 max-w-md mx-auto">
+          Teachers can only mark attendance for their assigned class. Please ask the Principal / Admin to assign your Class Teacher responsibility.
+        </p>
+      </div>
+    );
+  }
+
   const counts = {
     present: roster.filter((r) => r.status === 'Present').length,
     absent: roster.filter((r) => r.status === 'Absent').length,
@@ -101,34 +145,76 @@ export function AttendanceMarking({ defaultClass = 'Class 8', onToast }: Attenda
       {/* Controls */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
-          <div>
-            <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">Class</label>
-            <select
-              value={className}
-              onChange={(e) => setClassName(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white"
-            >
-              {CLASS_LIST.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">Section</label>
-            <select
-              value={section}
-              onChange={(e) => setSection(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white"
-            >
-              {SECTIONS.map((s) => (
-                <option key={s} value={s}>
-                  Sec {s}
-                </option>
-              ))}
-            </select>
-          </div>
+          {isTeacher && allowedClasses.length === 1 ? (
+            <div>
+              <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">
+                Assigned Class
+              </label>
+              <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-50 border border-blue-200 text-[#1E3A8A] text-sm font-extrabold">
+                <Lock className="w-3.5 h-3.5 text-[#F59E0B]" />
+                <span>{allowedClasses[0].label} (Your Class)</span>
+              </div>
+            </div>
+          ) : isTeacher && allowedClasses.length > 1 ? (
+            <div>
+              <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">
+                Your Assigned Classes
+              </label>
+              <select
+                value={`${className}-${section}`}
+                onChange={(e) => {
+                  const chosen = allowedClasses.find((a) => a.label === e.target.value);
+                  if (chosen) {
+                    setClassName(chosen.className);
+                    setSection(chosen.section);
+                  }
+                }}
+                className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white"
+              >
+                {allowedClasses.map((opt) => (
+                  <option key={opt.label} value={opt.label}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">
+                  Class
+                </label>
+                <select
+                  value={className}
+                  onChange={(e) => setClassName(e.target.value)}
+                  className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white"
+                >
+                  {CLASS_LIST.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">
+                  Section
+                </label>
+                <select
+                  value={section}
+                  onChange={(e) => setSection(e.target.value)}
+                  className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white"
+                >
+                  {SECTIONS.map((s) => (
+                    <option key={s} value={s}>
+                      Sec {s}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
+
           <div>
             <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">Date</label>
             <input
@@ -206,9 +292,14 @@ export function AttendanceMarking({ defaultClass = 'Class 8', onToast }: Attenda
                   <tr key={st.studentId} className="hover:bg-slate-50/70">
                     <td className="py-3 px-4 font-extrabold text-[#1E3A8A]">#{st.rollNo}</td>
                     <td className="py-3 px-4">
-                      <div className="font-bold text-slate-900">{st.name}</div>
-                      <div className="text-xs text-slate-500">
-                        {st.admissionNo} • S/o {st.fatherName}
+                      <div className="flex items-center gap-3">
+                        <ProfileAvatar name={st.name} photo={st.profilePhoto} size="sm" />
+                        <div>
+                          <div className="font-bold text-slate-900">{st.name}</div>
+                          <div className="text-xs text-slate-500">
+                            {st.admissionNo} • S/o {st.fatherName}
+                          </div>
+                        </div>
                       </div>
                     </td>
                     <td className="py-3 px-4">
