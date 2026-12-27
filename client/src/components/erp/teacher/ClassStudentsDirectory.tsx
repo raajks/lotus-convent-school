@@ -3,7 +3,7 @@ import { Eye, Lock, Search } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
 import { useAuth } from '../../../context/AuthContext';
 import { CLASS_LIST, SECTIONS } from '../../../lib/constants';
-import { Student } from '../../../types';
+import { AttendanceClassOption, Student } from '../../../types';
 import { StudentProfileModal } from '../PersonProfileModals';
 import { ErpTableRowsSkeleton } from '../../common/ErpSkeleton';
 import { ProfileAvatar } from '../../common/ProfileAvatar';
@@ -17,11 +17,17 @@ export function ClassStudentsDirectory({
 }) {
   const { user } = useAuth();
   const isTeacher = user?.role === 'teacher';
-  const allowedClasses = user?.allowedClasses || [];
+  const [serverAllowed, setServerAllowed] = useState<AttendanceClassOption[] | null>(null);
+  const allowedClasses = useMemo<AttendanceClassOption[]>(
+    () => serverAllowed ?? user?.allowedClasses ?? [],
+    [serverAllowed, user?.allowedClasses]
+  );
 
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedScope, setSelectedScope] = useState<string>('ALL_ASSIGNED');
+  const [selectedScope, setSelectedScope] = useState<string>(
+    allowedClasses[0]?.label || 'ALL_ASSIGNED'
+  );
   const [classFilter, setClassFilter] = useState(defaultClass || 'All');
   const [sectionFilter, setSectionFilter] = useState('All');
   const [search, setSearch] = useState('');
@@ -31,21 +37,17 @@ export function ClassStudentsDirectory({
     if (!isTeacher) return;
     if (allowedClasses.length === 1) {
       setSelectedScope(allowedClasses[0].label);
-    } else if (
-      selectedScope !== 'ALL_ASSIGNED' &&
-      !allowedClasses.some((c) => c.label === selectedScope)
-    ) {
-      setSelectedScope('ALL_ASSIGNED');
+    } else if (allowedClasses.length > 1) {
+      if (
+        selectedScope !== 'ALL_ASSIGNED' &&
+        !allowedClasses.some((c) => c.label === selectedScope)
+      ) {
+        setSelectedScope('ALL_ASSIGNED');
+      }
     }
   }, [isTeacher, allowedClasses, selectedScope]);
 
   const loadRoster = useCallback(async () => {
-    if (isTeacher && allowedClasses.length === 0) {
-      setStudents([]);
-      setLoading(false);
-      return;
-    }
-
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -61,17 +63,25 @@ export function ClassStudentsDirectory({
         if (classFilter !== 'All') params.set('className', classFilter);
         if (sectionFilter !== 'All') params.set('section', sectionFilter);
       }
-      const res = await apiRequest<{ students: Student[] }>(`/teacher/students?${params.toString()}`);
-      setStudents(res.students);
+      const res = await apiRequest<{
+        students: Student[];
+        allowedClasses?: AttendanceClassOption[];
+      }>(`/teacher/students?${params.toString()}`);
+      if (isTeacher && Array.isArray(res.allowedClasses)) {
+        setServerAllowed(res.allowedClasses);
+      }
+      setStudents(res.students || []);
     } catch (err) {
-      onToast('error', err instanceof Error ? err.message : 'Failed to load student profiles');
+      if (!(isTeacher && allowedClasses.length === 0)) {
+        onToast('error', err instanceof Error ? err.message : 'Failed to load student profiles');
+      }
     } finally {
       setLoading(false);
     }
   }, [isTeacher, allowedClasses, selectedScope, classFilter, sectionFilter, onToast]);
 
   useEffect(() => {
-    loadRoster();
+    void loadRoster();
   }, [loadRoster]);
 
   const filtered = useMemo(() => {
@@ -86,7 +96,7 @@ export function ClassStudentsDirectory({
     );
   }, [search, students]);
 
-  if (isTeacher && allowedClasses.length === 0) {
+  if (isTeacher && !loading && allowedClasses.length === 0) {
     return (
       <div className="bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center space-y-2">
         <Lock className="w-8 h-8 text-amber-600 mx-auto" />
@@ -113,25 +123,22 @@ export function ClassStudentsDirectory({
         </div>
 
         {isTeacher ? (
-          allowedClasses.length === 1 ? (
-            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-50 border border-blue-200 text-[#1E3A8A] text-sm font-extrabold">
-              <Lock className="w-3.5 h-3.5 text-[#F59E0B]" />
-              <span>{allowedClasses[0].label} (Assigned Class)</span>
-            </div>
-          ) : (
-            <select
-              value={selectedScope}
-              onChange={(e) => setSelectedScope(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white"
-            >
-              <option value="ALL_ASSIGNED">All My Assigned Classes ({allowedClasses.length})</option>
-              {allowedClasses.map((cls) => (
-                <option key={cls.label} value={cls.label}>
-                  {cls.label}
-                </option>
-              ))}
-            </select>
-          )
+          <select
+            value={selectedScope}
+            onChange={(e) => setSelectedScope(e.target.value)}
+            className="px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50 text-[#1E3A8A] text-sm font-extrabold"
+          >
+            {allowedClasses.length > 1 && (
+              <option value="ALL_ASSIGNED">
+                All Assigned Classes ({allowedClasses.length})
+              </option>
+            )}
+            {allowedClasses.map((cls) => (
+              <option key={cls.label} value={cls.label}>
+                {cls.label}{cls.isClassTeacher ? ' (Class Teacher)' : ''}
+              </option>
+            ))}
+          </select>
         ) : (
           <>
             <select

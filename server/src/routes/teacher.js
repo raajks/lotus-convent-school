@@ -288,6 +288,7 @@ router.get('/attendance', async (req, res) => {
       date,
       className,
       section,
+      allowedClasses: allowedAttendanceClasses,
       allowedAttendanceClasses,
       alreadyMarked: Boolean(existing),
       markedByName: existing?.markedByName || null,
@@ -736,6 +737,7 @@ router.get('/timetable', async (req, res) => {
     return res.json({
       teacher,
       allowedClasses: scope.allowedClasses,
+      allowedSubjects: scope.allowedSubjects,
       mySchedule,
       classTimetables: scopedClassTimetables,
     });
@@ -753,9 +755,11 @@ router.get('/behaviour', async (req, res) => {
     let section = req.query.section || 'A';
     const term = req.query.term || 'Term 2 (Oct–Mar)';
 
+    let allowedClassesPayload = undefined;
     if (req.user.role === 'teacher') {
       const teacher = await resolveTeacherDocForRequest(req.user);
       const scope = await resolveTeacherScope(teacher);
+      allowedClassesPayload = scope.allowedClasses;
       if (scope.allowedClasses.length === 0) {
         return res.status(403).json({
           message: 'No classes are assigned to your profile for behaviour evaluations.',
@@ -788,7 +792,13 @@ router.get('/behaviour', async (req, res) => {
       report: reportMap.get(String(s._id)) || null,
     }));
 
-    return res.json({ className, section, term, rows });
+    return res.json({
+      className,
+      section,
+      term,
+      rows,
+      ...(allowedClassesPayload ? { allowedClasses: allowedClassesPayload } : {}),
+    });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to load behaviour reports.', error: error.message });
   }

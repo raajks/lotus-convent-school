@@ -232,25 +232,20 @@ export function TeacherNoticeBoard({ onToast }: TeacherNoticeBoardProps) {
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">Assigned Class Scope</label>
                 {isTeacher ? (
-                  allowedClasses.length === 1 ? (
-                    <div className="inline-flex w-full items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 text-[#1E3A8A] text-xs font-extrabold">
-                      <Lock className="w-3.5 h-3.5 text-[#F59E0B]" />
-                      <span>{allowedClasses[0].label}</span>
-                    </div>
-                  ) : (
-                    <select
-                      value={targetClass}
-                      onChange={(e) => setTargetClass(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white font-bold"
-                    >
+                  <select
+                    value={targetClass}
+                    onChange={(e) => setTargetClass(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-blue-200 bg-blue-50 text-[#1E3A8A] text-sm font-extrabold"
+                  >
+                    {allowedClasses.length > 1 && (
                       <option value="All My Classes">All My Assigned Classes</option>
-                      {allowedClasses.map((c) => (
-                        <option key={c.label} value={c.label}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </select>
-                  )
+                    )}
+                    {allowedClasses.map((c) => (
+                      <option key={c.label} value={c.label}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
                 ) : (
                   <select
                     value={targetClass}

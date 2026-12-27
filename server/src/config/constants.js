@@ -123,22 +123,31 @@ export function parseClassSectionLabel(raw) {
 }
 
 /**
- * Resolves the exact class-section(s) a teacher is authorized to mark attendance for.
- * Prioritizes classTeacherOf; falls back to assignedClasses only when not a Class Teacher.
+ * Resolves every class-section assigned to a teacher for attendance marking
+ * (union of classTeacherOf + assignedClasses, zero unassigned classes).
  */
 export function getTeacherAttendanceClasses(teacher) {
   if (!teacher) return [];
-  const primary = parseClassSectionLabel(teacher.classTeacherOf);
-  if (primary) return [primary];
+  const byLabel = new Map();
 
-  const seen = new Set();
-  const list = [];
+  const primary = parseClassSectionLabel(teacher.classTeacherOf);
+  if (primary) {
+    byLabel.set(primary.label, { ...primary, isClassTeacher: true });
+  }
+
   for (const item of teacher.assignedClasses || []) {
     const parsed = parseClassSectionLabel(item);
-    if (parsed && !seen.has(parsed.label)) {
-      seen.add(parsed.label);
-      list.push(parsed);
-    }
+    if (!parsed) continue;
+    const existing = byLabel.get(parsed.label);
+    byLabel.set(parsed.label, {
+      ...parsed,
+      isClassTeacher: existing ? existing.isClassTeacher : false,
+    });
   }
-  return list;
+
+  return Array.from(byLabel.values()).sort((a, b) => {
+    const clsDiff = CLASS_LIST.indexOf(a.className) - CLASS_LIST.indexOf(b.className);
+    if (clsDiff !== 0) return clsDiff;
+    return SECTIONS.indexOf(a.section) - SECTIONS.indexOf(b.section);
+  });
 }

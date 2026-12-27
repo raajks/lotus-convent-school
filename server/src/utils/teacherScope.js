@@ -121,25 +121,31 @@ export async function resolveTeacherScope(teacher) {
       parseClassSectionLabel(teacher.classTeacherOf)?.label === cls.label,
   }));
 
+  const hasExplicitSubjectsArray = Array.isArray(teacher.subjects);
   const teacherSubjectNames = (teacher.subjects || [])
     .map((s) => String(s).trim())
     .filter(Boolean);
 
-  const subjectLookupClauses = [{ assignedTeacherIds: teacher._id }];
-  if (teacherSubjectNames.length > 0) {
-    subjectLookupClauses.push({
-      name: {
-        $in: teacherSubjectNames.map((name) => new RegExp(`^${escapeRegex(name)}$`, 'i')),
-      },
-    });
+  let matchedSubjectDocs = [];
+  if (hasExplicitSubjectsArray) {
+    if (teacherSubjectNames.length > 0) {
+      matchedSubjectDocs = await Subject.find({
+        isActive: true,
+        name: {
+          $in: teacherSubjectNames.map((name) => new RegExp(`^${escapeRegex(name)}$`, 'i')),
+        },
+      })
+        .sort({ name: 1 })
+        .lean();
+    }
+  } else {
+    matchedSubjectDocs = await Subject.find({
+      isActive: true,
+      assignedTeacherIds: teacher._id,
+    })
+      .sort({ name: 1 })
+      .lean();
   }
-
-  const matchedSubjectDocs = await Subject.find({
-    isActive: true,
-    $or: subjectLookupClauses,
-  })
-    .sort({ name: 1 })
-    .lean();
 
   const subjectMap = new Map();
   const allowedClassNames = Array.from(new Set(allowedClasses.map((c) => c.className)));

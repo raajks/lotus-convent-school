@@ -22,9 +22,10 @@ const TERMS = ['Term 2 (Oct–Mar)', 'Term 1 (Apr–Sep)', 'Monthly Review'] as 
 export function BehaviourManager({ defaultClass = 'Class 8', onToast }: BehaviourManagerProps) {
   const { user } = useAuth();
   const isTeacher = user?.role === 'teacher';
+  const [serverAllowed, setServerAllowed] = useState<AttendanceClassOption[] | null>(null);
   const allowedClasses = useMemo<AttendanceClassOption[]>(
-    () => user?.allowedClasses || [],
-    [user?.allowedClasses]
+    () => serverAllowed ?? user?.allowedClasses ?? [],
+    [serverAllowed, user?.allowedClasses]
   );
 
   const [className, setClassName] = useState(
@@ -66,19 +67,34 @@ export function BehaviourManager({ defaultClass = 'Class 8', onToast }: Behaviou
   }, [isTeacher, allowedClasses, className, section]);
 
   const loadBehaviour = useCallback(async () => {
-    if (isTeacher && (!className || allowedClasses.length === 0)) {
-      setRows([]);
-      setLoading(false);
-      return;
-    }
     setLoading(true);
     try {
-      const res = await apiRequest<{ rows: BehaviourRow[] }>(
-        `/teacher/behaviour?className=${encodeURIComponent(className)}&section=${section}&term=${encodeURIComponent(term)}`
-      );
-      setRows(res.rows);
+      const params = new URLSearchParams({ term });
+      if (className) {
+        params.set('className', className);
+        params.set('section', section || 'A');
+      }
+      const res = await apiRequest<{
+        className: string;
+        section: string;
+        rows: BehaviourRow[];
+        allowedClasses?: AttendanceClassOption[];
+      }>(`/teacher/behaviour?${params.toString()}`);
+      if (isTeacher && Array.isArray(res.allowedClasses)) {
+        setServerAllowed(res.allowedClasses);
+      }
+      if (res.className && res.className !== className) {
+        setClassName(res.className);
+      }
+      if (res.section && res.section !== section) {
+        setSection(res.section);
+      }
+      setRows(res.rows || []);
     } catch (err) {
-      onToast('error', err instanceof Error ? err.message : 'Failed to load behaviour reports');
+      setRows([]);
+      if (!(isTeacher && allowedClasses.length === 0)) {
+        onToast('error', err instanceof Error ? err.message : 'Failed to load behaviour reports');
+      }
     } finally {
       setLoading(false);
     }
@@ -130,7 +146,7 @@ export function BehaviourManager({ defaultClass = 'Class 8', onToast }: Behaviou
     }
   };
 
-  if (isTeacher && allowedClasses.length === 0) {
+  if (isTeacher && !loading && allowedClasses.length === 0) {
     return (
       <div className="bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center space-y-2">
         <Lock className="w-8 h-8 text-amber-600 mx-auto" />
@@ -147,30 +163,23 @@ export function BehaviourManager({ defaultClass = 'Class 8', onToast }: Behaviou
       <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
           {isTeacher ? (
-            allowedClasses.length === 1 ? (
-              <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-50 border border-blue-200 text-[#1E3A8A] text-sm font-extrabold">
-                <Lock className="w-3.5 h-3.5 text-[#F59E0B]" />
-                <span>{allowedClasses[0].label}</span>
-              </div>
-            ) : (
-              <select
-                value={`${className}-${section}`}
-                onChange={(e) => {
-                  const chosen = allowedClasses.find((c) => c.label === e.target.value);
-                  if (chosen) {
-                    setClassName(chosen.className);
-                    setSection(chosen.section);
-                  }
-                }}
-                className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white"
-              >
-                {allowedClasses.map((c) => (
-                  <option key={c.label} value={c.label}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-            )
+            <select
+              value={className ? `${className}-${section}` : ''}
+              onChange={(e) => {
+                const chosen = allowedClasses.find((c) => c.label === e.target.value);
+                if (chosen) {
+                  setClassName(chosen.className);
+                  setSection(chosen.section);
+                }
+              }}
+              className="px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50 text-[#1E3A8A] text-sm font-extrabold"
+            >
+              {allowedClasses.map((c) => (
+                <option key={c.label} value={c.label}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
           ) : (
             <>
               <select
