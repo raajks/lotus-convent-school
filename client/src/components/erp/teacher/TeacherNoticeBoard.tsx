@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Bell, Megaphone, Pin, Send, Trash2, Users } from 'lucide-react';
+import { Bell, Lock, Megaphone, Pin, Send, Trash2, Users } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
+import { useAuth } from '../../../context/AuthContext';
 import { CLASS_LIST, SECTIONS } from '../../../lib/constants';
-import { Notice } from '../../../types';
+import { AttendanceClassOption, Notice } from '../../../types';
 import { ErpCardGridSkeleton } from '../../common/ErpSkeleton';
 
 interface TeacherNoticeBoardProps {
@@ -10,16 +11,28 @@ interface TeacherNoticeBoardProps {
 }
 
 export function TeacherNoticeBoard({ onToast }: TeacherNoticeBoardProps) {
+  const { user } = useAuth();
+  const isTeacher = user?.role === 'teacher';
+
   const [subTab, setSubTab] = useState<'faculty' | 'studentMessages'>('faculty');
   const [facultyNotices, setFacultyNotices] = useState<Notice[]>([]);
   const [studentNotices, setStudentNotices] = useState<Notice[]>([]);
+  const [allowedClasses, setAllowedClasses] = useState<AttendanceClassOption[]>(
+    user?.allowedClasses || []
+  );
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
 
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [targetAudience, setTargetAudience] = useState<'Students' | 'Parents' | 'All'>('Students');
-  const [targetClass, setTargetClass] = useState('All Classes');
+  const [targetClass, setTargetClass] = useState(
+    isTeacher
+      ? user?.allowedClasses?.length === 1
+        ? user.allowedClasses[0].label
+        : 'All My Classes'
+      : 'All Classes'
+  );
   const [priority, setPriority] = useState<'Normal' | 'Important' | 'Urgent'>('Normal');
 
   const loadNotices = useCallback(async () => {
@@ -28,15 +41,23 @@ export function TeacherNoticeBoard({ onToast }: TeacherNoticeBoardProps) {
       const res = await apiRequest<{
         facultyNotices: Notice[];
         studentNotices: Notice[];
+        allowedClasses?: AttendanceClassOption[];
       }>('/teacher/notices');
       setFacultyNotices(res.facultyNotices || []);
       setStudentNotices(res.studentNotices || []);
+      if (isTeacher) {
+        const nextAllowed = res.allowedClasses || user?.allowedClasses || [];
+        setAllowedClasses(nextAllowed);
+        if (nextAllowed.length === 1) {
+          setTargetClass(nextAllowed[0].label);
+        }
+      }
     } catch (err) {
       onToast('error', err instanceof Error ? err.message : 'Failed to load notices');
     } finally {
       setLoading(false);
     }
-  }, [onToast]);
+  }, [isTeacher, onToast, user?.allowedClasses]);
 
   useEffect(() => {
     loadNotices();
@@ -53,7 +74,8 @@ export function TeacherNoticeBoard({ onToast }: TeacherNoticeBoardProps) {
           title: title.trim(),
           content: content.trim(),
           targetAudience,
-          targetClass: targetClass === 'All Classes' ? '' : targetClass,
+          targetClass:
+            targetClass === 'All Classes' || targetClass === 'All My Classes' ? '' : targetClass,
           priority,
         }),
       });
@@ -109,7 +131,7 @@ export function TeacherNoticeBoard({ onToast }: TeacherNoticeBoardProps) {
             }`}
           >
             <Megaphone className="w-4 h-4 text-[#F59E0B]" />
-            <span>Messages for Students &amp; Parents ({studentNotices.length})</span>
+            <span>My Class Messages ({studentNotices.length})</span>
           </button>
         </div>
       </div>
@@ -161,6 +183,14 @@ export function TeacherNoticeBoard({ onToast }: TeacherNoticeBoardProps) {
             ))
           )}
         </div>
+      ) : isTeacher && allowedClasses.length === 0 ? (
+        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center space-y-2">
+          <Lock className="w-8 h-8 text-amber-600 mx-auto" />
+          <h3 className="font-extrabold text-amber-950 text-base">No Classes Assigned</h3>
+          <p className="text-xs sm:text-sm text-amber-800 max-w-md mx-auto">
+            Assign at least one class in your faculty profile (via Principal Office) before messaging students or parents.
+          </p>
+        </div>
       ) : (
         <div className="grid lg:grid-cols-12 gap-6">
           <form
@@ -169,7 +199,7 @@ export function TeacherNoticeBoard({ onToast }: TeacherNoticeBoardProps) {
           >
             <h3 className="text-base font-extrabold text-[#1E3A8A] flex items-center gap-2">
               <Users className="w-4 h-4 text-[#F59E0B]" />
-              <span>Send Message to Students / Parents</span>
+              <span>Send Message to Assigned Class</span>
             </h3>
 
             <div>
@@ -200,21 +230,41 @@ export function TeacherNoticeBoard({ onToast }: TeacherNoticeBoardProps) {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Class Scope</label>
-                <select
-                  value={targetClass}
-                  onChange={(e) => setTargetClass(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
-                >
-                  <option value="All Classes">All Classes</option>
-                  {CLASS_LIST.flatMap((c) =>
-                    SECTIONS.map((s) => `${c}-${s}`)
-                  ).map((label) => (
-                    <option key={label} value={label}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Assigned Class Scope</label>
+                {isTeacher ? (
+                  allowedClasses.length === 1 ? (
+                    <div className="inline-flex w-full items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 text-[#1E3A8A] text-xs font-extrabold">
+                      <Lock className="w-3.5 h-3.5 text-[#F59E0B]" />
+                      <span>{allowedClasses[0].label}</span>
+                    </div>
+                  ) : (
+                    <select
+                      value={targetClass}
+                      onChange={(e) => setTargetClass(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white font-bold"
+                    >
+                      <option value="All My Classes">All My Assigned Classes</option>
+                      {allowedClasses.map((c) => (
+                        <option key={c.label} value={c.label}>
+                          {c.label}
+                        </option>
+                      ))}
+                    </select>
+                  )
+                ) : (
+                  <select
+                    value={targetClass}
+                    onChange={(e) => setTargetClass(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                  >
+                    <option value="All Classes">All Classes</option>
+                    {CLASS_LIST.flatMap((c) => SECTIONS.map((s) => `${c}-${s}`)).map((label) => (
+                      <option key={label} value={label}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
             </div>
 
@@ -256,7 +306,7 @@ export function TeacherNoticeBoard({ onToast }: TeacherNoticeBoardProps) {
           <div className="lg:col-span-7 space-y-3">
             {studentNotices.length === 0 ? (
               <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
-                No teacher messages posted yet.
+                No class messages posted by you yet.
               </div>
             ) : (
               studentNotices.map((n) => (

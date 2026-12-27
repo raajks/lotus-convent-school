@@ -4,6 +4,7 @@ export interface AttendanceClassOption {
   className: string;
   section: string;
   label: string;
+  isClassTeacher?: boolean;
 }
 
 export interface Student {
@@ -51,7 +52,9 @@ export interface AuthUser {
   phone?: string;
   address?: string;
   profilePhoto?: string;
+  allowedClasses?: AttendanceClassOption[];
   allowedAttendanceClasses?: AttendanceClassOption[];
+  allowedSubjects?: string[];
   studentProfile?: Student;
   teacherProfile?: Teacher;
 }

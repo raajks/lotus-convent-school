@@ -5,7 +5,7 @@ import Student from '../models/Student.js';
 import Teacher from '../models/Teacher.js';
 import { authenticate } from '../middleware/auth.js';
 import { uploadGalleryImage } from '../middleware/upload.js';
-import { getTeacherAttendanceClasses } from '../config/constants.js';
+import { resolveTeacherScope } from '../utils/teacherScope.js';
 import {
   buildBlockedPayload,
   checkPlatformLock,
@@ -83,9 +83,16 @@ export async function buildUserPayload(user) {
   if (user.role === 'teacher') {
     const tr = await resolveTeacherForUser(user);
     if (tr) {
+      const scope = await resolveTeacherScope(tr);
       payload.teacherProfile = tr.toObject();
       payload.profilePhoto = tr.profilePhoto || payload.profilePhoto || '';
-      payload.allowedAttendanceClasses = getTeacherAttendanceClasses(tr);
+      payload.allowedClasses = scope.allowedClasses;
+      payload.allowedAttendanceClasses = scope.allowedAttendanceClasses;
+      payload.allowedSubjects = scope.allowedSubjects;
+    } else {
+      payload.allowedClasses = [];
+      payload.allowedAttendanceClasses = [];
+      payload.allowedSubjects = [];
     }
   }
   return payload;
@@ -311,15 +318,7 @@ router.put('/profile', authenticate, async (req, res) => {
       if (body.joiningDate !== undefined) {
         teacher.joiningDate = String(body.joiningDate).trim();
       }
-      if (body.subjects !== undefined) {
-        teacher.subjects = parseCommaList(body.subjects);
-      }
-      if (body.assignedClasses !== undefined) {
-        teacher.assignedClasses = parseCommaList(body.assignedClasses);
-      }
-      if (body.classTeacherOf !== undefined) {
-        teacher.classTeacherOf = String(body.classTeacherOf).trim() || 'None';
-      }
+      // Teaching subjects, assignedClasses & classTeacherOf are strictly Principal-controlled
       if (body.profilePhoto !== undefined) {
         teacher.profilePhoto = String(body.profilePhoto).trim();
         user.profilePhoto = teacher.profilePhoto;

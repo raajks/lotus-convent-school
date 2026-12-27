@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
-import { Award, Save } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Award, Lock, Save } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
+import { useAuth } from '../../../context/AuthContext';
 import { CLASS_LIST, DEFAULT_SUBJECTS, EXAM_TYPES, SECTIONS } from '../../../lib/constants';
-import { ExamResult, Student, SubjectItem, SubjectMark } from '../../../types';
+import { AttendanceClassOption, ExamResult, Student, SubjectItem, SubjectMark } from '../../../types';
 import { Modal } from '../../common/Modal';
 import { ErpTableRowsSkeleton } from '../../common/ErpSkeleton';
 
@@ -27,11 +28,24 @@ function previewGrade(pct: number): string {
 }
 
 export function MarksEntry({ onToast }: MarksEntryProps) {
-  const [className, setClassName] = useState('Class 8');
-  const [section, setSection] = useState('A');
+  const { user } = useAuth();
+  const isTeacher = user?.role === 'teacher';
+  const allowedClasses = useMemo<AttendanceClassOption[]>(
+    () => user?.allowedClasses || [],
+    [user?.allowedClasses]
+  );
+
+  const [className, setClassName] = useState(
+    isTeacher ? allowedClasses[0]?.className || '' : 'Class 8'
+  );
+  const [section, setSection] = useState(
+    isTeacher ? allowedClasses[0]?.section || 'A' : 'A'
+  );
   const [examType, setExamType] = useState<string>('Half-Yearly');
   const [rows, setRows] = useState<ResultRow[]>([]);
-  const [masterSubjects, setMasterSubjects] = useState<string[]>(DEFAULT_SUBJECTS);
+  const [allowedSubjects, setAllowedSubjects] = useState<string[]>(
+    isTeacher ? user?.allowedSubjects || [] : DEFAULT_SUBJECTS
+  );
   const [loading, setLoading] = useState(true);
 
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
@@ -39,48 +53,88 @@ export function MarksEntry({ onToast }: MarksEntryProps) {
   const [remarks, setRemarks] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const loadResults = async () => {
+  useEffect(() => {
+    if (!isTeacher) return;
+    if (allowedClasses.length === 0) {
+      setClassName('');
+      return;
+    }
+    const valid = allowedClasses.some((c) => c.className === className && c.section === section);
+    if (!valid) {
+      setClassName(allowedClasses[0].className);
+      setSection(allowedClasses[0].section);
+    }
+  }, [isTeacher, allowedClasses, className, section]);
+
+  useEffect(() => {
+    apiRequest<{ subjects: SubjectItem[]; allowedSubjects?: string[] }>('/teacher/subjects')
+      .then((res) => {
+        if (isTeacher) {
+          setAllowedSubjects(
+            res.allowedSubjects || (res.subjects || []).map((s) => s.name)
+          );
+        } else if (res.subjects?.length) {
+          setAllowedSubjects(res.subjects.map((s) => s.name));
+        }
+      })
+      .catch(() => {});
+  }, [isTeacher]);
+
+  const loadResults = useCallback(async () => {
+    if (isTeacher && (!className || allowedClasses.length === 0)) {
+      setRows([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
-      const res = await apiRequest<{ rows: ResultRow[] }>(
+      const res = await apiRequest<{
+        rows: ResultRow[];
+        allowedSubjects?: string[];
+      }>(
         `/teacher/results?className=${encodeURIComponent(className)}&section=${section}&examType=${encodeURIComponent(examType)}`
       );
-      setRows(res.rows);
+      setRows(res.rows || []);
+      if (isTeacher && Array.isArray(res.allowedSubjects)) {
+        setAllowedSubjects(res.allowedSubjects);
+      }
     } catch (err) {
       onToast('error', err instanceof Error ? err.message : 'Failed to load exam records');
     } finally {
       setLoading(false);
     }
-  };
+  }, [isTeacher, allowedClasses.length, className, section, examType, onToast]);
 
   useEffect(() => {
-    apiRequest<{ subjects: SubjectItem[] }>('/teacher/subjects')
-      .then((res) => {
-        if (res.subjects?.length) setMasterSubjects(res.subjects.map((s) => s.name));
-      })
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    loadResults();
-  }, [className, section, examType]);
+    void loadResults();
+  }, [loadResults]);
 
   const openEditor = (row: ResultRow) => {
     setEditingStudent(row.student);
     const defaultMax = examType === 'Unit Test' ? 25 : 100;
-    if (row.result && row.result.subjects.length > 0) {
-      setMarksForm(row.result.subjects.map((s) => ({ ...s })));
-      setRemarks(row.result.remarks || '');
-    } else {
-      setMarksForm(
-        masterSubjects.slice(0, 6).map((sub) => ({
-          subject: sub,
-          maxMarks: defaultMax,
-          obtainedMarks: Math.round(defaultMax * 0.8),
-        }))
-      );
-      setRemarks('Good academic progress.');
-    }
+    const savedByName = new Map(
+      (row.result?.subjects || []).map((s) => [s.subject.trim().toLowerCase(), s])
+    );
+
+    const editableSubjectNames = isTeacher
+      ? allowedSubjects
+      : row.result?.subjects?.length
+      ? row.result.subjects.map((s) => s.subject)
+      : allowedSubjects.slice(0, 6);
+
+    setMarksForm(
+      editableSubjectNames.map((subName) => {
+        const existing = savedByName.get(subName.trim().toLowerCase());
+        return existing
+          ? { ...existing }
+          : {
+              subject: subName,
+              maxMarks: defaultMax,
+              obtainedMarks: Math.round(defaultMax * 0.8),
+            };
+      })
+    );
+    setRemarks(row.result?.remarks || 'Good academic progress.');
   };
 
   const liveTotalMax = marksForm.reduce((s, x) => s + (Number(x.maxMarks) || 0), 0);
@@ -89,7 +143,7 @@ export function MarksEntry({ onToast }: MarksEntryProps) {
 
   const handleSaveMarks = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingStudent) return;
+    if (!editingStudent || marksForm.length === 0) return;
     setSaving(true);
     try {
       await apiRequest('/teacher/results', {
@@ -105,7 +159,7 @@ export function MarksEntry({ onToast }: MarksEntryProps) {
       });
       onToast('success', `Saved ${examType} marks for ${editingStudent.name}.`);
       setEditingStudent(null);
-      loadResults();
+      void loadResults();
     } catch (err) {
       onToast('error', err instanceof Error ? err.message : 'Failed to save marks');
     } finally {
@@ -113,32 +167,76 @@ export function MarksEntry({ onToast }: MarksEntryProps) {
     }
   };
 
+  if (isTeacher && (allowedClasses.length === 0 || allowedSubjects.length === 0)) {
+    return (
+      <div className="bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center space-y-2">
+        <Lock className="w-8 h-8 text-amber-600 mx-auto" />
+        <h3 className="font-extrabold text-amber-950 text-base">
+          Exam Marks Entry Locked
+        </h3>
+        <p className="text-xs sm:text-sm text-amber-800 max-w-md mx-auto">
+          Teachers can view and enter exam marks only for their assigned classes and subjects. Contact the Principal / Admin to update assignments.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
-          <select
-            value={className}
-            onChange={(e) => setClassName(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white"
-          >
-            {CLASS_LIST.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <select
-            value={section}
-            onChange={(e) => setSection(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white"
-          >
-            {SECTIONS.map((s) => (
-              <option key={s} value={s}>
-                Sec {s}
-              </option>
-            ))}
-          </select>
+          {isTeacher ? (
+            allowedClasses.length === 1 ? (
+              <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-50 border border-blue-200 text-[#1E3A8A] text-sm font-extrabold">
+                <Lock className="w-3.5 h-3.5 text-[#F59E0B]" />
+                <span>{allowedClasses[0].label}</span>
+              </div>
+            ) : (
+              <select
+                value={`${className}-${section}`}
+                onChange={(e) => {
+                  const chosen = allowedClasses.find((c) => c.label === e.target.value);
+                  if (chosen) {
+                    setClassName(chosen.className);
+                    setSection(chosen.section);
+                  }
+                }}
+                className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white"
+              >
+                {allowedClasses.map((c) => (
+                  <option key={c.label} value={c.label}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            )
+          ) : (
+            <>
+              <select
+                value={className}
+                onChange={(e) => setClassName(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white"
+              >
+                {CLASS_LIST.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={section}
+                onChange={(e) => setSection(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white"
+              >
+                {SECTIONS.map((s) => (
+                  <option key={s} value={s}>
+                    Sec {s}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+
           <select
             value={examType}
             onChange={(e) => setExamType(e.target.value)}
@@ -152,8 +250,10 @@ export function MarksEntry({ onToast }: MarksEntryProps) {
           </select>
         </div>
 
-        <div className="text-xs text-slate-500">
-          Automatic Total, Percentage & Grade Calculation enabled
+        <div className="text-xs text-slate-600 font-semibold">
+          {isTeacher
+            ? `Showing your assigned subject${allowedSubjects.length > 1 ? 's' : ''}: ${allowedSubjects.join(', ')}`
+            : 'Automatic Total, Percentage & Grade Calculation enabled'}
         </div>
       </div>
 
@@ -164,7 +264,9 @@ export function MarksEntry({ onToast }: MarksEntryProps) {
               <tr>
                 <th className="py-3.5 px-4">Roll #</th>
                 <th className="py-3.5 px-4">Student Name</th>
-                <th className="py-3.5 px-4">Total Marks</th>
+                <th className="py-3.5 px-4">
+                  {isTeacher ? 'Assigned Subject Marks' : 'Total Marks'}
+                </th>
                 <th className="py-3.5 px-4">Percentage</th>
                 <th className="py-3.5 px-4">Grade</th>
                 <th className="py-3.5 px-4 text-right">Marks Entry</th>
@@ -188,7 +290,22 @@ export function MarksEntry({ onToast }: MarksEntryProps) {
                       <div className="text-xs text-slate-500">{row.student.admissionNo}</div>
                     </td>
                     <td className="py-3 px-4 font-semibold">
-                      {row.result ? `${row.result.totalObtained} / ${row.result.totalMax}` : 'Not Entered'}
+                      {row.result ? (
+                        <div>
+                          <div>
+                            {row.result.totalObtained} / {row.result.totalMax}
+                          </div>
+                          {isTeacher && (
+                            <div className="text-[11px] text-slate-500">
+                              {row.result.subjects
+                                .map((s) => `${s.subject}: ${s.obtainedMarks}/${s.maxMarks}`)
+                                .join(', ')}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        'Not Entered'
+                      )}
                     </td>
                     <td className="py-3 px-4 font-bold text-[#1E3A8A]">
                       {row.result ? `${row.result.percentage}%` : '—'}

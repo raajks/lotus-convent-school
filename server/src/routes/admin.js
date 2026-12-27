@@ -26,6 +26,10 @@ import {
   computeStudentFeeSummary,
   toISODateString,
 } from '../config/constants.js';
+import {
+  removeTeacherFromSubjects,
+  syncSubjectsForTeacher,
+} from '../utils/teacherScope.js';
 
 const router = express.Router();
 
@@ -543,6 +547,7 @@ router.post('/teachers', async (req, res) => {
 
     teacher.userId = user._id;
     await teacher.save();
+    await syncSubjectsForTeacher(teacher._id, teacher.subjects);
 
     return res.status(201).json({ message: 'Teacher added successfully.', teacher });
   } catch (error) {
@@ -678,6 +683,10 @@ router.put('/teachers/:id', async (req, res) => {
       await existingTeacher.save();
     }
 
+    if (subjects !== undefined) {
+      await syncSubjectsForTeacher(existingTeacher._id, existingTeacher.subjects);
+    }
+
     return res.json({
       message: newPassword?.trim()
         ? 'Teacher profile & login password updated.'
@@ -696,6 +705,7 @@ router.delete('/teachers/:id', async (req, res) => {
     if (teacher.userId) {
       await User.findByIdAndDelete(teacher.userId);
     }
+    await removeTeacherFromSubjects(teacher._id);
     return res.json({ message: 'Teacher removed.' });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to delete teacher.', error: error.message });

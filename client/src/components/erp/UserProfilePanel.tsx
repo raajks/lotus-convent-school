@@ -23,7 +23,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { apiRequest } from '../../lib/api';
 import { fileToCompressedDataUrl } from '../../lib/imageUtils';
-import { CLASS_LIST, SCHOOL_META, SECTIONS } from '../../lib/constants';
+import { SCHOOL_META } from '../../lib/constants';
 import { AuthUser } from '../../types';
 import { SchoolLogo } from '../common/SchoolLogo';
 import { ProfileAvatar } from '../common/ProfileAvatar';
@@ -31,8 +31,6 @@ import { ProfileAvatar } from '../common/ProfileAvatar';
 interface UserProfilePanelProps {
   onToast?: (type: 'success' | 'error', text: string) => void;
 }
-
-const CLASS_SECTION_OPTIONS = CLASS_LIST.flatMap((c) => SECTIONS.map((s) => `${c}-${s}`));
 
 export function UserProfilePanel({ onToast }: UserProfilePanelProps) {
   const { user, updateUser } = useAuth();
@@ -142,9 +140,6 @@ export function UserProfilePanel({ onToast }: UserProfilePanelProps) {
               qualification,
               experienceYears,
               joiningDate,
-              subjects,
-              assignedClasses,
-              classTeacherOf,
             }
           : {
               name,
@@ -389,44 +384,22 @@ export function UserProfilePanel({ onToast }: UserProfilePanelProps) {
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]"
                 />
               </div>
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-bold text-slate-600 mb-1">
-                  Teaching Subjects (comma-separated)
-                </label>
-                <input
-                  type="text"
-                  value={subjects}
-                  onChange={(e) => setSubjects(e.target.value)}
-                  placeholder="Mathematics, Science"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">
-                  Assigned Classes (comma-separated)
-                </label>
-                <input
-                  type="text"
-                  value={assignedClasses}
-                  onChange={(e) => setAssignedClasses(e.target.value)}
-                  placeholder="Class 6-A, Class 7-A, Class 8-A"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Class Teacher Of</label>
-                <select
-                  value={classTeacherOf}
-                  onChange={(e) => setClassTeacherOf(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]"
-                >
-                  <option value="None">None (Subject Teacher)</option>
-                  {CLASS_SECTION_OPTIONS.map((clsSec) => (
-                    <option key={clsSec} value={clsSec}>
-                      {clsSec}
-                    </option>
-                  ))}
-                </select>
+              <div className="sm:col-span-2 rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5">
+                <div className="text-xs font-extrabold text-[#1E3A8A]">
+                  Principal-Assigned Scope (Read-Only)
+                </div>
+                <p className="text-[11px] text-slate-600">
+                  <strong>Subjects:</strong> {subjects || 'Not assigned yet'}
+                </p>
+                <p className="text-[11px] text-slate-600">
+                  <strong>Assigned Classes:</strong> {assignedClasses || 'Not assigned yet'}
+                </p>
+                <p className="text-[11px] text-slate-600">
+                  <strong>Class Teacher Of:</strong> {classTeacherOf || 'None'}
+                </p>
+                <p className="text-[10px] text-slate-400">
+                  Only Principal / Admin can change assigned classes or subjects.
+                </p>
               </div>
             </div>
           ) : (

@@ -417,7 +417,7 @@ const DEMO_TEACHERS = [
     email: 'rohit.rawal@lotusconventschool.in',
     phone: '9811220077',
     qualification: 'M.A. (History), B.P.Ed.',
-    subjects: ['Social Science', 'Physical Education'],
+    subjects: ['Social Studies', 'Physical Education'],
     assignedClasses: ['Class 3-A', 'Class 6-A', 'Class 7-A', 'Class 8-A'],
     classTeacherOf: 'Class 3-A',
     experienceYears: 5,

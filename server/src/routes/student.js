@@ -23,6 +23,19 @@ function resolveStudentModule(req) {
   return null;
 }
 
+function filterNoticesForStudent(notices, student) {
+  const label = `${student.className}-${student.section}`.toLowerCase();
+  return (notices || []).filter((n) => {
+    const raw = String(n.targetClass || '').trim();
+    if (!raw) return true;
+    return raw
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean)
+      .includes(label);
+  });
+}
+
 router.use(authenticate, authorize('student'), enforcePortalAndModule('student', resolveStudentModule));
 
 async function getStudentForUser(req) {
@@ -60,7 +73,7 @@ router.get('/dashboard', async (req, res) => {
         .lean(),
       Notice.find({ targetAudience: { $in: ['All', 'Students', 'Parents'] } })
         .sort({ isPinned: -1, createdAt: -1 })
-        .limit(6)
+        .limit(20)
         .lean(),
       ExamResult.find({ studentId: student._id }).sort({ createdAt: -1 }).lean(),
       BehaviourReport.find({ studentId: student._id }).sort({ createdAt: -1 }).lean(),
@@ -97,7 +110,7 @@ router.get('/dashboard', async (req, res) => {
       feeSummary,
       recentPayments: payments.slice(0, 3),
       recentHomework: homework,
-      notices,
+      notices: filterNoticesForStudent(notices, student).slice(0, 6),
       latestResult: results[0] || null,
       results,
       latestBehaviour: behaviourReports[0] || null,
@@ -211,7 +224,7 @@ router.get('/homework', async (req, res) => {
         .lean(),
     ]);
 
-    return res.json({ homework, notices });
+    return res.json({ homework, notices: filterNoticesForStudent(notices, student) });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to load homework & notices.', error: error.message });
   }

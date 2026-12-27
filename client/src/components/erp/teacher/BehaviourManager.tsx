@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
-import { ShieldCheck, Save } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Lock, Save, ShieldCheck } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
+import { useAuth } from '../../../context/AuthContext';
 import { CLASS_LIST, SECTIONS } from '../../../lib/constants';
-import { BehaviourReport, Student } from '../../../types';
+import { AttendanceClassOption, BehaviourReport, Student } from '../../../types';
 import { Modal } from '../../common/Modal';
 import { ErpTableRowsSkeleton } from '../../common/ErpSkeleton';
 
@@ -19,8 +20,19 @@ interface BehaviourManagerProps {
 const TERMS = ['Term 2 (Oct–Mar)', 'Term 1 (Apr–Sep)', 'Monthly Review'] as const;
 
 export function BehaviourManager({ defaultClass = 'Class 8', onToast }: BehaviourManagerProps) {
-  const [className, setClassName] = useState(defaultClass);
-  const [section, setSection] = useState('A');
+  const { user } = useAuth();
+  const isTeacher = user?.role === 'teacher';
+  const allowedClasses = useMemo<AttendanceClassOption[]>(
+    () => user?.allowedClasses || [],
+    [user?.allowedClasses]
+  );
+
+  const [className, setClassName] = useState(
+    isTeacher ? allowedClasses[0]?.className || '' : defaultClass
+  );
+  const [section, setSection] = useState(
+    isTeacher ? allowedClasses[0]?.section || 'A' : 'A'
+  );
   const [term, setTerm] = useState<string>('Term 2 (Oct–Mar)');
   const [rows, setRows] = useState<BehaviourRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,7 +52,25 @@ export function BehaviourManager({ defaultClass = 'Class 8', onToast }: Behaviou
     teacherRemarks: '',
   });
 
-  const loadBehaviour = async () => {
+  useEffect(() => {
+    if (!isTeacher) return;
+    if (allowedClasses.length === 0) {
+      setClassName('');
+      return;
+    }
+    const valid = allowedClasses.some((c) => c.className === className && c.section === section);
+    if (!valid) {
+      setClassName(allowedClasses[0].className);
+      setSection(allowedClasses[0].section);
+    }
+  }, [isTeacher, allowedClasses, className, section]);
+
+  const loadBehaviour = useCallback(async () => {
+    if (isTeacher && (!className || allowedClasses.length === 0)) {
+      setRows([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await apiRequest<{ rows: BehaviourRow[] }>(
@@ -52,11 +82,11 @@ export function BehaviourManager({ defaultClass = 'Class 8', onToast }: Behaviou
     } finally {
       setLoading(false);
     }
-  };
+  }, [isTeacher, allowedClasses.length, className, section, term, onToast]);
 
   useEffect(() => {
-    loadBehaviour();
-  }, [className, section, term]);
+    void loadBehaviour();
+  }, [loadBehaviour]);
 
   const openEditor = (row: BehaviourRow) => {
     setEditingStudent(row.student);
@@ -92,7 +122,7 @@ export function BehaviourManager({ defaultClass = 'Class 8', onToast }: Behaviou
       });
       onToast('success', `Behaviour report saved for ${editingStudent.name}.`);
       setEditingStudent(null);
-      loadBehaviour();
+      void loadBehaviour();
     } catch (err) {
       onToast('error', err instanceof Error ? err.message : 'Failed to save behaviour report');
     } finally {
@@ -100,32 +130,74 @@ export function BehaviourManager({ defaultClass = 'Class 8', onToast }: Behaviou
     }
   };
 
+  if (isTeacher && allowedClasses.length === 0) {
+    return (
+      <div className="bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center space-y-2">
+        <Lock className="w-8 h-8 text-amber-600 mx-auto" />
+        <h3 className="font-extrabold text-amber-950 text-base">No Classes Assigned</h3>
+        <p className="text-xs sm:text-sm text-amber-800 max-w-md mx-auto">
+          You can evaluate conduct only for students in classes assigned to you by the Principal / Admin.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
-          <select
-            value={className}
-            onChange={(e) => setClassName(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white"
-          >
-            {CLASS_LIST.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <select
-            value={section}
-            onChange={(e) => setSection(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white"
-          >
-            {SECTIONS.map((s) => (
-              <option key={s} value={s}>
-                Sec {s}
-              </option>
-            ))}
-          </select>
+          {isTeacher ? (
+            allowedClasses.length === 1 ? (
+              <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-50 border border-blue-200 text-[#1E3A8A] text-sm font-extrabold">
+                <Lock className="w-3.5 h-3.5 text-[#F59E0B]" />
+                <span>{allowedClasses[0].label}</span>
+              </div>
+            ) : (
+              <select
+                value={`${className}-${section}`}
+                onChange={(e) => {
+                  const chosen = allowedClasses.find((c) => c.label === e.target.value);
+                  if (chosen) {
+                    setClassName(chosen.className);
+                    setSection(chosen.section);
+                  }
+                }}
+                className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white"
+              >
+                {allowedClasses.map((c) => (
+                  <option key={c.label} value={c.label}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            )
+          ) : (
+            <>
+              <select
+                value={className}
+                onChange={(e) => setClassName(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white"
+              >
+                {CLASS_LIST.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={section}
+                onChange={(e) => setSection(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white"
+              >
+                {SECTIONS.map((s) => (
+                  <option key={s} value={s}>
+                    Sec {s}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+
           <select
             value={term}
             onChange={(e) => setTerm(e.target.value)}
@@ -152,7 +224,7 @@ export function BehaviourManager({ defaultClass = 'Class 8', onToast }: Behaviou
                 <th className="py-3.5 px-4">Roll #</th>
                 <th className="py-3.5 px-4">Student Name</th>
                 <th className="py-3.5 px-4">Conduct Grade</th>
-                <th className="py-3.5 px-4">Punctuality & Homework</th>
+                <th className="py-3.5 px-4">Punctuality &amp; Homework</th>
                 <th className="py-3.5 px-4 text-right">Action</th>
               </tr>
             </thead>
@@ -238,13 +310,13 @@ export function BehaviourManager({ defaultClass = 'Class 8', onToast }: Behaviou
               </select>
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">Uniform & Neatness</label>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Uniform &amp; Neatness</label>
               <select
                 value={form.uniformAndNeatness}
                 onChange={(e) => setForm({ ...form, uniformAndNeatness: e.target.value })}
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
               >
-                <option value="Neat & Proper">Neat & Proper</option>
+                <option value="Neat & Proper">Neat &amp; Proper</option>
                 <option value="Satisfactory">Satisfactory</option>
                 <option value="Needs Attention">Needs Attention</option>
               </select>
@@ -268,7 +340,7 @@ export function BehaviourManager({ defaultClass = 'Class 8', onToast }: Behaviou
                 onChange={(e) => setForm({ ...form, peerInteraction: e.target.value })}
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
               >
-                <option value="Helpful & Polite">Helpful & Polite</option>
+                <option value="Helpful & Polite">Helpful &amp; Polite</option>
                 <option value="Cooperative">Cooperative</option>
                 <option value="Reserved">Reserved</option>
                 <option value="Needs Guidance">Needs Guidance</option>
@@ -298,7 +370,7 @@ export function BehaviourManager({ defaultClass = 'Class 8', onToast }: Behaviou
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-xs font-bold text-slate-600 mb-1">Strengths & Positive Traits</label>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Strengths &amp; Positive Traits</label>
               <textarea
                 rows={2}
                 value={form.strengths}

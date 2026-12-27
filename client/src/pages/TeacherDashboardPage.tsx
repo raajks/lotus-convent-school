@@ -28,7 +28,7 @@ import { useSystemControl } from '../context/SystemControlContext';
 import { ServiceUnavailableView } from '../components/common/ServiceUnavailableView';
 
 export function TeacherDashboardPage() {
-  const { logout } = useAuth();
+  const { user, logout, refreshUser } = useAuth();
   const { getPortalBlock, getModuleBlock, refreshControl } = useSystemControl();
   const [activeTab, setActiveTab] = useState('overview');
   const [dashboard, setDashboard] = useState<TeacherDashboardData | null>(null);
@@ -52,6 +52,10 @@ export function TeacherDashboardPage() {
   }, [pushToast]);
 
   useEffect(() => {
+    void refreshUser();
+  }, []);
+
+  useEffect(() => {
     if (activeTab === 'overview') {
       loadDashboard();
     }
@@ -70,9 +74,11 @@ export function TeacherDashboardPage() {
   ];
 
   const defaultClass =
-    dashboard?.teacher?.classTeacherOf && dashboard.teacher.classTeacherOf !== 'None'
+    user?.allowedClasses?.[0]?.className ||
+    dashboard?.allowedClasses?.[0]?.className ||
+    (dashboard?.teacher?.classTeacherOf && dashboard.teacher.classTeacherOf !== 'None'
       ? dashboard.teacher.classTeacherOf.split('-')[0]
-      : 'Class 8';
+      : 'Class 8');
 
   const portalBlock = getPortalBlock('teacher');
   if (portalBlock) {

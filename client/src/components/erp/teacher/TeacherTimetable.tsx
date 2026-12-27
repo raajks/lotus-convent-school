@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Clock } from 'lucide-react';
+import { Clock, Lock } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
+import { useAuth } from '../../../context/AuthContext';
 import { TimetableDay, TimetablePeriod } from '../../../types';
 import { ErpCardGridSkeleton } from '../../common/ErpSkeleton';
 
@@ -10,6 +11,9 @@ interface MyScheduleDay {
 }
 
 export function TeacherTimetable() {
+  const { user } = useAuth();
+  const isTeacher = user?.role === 'teacher';
+
   const [mySchedule, setMySchedule] = useState<MyScheduleDay[]>([]);
   const [classTimetables, setClassTimetables] = useState<TimetableDay[]>([]);
   const [viewMode, setViewMode] = useState<'mine' | 'class'>('mine');
@@ -58,45 +62,55 @@ export function TeacherTimetable() {
             <Clock className="w-5 h-5 text-[#F59E0B]" /> Weekly Lecture Schedule
           </h3>
           <p className="text-xs text-slate-500">
-            Arranged by Principal Office — updates immediately across your schedule
+            {isTeacher
+              ? 'Shows strictly periods and classes assigned to your profile by Principal Office'
+              : 'Arranged by Principal Office — updates immediately across schedules'}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setViewMode('mine')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold ${
-              viewMode === 'mine' ? 'bg-[#1E3A8A] text-white' : 'bg-slate-100 text-slate-700'
-            }`}
-          >
-            My Assigned Lectures
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('class')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold ${
-              viewMode === 'class' ? 'bg-[#1E3A8A] text-white' : 'bg-slate-100 text-slate-700'
-            }`}
-          >
-            Class Timetable View
-          </button>
-          {viewMode === 'class' && classOptions.length > 0 && (
-            <select
-              value={selectedClassKey}
-              onChange={(e) => setSelectedClassKey(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white"
+
+        {isTeacher ? (
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-[#1E3A8A] text-xs font-extrabold">
+            <Lock className="w-3.5 h-3.5 text-[#F59E0B]" />
+            <span>My Assigned Lectures Only</span>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setViewMode('mine')}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold ${
+                viewMode === 'mine' ? 'bg-[#1E3A8A] text-white' : 'bg-slate-100 text-slate-700'
+              }`}
             >
-              {classOptions.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          )}
-        </div>
+              My Assigned Lectures
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('class')}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold ${
+                viewMode === 'class' ? 'bg-[#1E3A8A] text-white' : 'bg-slate-100 text-slate-700'
+              }`}
+            >
+              Class Timetable View
+            </button>
+            {viewMode === 'class' && classOptions.length > 0 && (
+              <select
+                value={selectedClassKey}
+                onChange={(e) => setSelectedClassKey(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white"
+              >
+                {classOptions.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        )}
       </div>
 
-      {viewMode === 'mine' ? (
+      {isTeacher || viewMode === 'mine' ? (
         <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
           {mySchedule.map((day) => (
             <div key={day.day} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">

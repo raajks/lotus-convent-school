@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Eye, Search } from 'lucide-react';
+import { Eye, Lock, Search } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
+import { useAuth } from '../../../context/AuthContext';
 import { CLASS_LIST, SECTIONS } from '../../../lib/constants';
 import { Student } from '../../../types';
 import { StudentProfileModal } from '../PersonProfileModals';
@@ -14,19 +15,52 @@ export function ClassStudentsDirectory({
   defaultClass?: string;
   onToast: (type: 'success' | 'error', text: string) => void;
 }) {
+  const { user } = useAuth();
+  const isTeacher = user?.role === 'teacher';
+  const allowedClasses = user?.allowedClasses || [];
+
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedScope, setSelectedScope] = useState<string>('ALL_ASSIGNED');
   const [classFilter, setClassFilter] = useState(defaultClass || 'All');
   const [sectionFilter, setSectionFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
 
+  useEffect(() => {
+    if (!isTeacher) return;
+    if (allowedClasses.length === 1) {
+      setSelectedScope(allowedClasses[0].label);
+    } else if (
+      selectedScope !== 'ALL_ASSIGNED' &&
+      !allowedClasses.some((c) => c.label === selectedScope)
+    ) {
+      setSelectedScope('ALL_ASSIGNED');
+    }
+  }, [isTeacher, allowedClasses, selectedScope]);
+
   const loadRoster = useCallback(async () => {
+    if (isTeacher && allowedClasses.length === 0) {
+      setStudents([]);
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     try {
       const params = new URLSearchParams();
-      if (classFilter !== 'All') params.set('className', classFilter);
-      if (sectionFilter !== 'All') params.set('section', sectionFilter);
+      if (isTeacher) {
+        if (selectedScope !== 'ALL_ASSIGNED') {
+          const picked = allowedClasses.find((c) => c.label === selectedScope);
+          if (picked) {
+            params.set('className', picked.className);
+            params.set('section', picked.section);
+          }
+        }
+      } else {
+        if (classFilter !== 'All') params.set('className', classFilter);
+        if (sectionFilter !== 'All') params.set('section', sectionFilter);
+      }
       const res = await apiRequest<{ students: Student[] }>(`/teacher/students?${params.toString()}`);
       setStudents(res.students);
     } catch (err) {
@@ -34,7 +68,7 @@ export function ClassStudentsDirectory({
     } finally {
       setLoading(false);
     }
-  }, [classFilter, sectionFilter, onToast]);
+  }, [isTeacher, allowedClasses, selectedScope, classFilter, sectionFilter, onToast]);
 
   useEffect(() => {
     loadRoster();
@@ -52,6 +86,18 @@ export function ClassStudentsDirectory({
     );
   }, [search, students]);
 
+  if (isTeacher && allowedClasses.length === 0) {
+    return (
+      <div className="bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center space-y-2">
+        <Lock className="w-8 h-8 text-amber-600 mx-auto" />
+        <h3 className="font-extrabold text-amber-950 text-base">No Classes Assigned</h3>
+        <p className="text-xs sm:text-sm text-amber-800 max-w-md mx-auto">
+          You can view student profiles only for classes assigned to you by the Principal / Admin.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center gap-3">
@@ -66,31 +112,55 @@ export function ClassStudentsDirectory({
           />
         </div>
 
-        <select
-          value={classFilter}
-          onChange={(e) => setClassFilter(e.target.value)}
-          className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium bg-white"
-        >
-          <option value="All">All Classes</option>
-          {CLASS_LIST.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
+        {isTeacher ? (
+          allowedClasses.length === 1 ? (
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-50 border border-blue-200 text-[#1E3A8A] text-sm font-extrabold">
+              <Lock className="w-3.5 h-3.5 text-[#F59E0B]" />
+              <span>{allowedClasses[0].label} (Assigned Class)</span>
+            </div>
+          ) : (
+            <select
+              value={selectedScope}
+              onChange={(e) => setSelectedScope(e.target.value)}
+              className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white"
+            >
+              <option value="ALL_ASSIGNED">All My Assigned Classes ({allowedClasses.length})</option>
+              {allowedClasses.map((cls) => (
+                <option key={cls.label} value={cls.label}>
+                  {cls.label}
+                </option>
+              ))}
+            </select>
+          )
+        ) : (
+          <>
+            <select
+              value={classFilter}
+              onChange={(e) => setClassFilter(e.target.value)}
+              className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium bg-white"
+            >
+              <option value="All">All Classes</option>
+              {CLASS_LIST.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
 
-        <select
-          value={sectionFilter}
-          onChange={(e) => setSectionFilter(e.target.value)}
-          className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium bg-white"
-        >
-          <option value="All">All Sections</option>
-          {SECTIONS.map((s) => (
-            <option key={s} value={s}>
-              Sec {s}
-            </option>
-          ))}
-        </select>
+            <select
+              value={sectionFilter}
+              onChange={(e) => setSectionFilter(e.target.value)}
+              className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium bg-white"
+            >
+              <option value="All">All Sections</option>
+              {SECTIONS.map((s) => (
+                <option key={s} value={s}>
+                  Sec {s}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -100,7 +170,7 @@ export function ClassStudentsDirectory({
               <tr>
                 <th className="py-3.5 px-4">Adm. No.</th>
                 <th className="py-3.5 px-4">Student Name</th>
-                <th className="py-3.5 px-4">Class & Roll</th>
+                <th className="py-3.5 px-4">Class &amp; Roll</th>
                 <th className="py-3.5 px-4">Father / Contact</th>
                 <th className="py-3.5 px-4">Village</th>
                 <th className="py-3.5 px-4 text-right">Profile</th>
@@ -112,7 +182,7 @@ export function ClassStudentsDirectory({
               ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-slate-500">
-                    No student profiles found for the selected filter.
+                    No student profiles found for your assigned classes.
                   </td>
                 </tr>
               ) : (
