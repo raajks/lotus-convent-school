@@ -4,7 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 
 export function usePortalBackHandler(options: {
   isHomeTab?: boolean;
-  homeRoute?: '/(admin)' | '/(director)' | '/(teacher)' | '/(student)';
+  homeRoute?: '/(student)';
   confirmExit?: boolean;
 }) {
   const { isHomeTab = false, homeRoute, confirmExit = true } = options;
@@ -21,7 +21,7 @@ export function usePortalBackHandler(options: {
         if (confirmExit) {
           Alert.alert(
             'Exit App',
-            'Do you want to exit Lotus Convent School ERP?',
+            'Do you want to exit the Lotus Convent School Student App?',
             [
               { text: 'Stay', style: 'cancel' },
               { text: 'Exit', style: 'destructive', onPress: () => BackHandler.exitApp() },

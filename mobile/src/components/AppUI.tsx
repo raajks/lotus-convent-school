@@ -10,9 +10,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { AlertCircle, ArrowLeft, Bell, Inbox, RefreshCw } from 'lucide-react-native';
+import { AlertCircle, ArrowLeft, Inbox, RefreshCw } from 'lucide-react-native';
 import { COLORS } from '@/constants/school';
-import { useMobileNotifications } from '@/context/MobileNotificationContext';
 
 interface AppHeaderProps {
   title: string;
@@ -50,64 +49,6 @@ export function AppHeader({ title, subtitle, onBack, rightElement }: AppHeaderPr
       </View>
       <View style={styles.headerGoldRule} />
     </SafeAreaView>
-  );
-}
-
-export function HeaderBellButton({
-  onPress,
-  hasUnread,
-}: {
-  onPress?: () => void;
-  hasUnread?: boolean;
-}) {
-  const { unreadCount, openBell } = useMobileNotifications();
-  const count = unreadCount;
-  const showDot = hasUnread ?? count > 0;
-
-  return (
-    <Pressable
-      onPress={onPress || openBell}
-      hitSlop={10}
-      style={({ pressed }) => [
-        {
-          width: 38,
-          height: 38,
-          borderRadius: 19,
-          backgroundColor: 'rgba(255,255,255,0.14)',
-          borderWidth: 1,
-          borderColor: 'rgba(255,255,255,0.2)',
-          alignItems: 'center',
-          justifyContent: 'center',
-        },
-        pressed && { opacity: 0.72 },
-      ]}
-    >
-      <Bell size={19} color={COLORS.white} />
-      {showDot || count > 0 ? (
-        <View
-          style={{
-            position: 'absolute',
-            top: 4,
-            right: 4,
-            minWidth: count > 0 ? 16 : 9,
-            height: count > 0 ? 16 : 9,
-            borderRadius: 9,
-            paddingHorizontal: count > 0 ? 3 : 0,
-            backgroundColor: '#E11D48',
-            borderWidth: 1.5,
-            borderColor: COLORS.navyDark,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          {count > 0 ? (
-            <Text style={{ fontSize: 9, fontWeight: '800', color: COLORS.white }}>
-              {count > 9 ? '9+' : count}
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
-    </Pressable>
   );
 }
 

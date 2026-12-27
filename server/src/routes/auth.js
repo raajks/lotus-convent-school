@@ -102,6 +102,10 @@ function isBlockedStudentWebClient(req) {
   return String(req.headers['x-client-platform'] || '').toLowerCase() === 'web';
 }
 
+function isBlockedStaffMobileClient(req) {
+  return String(req.headers['x-client-platform'] || '').toLowerCase() === 'mobile';
+}
+
 async function ensureDemoDirectorIfNeeded(rawLogin) {
   const normalized = rawLogin.toLowerCase();
   if (normalized !== 'director@lotusconventschool.in' && normalized !== 'dir-001') {
@@ -178,6 +182,13 @@ router.post('/login', async (req, res) => {
       });
     }
 
+    if (isBlockedStaffMobileClient(req) && user.role !== 'student') {
+      return res.status(403).json({
+        message:
+          'This Mobile App is exclusively for Students & Parents. Principal, Director, and Teachers please sign in on the Website ERP Portal.',
+      });
+    }
+
     const roleDash = getRoleDashboardRule(control, user.role);
     if (!roleDash.rule.enabled) {
       return res
@@ -203,6 +214,12 @@ router.get('/me', authenticate, async (req, res) => {
       return res.status(403).json({
         message:
           'Student & Parent access is available only on the Lotus Convent School Android Mobile App.',
+      });
+    }
+    if (isBlockedStaffMobileClient(req) && req.user.role !== 'student') {
+      return res.status(403).json({
+        message:
+          'This Mobile App is exclusively for Students & Parents. Please use the Website ERP Portal.',
       });
     }
     const control = await getSystemControlConfig();

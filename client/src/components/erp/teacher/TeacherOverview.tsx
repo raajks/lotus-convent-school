@@ -165,7 +165,7 @@ export function TeacherOverview({
                       Period {lec.periodNo}: {lec.subject}
                     </div>
                     <div className="text-xs text-slate-500">
-                      {lec.className}-{lec.section} • {lec.room || 'Classroom'}
+                      {lec.className}-{lec.section}
                     </div>
                   </div>
                   <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-[#1E3A8A] text-xs font-bold">

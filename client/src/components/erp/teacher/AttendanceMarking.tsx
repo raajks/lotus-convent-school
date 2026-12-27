@@ -79,7 +79,11 @@ export function AttendanceMarking({ defaultClass = 'Class 8', onToast }: Attenda
 
       const incomingAllowed = res.allowedAttendanceClasses || res.allowedClasses;
       if (isTeacher && Array.isArray(incomingAllowed)) {
-        setServerAllowed(incomingAllowed);
+        const nextKey = incomingAllowed.map((c) => c.label).join('|');
+        setServerAllowed((prev) => {
+          const prevKey = (prev || []).map((c) => c.label).join('|');
+          return prev !== null && prevKey === nextKey ? prev : incomingAllowed;
+        });
       }
       if (res.className && res.className !== className) {
         setClassName(res.className);

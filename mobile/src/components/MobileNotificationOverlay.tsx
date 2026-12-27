@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Bell, CheckCheck, Megaphone, Pin, Radio, UserPlus, X } from 'lucide-react-native';
+import { Bell, CheckCheck, Megaphone, Pin, Radio, X } from 'lucide-react-native';
 import { Badge } from '@/components/AppUI';
 import { COLORS } from '@/constants/school';
 import { useAuth } from '@/context/AuthContext';
@@ -13,7 +13,6 @@ export function MobileNotificationOverlay() {
   const { user } = useAuth();
   const {
     notices,
-    newEnquiries,
     unreadCount,
     bellOpen,
     openBell,
@@ -34,18 +33,14 @@ export function MobileNotificationOverlay() {
     }).start();
   }, [liveAlert, slideY]);
 
-  const openRoleNoticeBoard = () => {
+  const openNoticeBoard = () => {
     closeBell();
     if (!user) return;
-    if (user.role === 'admin') router.navigate('/(admin)/notices');
-    else if (user.role === 'director') router.navigate('/(director)/activity');
-    else if (user.role === 'teacher') router.navigate('/(teacher)/notices');
-    else router.navigate('/(student)/notifications');
+    router.navigate('/(student)/notifications');
   };
 
   return (
     <>
-      {/* Live Real-Time Toast Banner whenever a new Principal / Teacher notification arrives */}
       {liveAlert && user ? (
         <Animated.View
           pointerEvents="box-none"
@@ -66,8 +61,7 @@ export function MobileNotificationOverlay() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.toastBadge}>
-                LIVE • {liveAlert.senderRole === 'teacher' ? 'From Teacher' : 'From Principal'} (
-                {liveAlert.targetAudience === 'Teachers' ? 'Teachers Only' : liveAlert.targetAudience})
+                LIVE • {liveAlert.senderRole === 'teacher' ? 'From Teacher' : 'From Principal'}
               </Text>
               <Text style={styles.toastTitle} numberOfLines={1}>
                 {liveAlert.title}
@@ -83,7 +77,6 @@ export function MobileNotificationOverlay() {
         </Animated.View>
       ) : null}
 
-      {/* Top Bell Latest Notifications Drawer Modal */}
       <Modal visible={bellOpen} transparent animationType="slide" onRequestClose={closeBell}>
         <View style={styles.modalBackdrop}>
           <View style={[styles.sheet, { paddingBottom: Math.max(18, insets.bottom + 10) }]}>
@@ -98,7 +91,7 @@ export function MobileNotificationOverlay() {
                     <Radio size={13} color={COLORS.success} />
                   </View>
                   <Text style={styles.modalSub}>
-                    Real-time alerts from Principal &amp; Teachers
+                    School circulars &amp; teacher messages
                   </Text>
                 </View>
               </View>
@@ -120,27 +113,6 @@ export function MobileNotificationOverlay() {
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.feedList}>
-              {newEnquiries.length > 0 ? (
-                <View style={styles.enqGroup}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <UserPlus size={14} color={COLORS.danger} />
-                    <Text style={styles.enqGroupTitle}>
-                      New Admission Enquiries ({newEnquiries.length})
-                    </Text>
-                  </View>
-                  {newEnquiries.slice(0, 3).map((enq) => (
-                    <Pressable key={enq._id} onPress={openRoleNoticeBoard} style={styles.enqCard}>
-                      <Text style={styles.nTitle}>
-                        {enq.studentName} ({enq.applyingClass})
-                      </Text>
-                      <Text style={styles.nMeta}>
-                        Parent: {enq.parentName} • {enq.phone}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              ) : null}
-
               {notices.length === 0 ? (
                 <View style={styles.emptyBox}>
                   <Text style={styles.emptyTxt}>No notifications available yet.</Text>
@@ -152,10 +124,6 @@ export function MobileNotificationOverlay() {
                       <Badge
                         label={n.senderRole === 'teacher' ? 'From Teacher' : 'From Principal'}
                         tone={n.senderRole === 'teacher' ? 'gold' : 'navy'}
-                      />
-                      <Badge
-                        label={n.targetAudience === 'Teachers' ? 'Teachers Only' : n.targetAudience}
-                        tone={n.targetAudience === 'Teachers' ? 'warning' : 'neutral'}
                       />
                       {n.priority === 'Urgent' ? <Badge label="Urgent" tone="danger" /> : null}
                       {n.isPinned ? (
@@ -181,8 +149,8 @@ export function MobileNotificationOverlay() {
               )}
             </ScrollView>
 
-            <Pressable onPress={openRoleNoticeBoard} style={styles.fullPageBtn}>
-              <Text style={styles.fullPageBtnTxt}>Open Full Notice Board Page</Text>
+            <Pressable onPress={openNoticeBoard} style={styles.fullPageBtn}>
+              <Text style={styles.fullPageBtnTxt}>Open Full Notice Board</Text>
             </Pressable>
           </View>
         </View>
@@ -312,22 +280,6 @@ const styles = StyleSheet.create({
   feedList: {
     gap: 10,
     paddingBottom: 12,
-  },
-  enqGroup: {
-    backgroundColor: COLORS.dangerBg,
-    borderRadius: 14,
-    padding: 12,
-    gap: 8,
-  },
-  enqGroupTitle: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: COLORS.danger,
-  },
-  enqCard: {
-    backgroundColor: COLORS.white,
-    borderRadius: 10,
-    padding: 9,
   },
   emptyBox: {
     padding: 28,

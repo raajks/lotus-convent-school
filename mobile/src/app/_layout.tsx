@@ -41,9 +41,6 @@ function AppNavigator() {
         <Stack.Screen name="index" />
         <Stack.Screen name="login" />
         <Stack.Screen name="school-info" />
-        <Stack.Screen name="(admin)" options={{ animation: 'fade' }} />
-        <Stack.Screen name="(director)" options={{ animation: 'fade' }} />
-        <Stack.Screen name="(teacher)" options={{ animation: 'fade' }} />
         <Stack.Screen name="(student)" options={{ animation: 'fade' }} />
       </Stack>
       <MobileNotificationOverlay />

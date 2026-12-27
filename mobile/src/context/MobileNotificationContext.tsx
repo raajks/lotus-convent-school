@@ -3,11 +3,10 @@ import { AppState, AppStateStatus, Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { useAuth } from '@/context/AuthContext';
 import { notificationApi } from '@/services/api';
-import type { EnquiryItem, NoticeItem } from '@/types';
+import type { NoticeItem } from '@/types';
 
 interface MobileNotificationContextValue {
   notices: NoticeItem[];
-  newEnquiries: EnquiryItem[];
   unreadCount: number;
   bellOpen: boolean;
   openBell: () => void;
@@ -50,11 +49,11 @@ async function writeSeenTimestamp(key: string, value: number): Promise<void> {
 export function MobileNotificationProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const [notices, setNotices] = useState<NoticeItem[]>([]);
-  const [newEnquiries, setNewEnquiries] = useState<EnquiryItem[]>([]);
   const [lastSeenMs, setLastSeenMs] = useState<number>(() => Date.now() - 24 * 60 * 60 * 1000);
   const [bellOpen, setBellOpen] = useState(false);
   const [liveAlert, setLiveAlert] = useState<NoticeItem | null>(null);
 
+  const prevFingerprintRef = useRef<string>('');
   const prevTopNoticeIdRef = useRef<string | null>(null);
   const hydratedRef = useRef(false);
   const alertTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -62,8 +61,8 @@ export function MobileNotificationProvider({ children }: { children: React.React
   useEffect(() => {
     if (!user) {
       setNotices([]);
-      setNewEnquiries([]);
       setLiveAlert(null);
+      prevFingerprintRef.current = '';
       prevTopNoticeIdRef.current = null;
       hydratedRef.current = false;
       return;
@@ -86,8 +85,14 @@ export function MobileNotificationProvider({ children }: { children: React.React
     try {
       const res = await notificationApi.getFeed();
       const incoming = res.notices || [];
-      setNotices(incoming);
-      setNewEnquiries(res.newEnquiries || []);
+      const fingerprint = incoming
+        .map((n) => `${n._id}:${n.createdAt || ''}:${n.isPinned ? 1 : 0}`)
+        .join('|');
+
+      if (fingerprint !== prevFingerprintRef.current) {
+        prevFingerprintRef.current = fingerprint;
+        setNotices(incoming);
+      }
 
       const newest = incoming[0];
       if (newest) {
@@ -102,7 +107,7 @@ export function MobileNotificationProvider({ children }: { children: React.React
       }
       hydratedRef.current = true;
     } catch {
-      // Quiet background polling
+      // Quiet background sync
     }
   }, [user]);
 
@@ -110,14 +115,20 @@ export function MobileNotificationProvider({ children }: { children: React.React
     if (!user) return;
     hydratedRef.current = false;
     prevTopNoticeIdRef.current = null;
+    prevFingerprintRef.current = '';
+
+    let active = AppState.currentState === 'active';
     void fetchFeed();
 
     const timer = setInterval(() => {
-      void fetchFeed();
-    }, 5000);
+      if (active) {
+        void fetchFeed();
+      }
+    }, 6000);
 
     const sub = AppState.addEventListener('change', (state: AppStateStatus) => {
-      if (state === 'active') {
+      active = state === 'active';
+      if (active) {
         void fetchFeed();
       }
     });
@@ -138,34 +149,39 @@ export function MobileNotificationProvider({ children }: { children: React.React
     }
   }, [user]);
 
-  const unreadCount = useMemo(() => {
-    const nCount = notices.filter(
-      (n) => (n.createdAt ? new Date(n.createdAt).getTime() : 0) > lastSeenMs
-    ).length;
-    const eCount = newEnquiries.filter(
-      (e) => (e.createdAt ? new Date(e.createdAt).getTime() : 0) > lastSeenMs
-    ).length;
-    return nCount + eCount;
-  }, [lastSeenMs, newEnquiries, notices]);
+  const unreadCount = useMemo(
+    () =>
+      notices.filter(
+        (n) => (n.createdAt ? new Date(n.createdAt).getTime() : 0) > lastSeenMs
+      ).length,
+    [lastSeenMs, notices]
+  );
+
+  const openBell = useCallback(() => {
+    void fetchFeed();
+    setBellOpen(true);
+  }, [fetchFeed]);
+
+  const closeBell = useCallback(() => setBellOpen(false), []);
+  const dismissLiveAlert = useCallback(() => setLiveAlert(null), []);
+
+  const value = useMemo(
+    () => ({
+      notices,
+      unreadCount,
+      bellOpen,
+      openBell,
+      closeBell,
+      markAllRead,
+      liveAlert,
+      dismissLiveAlert,
+      refreshNow: fetchFeed,
+    }),
+    [bellOpen, closeBell, dismissLiveAlert, fetchFeed, liveAlert, markAllRead, notices, openBell, unreadCount]
+  );
 
   return (
-    <MobileNotificationContext.Provider
-      value={{
-        notices,
-        newEnquiries,
-        unreadCount,
-        bellOpen,
-        openBell: () => {
-          void fetchFeed();
-          setBellOpen(true);
-        },
-        closeBell: () => setBellOpen(false),
-        markAllRead,
-        liveAlert,
-        dismissLiveAlert: () => setLiveAlert(null),
-        refreshNow: fetchFeed,
-      }}
-    >
+    <MobileNotificationContext.Provider value={value}>
       {children}
     </MobileNotificationContext.Provider>
   );
@@ -176,7 +192,6 @@ export function useMobileNotifications(): MobileNotificationContextValue {
   if (!ctx) {
     return {
       notices: [],
-      newEnquiries: [],
       unreadCount: 0,
       bellOpen: false,
       openBell: () => {},

@@ -98,12 +98,6 @@ export default function StudentHomeScreen() {
   const st = data?.student;
   const attPct = data?.attendanceSummary?.percentage ?? 100;
   const latestPay = data?.recentPayments?.[0] || null;
-  const initials = (st?.name || 'LC')
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join('');
 
   const gridTiles: GridTile[] = [
     {

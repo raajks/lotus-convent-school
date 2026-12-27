@@ -199,7 +199,6 @@ export interface TimetablePeriod {
   subject: string;
   teacherId?: string;
   teacherName: string;
-  room?: string;
 }
 
 export interface TimetableDay {

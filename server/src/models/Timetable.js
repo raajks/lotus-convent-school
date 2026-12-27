@@ -8,7 +8,6 @@ const periodSchema = new mongoose.Schema(
     subject: { type: String, required: true, trim: true },
     teacherId: { type: mongoose.Schema.Types.ObjectId, ref: 'Teacher' },
     teacherName: { type: String, required: true, trim: true },
-    room: { type: String, trim: true, default: '' },
   },
   { _id: false }
 );

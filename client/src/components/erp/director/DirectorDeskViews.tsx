@@ -35,7 +35,6 @@ export interface DirectorScheduleLecture {
   periodNo: number;
   timeSlot: string;
   subject: string;
-  room: string;
 }
 
 export interface DirectorOverviewData {
@@ -447,7 +446,7 @@ export function DirectorSchedulesTab({
                         </span>
                         <span className="font-bold text-slate-900 ml-2">{l.subject}</span>
                         <span className="text-amber-700 font-semibold ml-2">
-                          ({l.className}-{l.section}{l.room ? `, ${l.room}` : ''})
+                          ({l.className}-{l.section})
                         </span>
                       </div>
                       <span className="font-bold text-slate-600 shrink-0 inline-flex items-center gap-1">

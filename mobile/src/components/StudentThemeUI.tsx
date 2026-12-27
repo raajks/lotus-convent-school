@@ -211,13 +211,6 @@ export function StudentMenuModal({
   onClose: () => void;
   onSignOut: () => void;
 }) {
-  const initials = (student?.name || 'LC')
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join('');
-
   const handlePrivacy = () => {
     onClose();
     Alert.alert(

@@ -1,14 +1,5 @@
-export type UserRole = 'admin' | 'director' | 'teacher' | 'student';
 export type AttendanceStatus = 'Present' | 'Absent';
-export type EnquiryStatus = 'New' | 'Called' | 'Campus Visit Scheduled' | 'Admitted';
 export type PaymentMode = 'Cash' | 'UPI' | 'Bank Transfer';
-
-export interface AttendanceClassOption {
-  className: string;
-  section: string;
-  label: string;
-  isClassTeacher?: boolean;
-}
 
 export interface StudentProfile {
   _id: string;
@@ -29,35 +20,17 @@ export interface StudentProfile {
   accountEmail?: string;
 }
 
-export interface TeacherProfile {
-  _id: string;
-  employeeId: string;
-  name: string;
-  email: string;
-  phone: string;
-  qualification: string;
-  subjects: string[];
-  assignedClasses: string[];
-  classTeacherOf?: string;
-  experienceYears?: number;
-  joiningDate?: string;
-  profilePhoto?: string;
-  status: string;
-}
-
 export interface AuthUser {
   id: string;
   name: string;
   email: string;
   loginId: string;
-  role: UserRole;
+  role: 'student';
   designation: string;
   phone?: string;
   address?: string;
   profilePhoto?: string;
-  allowedAttendanceClasses?: AttendanceClassOption[];
   studentProfile?: StudentProfile | null;
-  teacherProfile?: TeacherProfile | null;
 }
 
 export interface NoticeItem {
@@ -73,31 +46,6 @@ export interface NoticeItem {
   eventDate?: string;
   isPinned?: boolean;
   createdBy?: string;
-  createdAt?: string;
-}
-
-export interface SubjectItem {
-  _id: string;
-  name: string;
-  code: string;
-  category: 'Core' | 'Language' | 'Science & Math' | 'Co-Curricular' | 'Activity';
-  applicableClasses: string[];
-  assignedTeacherIds: Array<string | { _id: string; name: string; employeeId: string; profilePhoto?: string }>;
-  defaultMaxMarks: number;
-  description?: string;
-  isActive: boolean;
-}
-
-export interface EnquiryItem {
-  _id: string;
-  studentName: string;
-  applyingClass: string;
-  parentName: string;
-  phone: string;
-  villageAddress: string;
-  previousSchool?: string;
-  status: EnquiryStatus;
-  notes?: string;
   createdAt?: string;
 }
 
@@ -146,149 +94,6 @@ export interface FeeSummary {
     annualCharges: number;
     monthsElapsed: number;
   };
-}
-
-export interface AdminLedgerRow {
-  student: StudentProfile;
-  feeStructure: FeeStructureItem | null;
-  totalBilled: number;
-  totalPaid: number;
-  pendingDue: number;
-  payments: FeePaymentItem[];
-}
-
-export interface AdminDashboardResponse {
-  kpis: {
-    totalStudents: number;
-    totalTeachers: number;
-    todayAttendancePct: number;
-    attendanceDateUsed: string;
-    presentCount: number;
-    absentCount: number;
-    totalMarked: number;
-    totalFeeCollected: number;
-    totalPendingDues: number;
-    newEnquiriesCount: number;
-    totalEnquiriesCount: number;
-    noticesCount: number;
-    galleryCount: number;
-  };
-  monthlyFeeCollection: { month: string; amount: number }[];
-  enrollmentByWing: { wing: string; count: number }[];
-  enquiryBreakdown: { status: string; count: number }[];
-  recentEnquiries: EnquiryItem[];
-  recentPayments: FeePaymentItem[];
-}
-
-export interface TeacherLecture {
-  className: string;
-  section: string;
-  periodNo: number;
-  timeSlot: string;
-  subject: string;
-  teacherName?: string;
-}
-
-export interface TeacherDashboardResponse {
-  teacher: TeacherProfile | null;
-  allowedAttendanceClasses?: AttendanceClassOption[];
-  stats: {
-    classTeacherStudents: number;
-    homeworkPosted: number;
-    markedClassesTodayCount: number;
-    todayLecturesCount: number;
-  };
-  markedClassesToday: string[];
-  todayLectures: TeacherLecture[];
-  notices: NoticeItem[];
-}
-
-export interface AttendanceRosterItem {
-  studentId: string;
-  admissionNo: string;
-  rollNo: number;
-  name: string;
-  fatherName: string;
-  profilePhoto?: string;
-  status: AttendanceStatus;
-  remarks?: string;
-}
-
-export interface TimetablePeriodItem {
-  periodNo: number;
-  timeSlot: string;
-  subject: string;
-  teacherId?: string;
-  teacherName: string;
-  room?: string;
-}
-
-export interface TimetableDayItem {
-  _id?: string;
-  className: string;
-  section: string;
-  day: string;
-  periods: TimetablePeriodItem[];
-}
-
-export interface DirectorScheduleLecture {
-  day: string;
-  className: string;
-  section: string;
-  periodNo: number;
-  timeSlot: string;
-  subject: string;
-  room: string;
-}
-
-export interface DirectorOverviewResponse {
-  targetDate: string;
-  activeDay: string;
-  kpis: {
-    totalStudents: number;
-    totalTeachers: number;
-    todayAttendancePct: number;
-    attendanceDateUsed: string;
-    totalFeeCollected: number;
-    totalPendingDues: number;
-    newEnquiriesCount: number;
-    totalEnquiriesCount: number;
-    noticesCount: number;
-    galleryCount: number;
-    classesMarkedOnDate: number;
-    totalActiveClasses: number;
-    homeworkCount: number;
-  };
-  teacherSchedules: Array<{
-    teacher: TeacherProfile;
-    todayLectures: DirectorScheduleLecture[];
-    weeklyLectures: DirectorScheduleLecture[];
-  }>;
-  attendanceStatusByClass: Array<{
-    className: string;
-    section: string;
-    enrolled: number;
-    marked: boolean;
-    present: number;
-    absent: number;
-    markedByName: string;
-  }>;
-  absentAlerts: Array<{
-    studentId: string;
-    name: string;
-    admissionNo: string;
-    className: string;
-    section: string;
-    fatherName: string;
-    contactNo: string;
-    remarks: string;
-  }>;
-  recentHomework: HomeworkItem[];
-  recentResults: Array<Omit<ExamResultItem, 'studentId'> & { studentId: StudentProfile | string }>;
-  recentBehaviour: Array<Omit<BehaviourReportItem, 'studentId'> & { studentId: StudentProfile | string }>;
-  recentPayments: FeePaymentItem[];
-  recentEnquiries: EnquiryItem[];
-  notices: NoticeItem[];
 }
 
 export interface HomeworkItem {
@@ -393,15 +198,6 @@ export interface ServiceRule {
   message: string;
 }
 
-export type PageControlKey =
-  | 'home'
-  | 'about'
-  | 'academics'
-  | 'facilities'
-  | 'gallery'
-  | 'admissions'
-  | 'contact';
-
 export type ModuleControlKey =
   | 'studentsDirectory'
   | 'teachersDirectory'
@@ -421,13 +217,8 @@ export interface SystemControlConfig {
   publicWebsite: ServiceRule;
   mobileApp: ServiceRule;
   erpLogin: ServiceRule;
-  adminDashboard: ServiceRule;
-  directorDashboard?: ServiceRule;
-  teacherDashboard: ServiceRule;
   studentDashboard: ServiceRule;
-  pages: Record<PageControlKey, ServiceRule>;
   modules: Record<ModuleControlKey, ServiceRule>;
-  customPasscodeSet?: boolean;
   updatedAt?: string;
 }
 

@@ -783,20 +783,20 @@ async function seed() {
   // 9. Class 8-A Weekly Timetable (Monday to Saturday)
   const weeklyPeriods = [
     [
-      { periodNo: 1, timeSlot: '08:15 - 08:55', subject: 'Mathematics', teacherId: createdTeachers[0]._id, teacherName: createdTeachers[0].name, room: 'Room 204' },
-      { periodNo: 2, timeSlot: '08:55 - 09:35', subject: 'English', teacherId: createdTeachers[2]._id, teacherName: createdTeachers[2].name, room: 'Room 204' },
-      { periodNo: 3, timeSlot: '09:35 - 10:15', subject: 'Science', teacherId: createdTeachers[1]._id, teacherName: createdTeachers[1].name, room: 'Science Lab' },
-      { periodNo: 4, timeSlot: '10:35 - 11:15', subject: 'Hindi', teacherId: createdTeachers[4]._id, teacherName: createdTeachers[4].name, room: 'Room 204' },
-      { periodNo: 5, timeSlot: '11:15 - 11:55', subject: 'Social Studies', teacherId: createdTeachers[6]._id, teacherName: createdTeachers[6].name, room: 'Room 204' },
-      { periodNo: 6, timeSlot: '11:55 - 12:35', subject: 'Computer Science', teacherId: createdTeachers[3]._id, teacherName: createdTeachers[3].name, room: 'Computer Lab' },
+      { periodNo: 1, timeSlot: '08:15 - 08:55', subject: 'Mathematics', teacherId: createdTeachers[0]._id, teacherName: createdTeachers[0].name },
+      { periodNo: 2, timeSlot: '08:55 - 09:35', subject: 'English', teacherId: createdTeachers[2]._id, teacherName: createdTeachers[2].name },
+      { periodNo: 3, timeSlot: '09:35 - 10:15', subject: 'Science', teacherId: createdTeachers[1]._id, teacherName: createdTeachers[1].name },
+      { periodNo: 4, timeSlot: '10:35 - 11:15', subject: 'Hindi', teacherId: createdTeachers[4]._id, teacherName: createdTeachers[4].name },
+      { periodNo: 5, timeSlot: '11:15 - 11:55', subject: 'Social Studies', teacherId: createdTeachers[6]._id, teacherName: createdTeachers[6].name },
+      { periodNo: 6, timeSlot: '11:55 - 12:35', subject: 'Computer Science', teacherId: createdTeachers[3]._id, teacherName: createdTeachers[3].name },
     ],
     [
-      { periodNo: 1, timeSlot: '08:15 - 08:55', subject: 'Science', teacherId: createdTeachers[1]._id, teacherName: createdTeachers[1].name, room: 'Room 204' },
-      { periodNo: 2, timeSlot: '08:55 - 09:35', subject: 'Mathematics', teacherId: createdTeachers[0]._id, teacherName: createdTeachers[0].name, room: 'Room 204' },
-      { periodNo: 3, timeSlot: '09:35 - 10:15', subject: 'Social Studies', teacherId: createdTeachers[6]._id, teacherName: createdTeachers[6].name, room: 'Room 204' },
-      { periodNo: 4, timeSlot: '10:35 - 11:15', subject: 'English', teacherId: createdTeachers[2]._id, teacherName: createdTeachers[2].name, room: 'Room 204' },
-      { periodNo: 5, timeSlot: '11:15 - 11:55', subject: 'Computer Science', teacherId: createdTeachers[3]._id, teacherName: createdTeachers[3].name, room: 'Computer Lab' },
-      { periodNo: 6, timeSlot: '11:55 - 12:35', subject: 'Hindi', teacherId: createdTeachers[4]._id, teacherName: createdTeachers[4].name, room: 'Room 204' },
+      { periodNo: 1, timeSlot: '08:15 - 08:55', subject: 'Science', teacherId: createdTeachers[1]._id, teacherName: createdTeachers[1].name },
+      { periodNo: 2, timeSlot: '08:55 - 09:35', subject: 'Mathematics', teacherId: createdTeachers[0]._id, teacherName: createdTeachers[0].name },
+      { periodNo: 3, timeSlot: '09:35 - 10:15', subject: 'Social Studies', teacherId: createdTeachers[6]._id, teacherName: createdTeachers[6].name },
+      { periodNo: 4, timeSlot: '10:35 - 11:15', subject: 'English', teacherId: createdTeachers[2]._id, teacherName: createdTeachers[2].name },
+      { periodNo: 5, timeSlot: '11:15 - 11:55', subject: 'Computer Science', teacherId: createdTeachers[3]._id, teacherName: createdTeachers[3].name },
+      { periodNo: 6, timeSlot: '11:55 - 12:35', subject: 'Hindi', teacherId: createdTeachers[4]._id, teacherName: createdTeachers[4].name },
     ],
   ];
 

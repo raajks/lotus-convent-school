@@ -65,7 +65,6 @@ export function TeacherScheduleManager({ onToast }: TeacherScheduleManagerProps)
   const [endTime, setEndTime] = useState('08:55');
   const [selectedDays, setSelectedDays] = useState<string[]>(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
   const [subject, setSubject] = useState('Mathematics');
-  const [room, setRoom] = useState('Room 204');
 
   // Viewer filter state
   const [viewMode, setViewMode] = useState<'teacher' | 'class'>('teacher');
@@ -147,7 +146,6 @@ export function TeacherScheduleManager({ onToast }: TeacherScheduleManagerProps)
           periodNo,
           timeSlot,
           subject: subject.trim(),
-          room: room.trim(),
           editOriginal: editingOriginal || undefined,
         }),
       });
@@ -170,7 +168,6 @@ export function TeacherScheduleManager({ onToast }: TeacherScheduleManagerProps)
     periodNo: number;
     timeSlot: string;
     subject: string;
-    room?: string;
   }) => {
     const matchedTeacher =
       teachers.find((t) => params.teacherId && String(t._id) === String(params.teacherId)) ||
@@ -185,7 +182,6 @@ export function TeacherScheduleManager({ onToast }: TeacherScheduleManagerProps)
     if (ePart) setEndTime(to24Hour(ePart));
     setSelectedDays([params.day]);
     setSubject(params.subject);
-    setRoom(params.room || '');
     setEditingOriginal({
       className: params.className,
       section: params.section,
@@ -222,7 +218,6 @@ export function TeacherScheduleManager({ onToast }: TeacherScheduleManagerProps)
         periodNo: number;
         timeSlot: string;
         subject: string;
-        room?: string;
       }> = [];
       for (const tt of timetables.filter((t) => t.day === day)) {
         for (const p of tt.periods) {
@@ -236,7 +231,6 @@ export function TeacherScheduleManager({ onToast }: TeacherScheduleManagerProps)
               periodNo: p.periodNo,
               timeSlot: p.timeSlot,
               subject: p.subject,
-              room: p.room,
             });
           }
         }
@@ -402,18 +396,7 @@ export function TeacherScheduleManager({ onToast }: TeacherScheduleManagerProps)
             </datalist>
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-slate-600 mb-1">Room / Lab (Optional)</label>
-            <input
-              type="text"
-              value={room}
-              onChange={(e) => setRoom(e.target.value)}
-              placeholder="Room 204 / Science Lab"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
-            />
-          </div>
-
-          <div className="lg:col-span-3">
+          <div className="lg:col-span-4">
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-xs font-bold text-slate-600">
                 Repeat Schedule Days (Like Alarm Repeat) *
@@ -575,7 +558,7 @@ export function TeacherScheduleManager({ onToast }: TeacherScheduleManagerProps)
                           </div>
                           <div className="font-bold text-slate-900">{lec.subject}</div>
                           <div className="text-amber-700 font-semibold">
-                            {lec.className}-{lec.section}{lec.room ? ` • ${lec.room}` : ''}
+                            {lec.className}-{lec.section}
                           </div>
                         </div>
                         <div className="flex items-center gap-1">
@@ -591,7 +574,6 @@ export function TeacherScheduleManager({ onToast }: TeacherScheduleManagerProps)
                                 periodNo: lec.periodNo,
                                 timeSlot: lec.timeSlot,
                                 subject: lec.subject,
-                                room: lec.room,
                               })
                             }
                             className="p-1.5 rounded-lg text-slate-500 hover:bg-blue-50 hover:text-[#1E3A8A]"
@@ -639,7 +621,7 @@ export function TeacherScheduleManager({ onToast }: TeacherScheduleManagerProps)
                             P{p.periodNo} • {p.timeSlot}
                           </div>
                           <div className="font-bold text-slate-900">{p.subject}</div>
-                          <div className="text-slate-600">{p.teacherName}{p.room ? ` • ${p.room}` : ''}</div>
+                          <div className="text-slate-600">{p.teacherName}</div>
                         </div>
                         <div className="flex items-center gap-1">
                           <button
@@ -654,7 +636,6 @@ export function TeacherScheduleManager({ onToast }: TeacherScheduleManagerProps)
                                 periodNo: p.periodNo,
                                 timeSlot: p.timeSlot,
                                 subject: p.subject,
-                                room: p.room,
                               })
                             }
                             className="p-1.5 rounded-lg text-slate-500 hover:bg-blue-50 hover:text-[#1E3A8A]"

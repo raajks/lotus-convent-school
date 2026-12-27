@@ -13,15 +13,16 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ArrowRight,
+  Award,
   Building2,
   GraduationCap,
   LogIn,
   MapPin,
   PhoneCall,
-  ShieldCheck,
+  Receipt,
 } from 'lucide-react-native';
 import { COLORS, SCHOOL_INFO } from '@/constants/school';
-import { getHomeRouteForRole, useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/AuthContext';
 import { usePortalBackHandler } from '@/hooks/usePortalBackHandler';
 
 export default function WelcomeScreen() {
@@ -31,7 +32,7 @@ export default function WelcomeScreen() {
 
   useEffect(() => {
     if (!isLoading && user) {
-      router.replace(getHomeRouteForRole(user.role));
+      router.replace('/(student)');
     }
   }, [isLoading, user]);
 
@@ -72,14 +73,14 @@ export default function WelcomeScreen() {
           {isLoading ? (
             <View style={styles.authLoaderBox}>
               <ActivityIndicator size="large" color={COLORS.navy} />
-              <Text style={styles.authLoaderText}>Restoring your ERP session...</Text>
+              <Text style={styles.authLoaderText}>Loading Student Portal...</Text>
             </View>
           ) : user ? (
             <Pressable
-              onPress={() => router.replace(getHomeRouteForRole(user.role))}
+              onPress={() => router.replace('/(student)')}
               style={({ pressed }) => [styles.primaryCta, pressed && { opacity: 0.9 }]}
             >
-              <ShieldCheck size={20} color={COLORS.white} />
+              <GraduationCap size={20} color={COLORS.white} />
               <Text style={styles.primaryCtaText}>Continue as {user.name}</Text>
               <ArrowRight size={18} color={COLORS.white} />
             </Pressable>
@@ -91,9 +92,9 @@ export default function WelcomeScreen() {
               >
                 <LogIn size={20} color={COLORS.white} />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.primaryCtaText}>ERP Portal Login</Text>
+                  <Text style={styles.primaryCtaText}>Student &amp; Parent Login</Text>
                   <Text style={styles.primaryCtaSub}>
-                    Admin, Teacher, Student & Parent Access
+                    Sign in with Admission No. &amp; Password
                   </Text>
                 </View>
                 <ArrowRight size={18} color={COLORS.white} />
@@ -105,9 +106,9 @@ export default function WelcomeScreen() {
               >
                 <Building2 size={20} color={COLORS.navy} />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.secondaryCtaText}>School Info & Circulars</Text>
+                  <Text style={styles.secondaryCtaText}>School Info &amp; Circulars</Text>
                   <Text style={styles.secondaryCtaSub}>
-                    Campus location, helpline & latest school notices
+                    Campus location, helpline &amp; latest notices
                   </Text>
                 </View>
                 <ArrowRight size={18} color={COLORS.navy} />
@@ -117,17 +118,17 @@ export default function WelcomeScreen() {
 
           <View style={styles.featureGrid}>
             <View style={styles.featureCard}>
-              <GraduationCap size={20} color={COLORS.navy} />
-              <Text style={styles.featureTitle}>Student & Parent</Text>
+              <Receipt size={20} color={COLORS.navy} />
+              <Text style={styles.featureTitle}>Fees &amp; Receipts</Text>
               <Text style={styles.featureDesc}>
-                Fee receipts, attendance, homework, exam results & behaviour reports
+                Track fee ledger, pending dues &amp; instant digital receipts
               </Text>
             </View>
             <View style={styles.featureCard}>
-              <ShieldCheck size={20} color={COLORS.gold} />
-              <Text style={styles.featureTitle}>Staff & Principal</Text>
+              <Award size={20} color={COLORS.gold} />
+              <Text style={styles.featureTitle}>Attendance &amp; Report</Text>
               <Text style={styles.featureDesc}>
-                1-tap attendance, marks entry, fee collection & notice circulars
+                Daily attendance, homework, exam results &amp; conduct report
               </Text>
             </View>
           </View>
@@ -138,7 +139,7 @@ export default function WelcomeScreen() {
           >
             <PhoneCall size={17} color={COLORS.navy} />
             <Text style={styles.helplineText}>
-              Admission Helpline: <Text style={styles.helplineNum}>{SCHOOL_INFO.helpline}</Text>
+              School Helpline: <Text style={styles.helplineNum}>{SCHOOL_INFO.helpline}</Text>
             </Text>
           </Pressable>
         </View>

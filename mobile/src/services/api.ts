@@ -1,16 +1,9 @@
 import { Alert, Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import type {
-  AdminDashboardResponse,
-  AdminLedgerRow,
-  AttendanceClassOption,
-  AttendanceRosterItem,
   AttendanceStatus,
   AuthUser,
   BehaviourReportItem,
-  DirectorOverviewResponse,
-  EnquiryItem,
-  EnquiryStatus,
   ExamResultItem,
   FeePaymentItem,
   FeeStructureItem,
@@ -18,16 +11,10 @@ import type {
   GalleryPhotoItem,
   HomeworkItem,
   NoticeItem,
-  PaymentMode,
   PublicHomeData,
   StudentDashboardResponse,
   StudentProfile,
-  SubjectItem,
-  SubjectMark,
   SystemControlConfig,
-  TeacherDashboardResponse,
-  TeacherProfile,
-  TimetableDayItem,
 } from '@/types';
 import { SCHOOL_INFO } from '@/constants/school';
 
@@ -84,7 +71,9 @@ export const tokenStorage = {
             ? localStorage.getItem(USER_KEY)
             : null
           : await SecureStore.getItemAsync(USER_KEY);
-      return raw ? (JSON.parse(raw) as AuthUser) : null;
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as AuthUser;
+      return parsed?.role === 'student' ? parsed : null;
     } catch {
       return null;
     }
@@ -171,7 +160,7 @@ export function subscribeMobileNetworkStatus(listener: NetworkListener): () => v
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST';
   body?: Record<string, unknown>;
   query?: Record<string, string | number | undefined | null>;
   skipAuth?: boolean;
@@ -221,7 +210,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 18000);
+  const timeout = setTimeout(() => controller.abort(), 16000);
   const reqId = !silent ? nextReqId++ : 0;
 
   if (!silent) {
@@ -324,19 +313,6 @@ export const publicApi = {
       query: category && category !== 'All' ? { category } : undefined,
       skipAuth: true,
     }),
-  submitEnquiry: (payload: {
-    studentName: string;
-    applyingClass: string;
-    parentName: string;
-    phone: string;
-    villageAddress: string;
-    previousSchool?: string;
-  }) =>
-    request<{ message: string; enquiry: EnquiryItem }>('/public/enquiries', {
-      method: 'POST',
-      body: payload,
-      skipAuth: true,
-    }),
 };
 
 export const authApi = {
@@ -348,169 +324,6 @@ export const authApi = {
       suppressUnauthorizedEvent: true,
     }),
   me: () => request<{ user: AuthUser }>('/auth/me'),
-  updateProfile: (payload: Record<string, unknown>) =>
-    request<{ message: string; user: AuthUser }>('/auth/profile', {
-      method: 'PUT',
-      body: payload,
-    }),
-  changePassword: (payload: { currentPassword: string; newPassword: string }) =>
-    request<{ message: string }>('/auth/password', {
-      method: 'PUT',
-      body: payload,
-    }),
-  uploadProfilePhoto: (profilePhoto: string) =>
-    request<{ message: string; user: AuthUser }>('/auth/profile-photo', {
-      method: 'POST',
-      body: { profilePhoto },
-    }),
-};
-
-export const adminApi = {
-  getDashboard: () => request<AdminDashboardResponse>('/admin/dashboard'),
-  getStudents: (params?: { className?: string; section?: string; search?: string; status?: string }) =>
-    request<{ students: StudentProfile[] }>('/admin/students', { query: params }),
-  updateStudent: (id: string, payload: Record<string, unknown>) =>
-    request<{ message: string; student: StudentProfile }>(`/admin/students/${id}`, {
-      method: 'PUT',
-      body: payload,
-    }),
-  getTeachers: () => request<{ teachers: TeacherProfile[] }>('/admin/teachers'),
-  updateTeacher: (id: string, payload: Record<string, unknown>) =>
-    request<{ message: string; teacher: TeacherProfile }>(`/admin/teachers/${id}`, {
-      method: 'PUT',
-      body: payload,
-    }),
-  getFeeLedger: (params?: { className?: string; search?: string }) =>
-    request<{ ledger: AdminLedgerRow[]; recentPayments: FeePaymentItem[]; school: typeof SCHOOL_INFO }>(
-      '/admin/fees/ledger',
-      { query: params }
-    ),
-  collectFee: (payload: {
-    studentId: string;
-    monthsCovered: string;
-    feeHeads: { head: string; amount: number }[];
-    paymentMode: PaymentMode;
-    transactionRef?: string;
-    paidDate?: string;
-    remarks?: string;
-  }) =>
-    request<{
-      message: string;
-      receipt: FeePaymentItem;
-      student: StudentProfile;
-      school: typeof SCHOOL_INFO;
-    }>('/admin/fees/collect', { method: 'POST', body: payload }),
-  getReceipt: (id: string) =>
-    request<{ receipt: FeePaymentItem; student: StudentProfile | null; school: typeof SCHOOL_INFO }>(
-      `/admin/fees/receipt/${id}`
-    ),
-  getEnquiries: (status?: string) =>
-    request<{ enquiries: EnquiryItem[] }>('/admin/enquiries', { query: status ? { status } : undefined }),
-  updateEnquiry: (id: string, payload: { status?: EnquiryStatus; notes?: string }) =>
-    request<{ message: string; enquiry: EnquiryItem }>(`/admin/enquiries/${id}`, {
-      method: 'PATCH',
-      body: payload,
-    }),
-  deleteEnquiry: (id: string) =>
-    request<{ message: string }>(`/admin/enquiries/${id}`, { method: 'DELETE' }),
-  getNotices: () => request<{ notices: NoticeItem[] }>('/admin/notices'),
-  createNotice: (payload: {
-    title: string;
-    content: string;
-    category: string;
-    targetAudience: string;
-    priority?: string;
-    isBroadcast?: boolean;
-    eventDate?: string;
-    isPinned?: boolean;
-  }) => request<{ message: string; notice: NoticeItem }>('/admin/notices', { method: 'POST', body: payload }),
-  updateNotice: (
-    id: string,
-    payload: {
-      title?: string;
-      content?: string;
-      category?: string;
-      targetAudience?: string;
-      priority?: string;
-      isBroadcast?: boolean;
-      eventDate?: string;
-      isPinned?: boolean;
-    }
-  ) => request<{ message: string; notice: NoticeItem }>(`/admin/notices/${id}`, { method: 'PUT', body: payload }),
-  deleteNotice: (id: string) =>
-    request<{ message: string }>(`/admin/notices/${id}`, { method: 'DELETE' }),
-  getSubjects: () =>
-    request<{ subjects: SubjectItem[]; teachers: TeacherProfile[] }>('/admin/subjects'),
-  createSubject: (payload: Record<string, unknown>) =>
-    request<{ message: string; subject: SubjectItem }>('/admin/subjects', {
-      method: 'POST',
-      body: payload,
-    }),
-  updateSubject: (id: string, payload: Record<string, unknown>) =>
-    request<{ message: string; subject: SubjectItem }>(`/admin/subjects/${id}`, {
-      method: 'PUT',
-      body: payload,
-    }),
-  deleteSubject: (id: string) =>
-    request<{ message: string }>(`/admin/subjects/${id}`, { method: 'DELETE' }),
-  getSchedules: () =>
-    request<{ teachers: TeacherProfile[]; timetables: TimetableDayItem[] }>('/admin/schedules'),
-  saveScheduleSlot: (payload: {
-    teacherId: string;
-    days: string[];
-    className: string;
-    section: string;
-    periodNo: number;
-    timeSlot: string;
-    subject: string;
-    room?: string;
-  }) =>
-    request<{ message: string }>('/admin/schedules/slot', { method: 'POST', body: payload }),
-  deleteScheduleSlot: (params: {
-    className: string;
-    section: string;
-    day: string;
-    periodNo: number;
-  }) =>
-    request<{ message: string }>('/admin/schedules/slot', {
-      method: 'DELETE',
-      query: params,
-    }),
-};
-
-export const directorApi = {
-  getOverview: (date?: string) =>
-    request<DirectorOverviewResponse>('/director/overview', {
-      query: date ? { date } : undefined,
-    }),
-  getSchedules: (day?: string) =>
-    request<{
-      activeDay: string;
-      teacherSchedules: DirectorOverviewResponse['teacherSchedules'];
-    }>('/director/schedules', { query: day ? { day } : undefined }),
-  getAttendance: (date?: string) =>
-    request<{
-      targetDate: string;
-      attendanceStatusByClass: DirectorOverviewResponse['attendanceStatusByClass'];
-      absentAlerts: DirectorOverviewResponse['absentAlerts'];
-    }>('/director/attendance', { query: date ? { date } : undefined }),
-  getHomework: (className?: string) =>
-    request<{ homework: HomeworkItem[] }>('/director/homework', {
-      query: className && className !== 'All' ? { className } : undefined,
-    }),
-  getAcademics: () =>
-    request<{
-      results: DirectorOverviewResponse['recentResults'];
-      behaviour: DirectorOverviewResponse['recentBehaviour'];
-    }>('/director/academics'),
-  getFees: () =>
-    request<{
-      totalCollected: number;
-      totalPendingDues: number;
-      recentPayments: FeePaymentItem[];
-    }>('/director/fees'),
-  getDirectory: () =>
-    request<{ students: StudentProfile[]; teachers: TeacherProfile[] }>('/director/directory'),
 };
 
 export const notificationApi = {
@@ -518,109 +331,8 @@ export const notificationApi = {
     request<{
       role: string;
       notices: NoticeItem[];
-      newEnquiries: EnquiryItem[];
       serverTime: string;
     }>('/notifications/feed', { silent: true }),
-};
-
-export const teacherApi = {
-  getDashboard: () => request<TeacherDashboardResponse>('/teacher/dashboard'),
-  getNotices: () =>
-    request<{ facultyNotices: NoticeItem[]; studentNotices: NoticeItem[] }>('/teacher/notices'),
-  postNotice: (payload: {
-    title: string;
-    content: string;
-    category?: string;
-    targetAudience: 'Students' | 'Parents' | 'All';
-    priority?: 'Normal' | 'Important' | 'Urgent';
-    targetClass?: string;
-  }) =>
-    request<{ message: string; notice: NoticeItem }>('/teacher/notices', {
-      method: 'POST',
-      body: payload,
-    }),
-  deleteNotice: (id: string) =>
-    request<{ message: string }>(`/teacher/notices/${id}`, { method: 'DELETE' }),
-  getStudents: (params?: { className?: string; section?: string }) =>
-    request<{ students: StudentProfile[] }>('/teacher/students', { query: params }),
-  getAttendance: (className: string, section: string, date: string) =>
-    request<{
-      date: string;
-      className: string;
-      section: string;
-      allowedClasses?: AttendanceClassOption[];
-      alreadyMarked: boolean;
-      markedByName: string | null;
-      roster: AttendanceRosterItem[];
-    }>('/teacher/attendance', { query: { className, section, date } }),
-  saveAttendance: (payload: {
-    date: string;
-    className: string;
-    section: string;
-    records: { studentId: string; status: AttendanceStatus; remarks?: string }[];
-  }) => request<{ message: string }>('/teacher/attendance', { method: 'POST', body: payload }),
-  getHomework: (params?: { className?: string; section?: string }) =>
-    request<{ homework: HomeworkItem[] }>('/teacher/homework', { query: params }),
-  postHomework: (payload: {
-    className: string;
-    section: string;
-    subject: string;
-    title: string;
-    description: string;
-    dueDate: string;
-  }) =>
-    request<{ message: string; homework: HomeworkItem }>('/teacher/homework', {
-      method: 'POST',
-      body: payload,
-    }),
-  deleteHomework: (id: string) =>
-    request<{ message: string }>(`/teacher/homework/${id}`, { method: 'DELETE' }),
-  getResults: (className: string, section: string, examType: string) =>
-    request<{
-      className: string;
-      section: string;
-      examType: string;
-      rows: { student: StudentProfile; result: ExamResultItem | null }[];
-    }>('/teacher/results', { query: { className, section, examType } }),
-  saveResult: (payload: {
-    studentId: string;
-    className: string;
-    section: string;
-    examType: string;
-    subjects: SubjectMark[];
-    remarks?: string;
-  }) =>
-    request<{ message: string; result: ExamResultItem }>('/teacher/results', {
-      method: 'POST',
-      body: payload,
-    }),
-  getBehaviour: (className: string, section: string, term: string) =>
-    request<{
-      className: string;
-      section: string;
-      term: string;
-      rows: { student: StudentProfile; report: BehaviourReportItem | null }[];
-    }>('/teacher/behaviour', { query: { className, section, term } }),
-  saveBehaviour: (payload: {
-    studentId: string;
-    className: string;
-    section: string;
-    term: string;
-    punctuality: string;
-    classroomConduct: string;
-    uniformAndNeatness: string;
-    homeworkRegularity: string;
-    peerInteraction: string;
-    coCurricular?: string;
-    overallConductGrade: string;
-    strengths?: string;
-    improvementAreas?: string;
-    teacherRemarks?: string;
-  }) =>
-    request<{ message: string; report: BehaviourReportItem }>('/teacher/behaviour', {
-      method: 'POST',
-      body: payload,
-    }),
 };
 
 export const studentApi = {

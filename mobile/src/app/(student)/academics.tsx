@@ -66,7 +66,9 @@ export default function StudentAcademicsScreen() {
         setResults(resSettled.value.results);
       }
       if (behSettled.status === 'fulfilled') {
-        if (!student && behSettled.value.student) setStudent(behSettled.value.student);
+        if (behSettled.value.student) {
+          setStudent((prev) => prev || behSettled.value.student);
+        }
         setBehaviourReports(behSettled.value.reports);
       }
     } catch (err) {
@@ -75,7 +77,11 @@ export default function StudentAcademicsScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [student]);
+  }, []);
+
+  useEffect(() => {
+    void loadAll();
+  }, [loadAll]);
 
   const activeModuleBlock =
     mode === 'homework'
@@ -87,10 +93,6 @@ export default function StudentAcademicsScreen() {
   if (activeModuleBlock) {
     return <ServiceLockedScreen block={activeModuleBlock} onRetry={refreshControl} />;
   }
-
-  useEffect(() => {
-    void loadAll();
-  }, [loadAll]);
 
   const shareResult = async (res: ExamResultItem) => {
     const lines = res.subjects

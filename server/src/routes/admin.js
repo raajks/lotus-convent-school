@@ -786,7 +786,6 @@ router.post('/schedules/slot', async (req, res) => {
       periodNo,
       timeSlot,
       subject,
-      room = '',
       editOriginal,
     } = req.body || {};
 
@@ -830,7 +829,6 @@ router.post('/schedules/slot', async (req, res) => {
       subject: String(subject).trim(),
       teacherId: teacher._id,
       teacherName: teacher.name,
-      room: String(room || '').trim(),
     };
 
     for (const day of validDays) {

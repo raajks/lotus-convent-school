@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
 import { setSystemRefreshListener, systemApi } from '@/services/api';
 import type {
@@ -13,7 +13,7 @@ interface SystemControlContextValue {
   loading: boolean;
   refreshControl: () => Promise<void>;
   getAppGlobalBlock: () => ServiceBlockInfo | null;
-  getPortalBlock: (portal: 'admin' | 'director' | 'teacher' | 'student' | 'login') => ServiceBlockInfo | null;
+  getPortalBlock: (portal: 'student' | 'login') => ServiceBlockInfo | null;
   getModuleBlock: (moduleKey: ModuleControlKey) => ServiceBlockInfo | null;
 }
 
@@ -36,11 +36,16 @@ function makeBlock(
 export function SystemControlProvider({ children }: { children: React.ReactNode }) {
   const [control, setControl] = useState<SystemControlConfig | null>(null);
   const [loading, setLoading] = useState(true);
+  const lastJsonRef = useRef<string>('');
 
   const refreshControl = useCallback(async () => {
     try {
       const res = await systemApi.getStatus();
-      setControl(res);
+      const serialized = JSON.stringify(res);
+      if (serialized !== lastJsonRef.current) {
+        lastJsonRef.current = serialized;
+        setControl(res);
+      }
     } catch {
       // Fail open on transient network issue
     } finally {
@@ -49,19 +54,23 @@ export function SystemControlProvider({ children }: { children: React.ReactNode 
   }, []);
 
   useEffect(() => {
+    let active = AppState.currentState === 'active';
     void refreshControl();
     setSystemRefreshListener(() => {
       void refreshControl();
     });
 
     const sub = AppState.addEventListener('change', (state: AppStateStatus) => {
-      if (state === 'active') {
+      active = state === 'active';
+      if (active) {
         void refreshControl();
       }
     });
 
     const timer = setInterval(() => {
-      void refreshControl();
+      if (active) {
+        void refreshControl();
+      }
     }, 30000);
 
     return () => {
@@ -88,7 +97,7 @@ export function SystemControlProvider({ children }: { children: React.ReactNode 
   }, [control]);
 
   const getPortalBlock = useCallback(
-    (portal: 'admin' | 'director' | 'teacher' | 'student' | 'login'): ServiceBlockInfo | null => {
+    (portal: 'student' | 'login'): ServiceBlockInfo | null => {
       const appBlock = getAppGlobalBlock();
       if (appBlock) return appBlock;
       if (!control) return null;
@@ -99,30 +108,6 @@ export function SystemControlProvider({ children }: { children: React.ReactNode 
           'erpLogin',
           control.erpLogin,
           'App Login Temporarily Disabled'
-        );
-      }
-      if (portal === 'admin' && !control.adminDashboard?.enabled) {
-        return makeBlock(
-          control,
-          'adminDashboard',
-          control.adminDashboard,
-          'Admin Portal Closed'
-        );
-      }
-      if (portal === 'director' && control.directorDashboard && !control.directorDashboard.enabled) {
-        return makeBlock(
-          control,
-          'directorDashboard',
-          control.directorDashboard,
-          'Director Desk Temporarily Closed'
-        );
-      }
-      if (portal === 'teacher' && !control.teacherDashboard?.enabled) {
-        return makeBlock(
-          control,
-          'teacherDashboard',
-          control.teacherDashboard,
-          'Teacher Portal Closed'
         );
       }
       if (portal === 'student' && !control.studentDashboard?.enabled) {
@@ -153,17 +138,20 @@ export function SystemControlProvider({ children }: { children: React.ReactNode 
     [control, getAppGlobalBlock]
   );
 
+  const value = useMemo(
+    () => ({
+      control,
+      loading,
+      refreshControl,
+      getAppGlobalBlock,
+      getPortalBlock,
+      getModuleBlock,
+    }),
+    [control, getAppGlobalBlock, getModuleBlock, getPortalBlock, loading, refreshControl]
+  );
+
   return (
-    <SystemControlContext.Provider
-      value={{
-        control,
-        loading,
-        refreshControl,
-        getAppGlobalBlock,
-        getPortalBlock,
-        getModuleBlock,
-      }}
-    >
+    <SystemControlContext.Provider value={value}>
       {children}
     </SystemControlContext.Provider>
   );

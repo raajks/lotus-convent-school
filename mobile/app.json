@@ -46,12 +46,6 @@
         {
           "configureAndroidBackup": true
         }
-      ],
-      [
-        "expo-image-picker",
-        {
-          "photosPermission": "Allow Lotus Convent School ERP to access your photos for student, faculty, and staff profile pictures."
-        }
       ]
     ],
     "experiments": {

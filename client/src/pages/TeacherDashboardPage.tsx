@@ -53,6 +53,9 @@ export function TeacherDashboardPage() {
 
   useEffect(() => {
     void refreshUser();
+  }, []);
+
+  useEffect(() => {
     if (activeTab === 'overview') {
       loadDashboard();
     }

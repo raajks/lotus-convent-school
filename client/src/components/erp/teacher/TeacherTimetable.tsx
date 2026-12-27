@@ -132,7 +132,7 @@ export function TeacherTimetable() {
                       </div>
                       <div className="font-bold text-slate-900 text-sm mt-1">{lec.subject}</div>
                       <div className="text-xs text-amber-700 font-semibold mt-0.5">
-                        {lec.className}-{lec.section}{lec.room ? ` • ${lec.room}` : ''}
+                        {lec.className}-{lec.section}
                       </div>
                     </div>
                   ))}

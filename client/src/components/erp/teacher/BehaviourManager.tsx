@@ -81,7 +81,12 @@ export function BehaviourManager({ defaultClass = 'Class 8', onToast }: Behaviou
         allowedClasses?: AttendanceClassOption[];
       }>(`/teacher/behaviour?${params.toString()}`);
       if (isTeacher && Array.isArray(res.allowedClasses)) {
-        setServerAllowed(res.allowedClasses);
+        const incoming = res.allowedClasses;
+        const nextKey = incoming.map((c) => c.label).join('|');
+        setServerAllowed((prev) => {
+          const prevKey = (prev || []).map((c) => c.label).join('|');
+          return prev !== null && prevKey === nextKey ? prev : incoming;
+        });
       }
       if (res.className && res.className !== className) {
         setClassName(res.className);

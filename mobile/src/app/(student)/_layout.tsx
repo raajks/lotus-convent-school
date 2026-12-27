@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { CalendarDays, Home, User } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '@/constants/school';
-import { getHomeRouteForRole, useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/AuthContext';
 import { useSystemControl } from '@/context/SystemControlContext';
 import { ServiceLockedScreen } from '@/components/ServiceLockedScreen';
 
@@ -20,10 +20,10 @@ export default function StudentTabLayout() {
     if (isLoading) return;
     if (!user) {
       router.replace('/login');
-    } else if (user.role !== 'student') {
-      router.replace(getHomeRouteForRole(user.role));
+    } else if ((user.role as string) !== 'student') {
+      void signOut();
     }
-  }, [isLoading, user]);
+  }, [isLoading, signOut, user]);
 
   if (portalBlock) {
     return (

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Eye, Lock, Search } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
 import { useAuth } from '../../../context/AuthContext';
@@ -25,8 +25,10 @@ export function ClassStudentsDirectory({
 
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedScope, setSelectedScope] = useState<string>(
-    allowedClasses[0]?.label || 'ALL_ASSIGNED'
+  const [selectedScope, setSelectedScope] = useState<string>(() =>
+    user?.role === 'teacher' && (user.allowedClasses?.length ?? 0) === 1
+      ? user.allowedClasses![0].label
+      : 'ALL_ASSIGNED'
   );
   const [classFilter, setClassFilter] = useState(defaultClass || 'All');
   const [sectionFilter, setSectionFilter] = useState('All');
@@ -37,13 +39,12 @@ export function ClassStudentsDirectory({
     if (!isTeacher) return;
     if (allowedClasses.length === 1) {
       setSelectedScope(allowedClasses[0].label);
-    } else if (allowedClasses.length > 1) {
-      if (
-        selectedScope !== 'ALL_ASSIGNED' &&
-        !allowedClasses.some((c) => c.label === selectedScope)
-      ) {
-        setSelectedScope('ALL_ASSIGNED');
-      }
+    } else if (
+      allowedClasses.length > 1 &&
+      selectedScope !== 'ALL_ASSIGNED' &&
+      !allowedClasses.some((c) => c.label === selectedScope)
+    ) {
+      setSelectedScope('ALL_ASSIGNED');
     }
   }, [isTeacher, allowedClasses, selectedScope]);
 
@@ -52,33 +53,38 @@ export function ClassStudentsDirectory({
     try {
       const params = new URLSearchParams();
       if (isTeacher) {
-        if (selectedScope !== 'ALL_ASSIGNED') {
-          const picked = allowedClasses.find((c) => c.label === selectedScope);
-          if (picked) {
-            params.set('className', picked.className);
-            params.set('section', picked.section);
-          }
+        if (selectedScope && selectedScope !== 'ALL_ASSIGNED' && selectedScope.includes('-')) {
+          const splitIdx = selectedScope.lastIndexOf('-');
+          params.set('className', selectedScope.slice(0, splitIdx));
+          params.set('section', selectedScope.slice(splitIdx + 1));
         }
       } else {
         if (classFilter !== 'All') params.set('className', classFilter);
         if (sectionFilter !== 'All') params.set('section', sectionFilter);
       }
+
+      const qs = params.toString();
       const res = await apiRequest<{
         students: Student[];
         allowedClasses?: AttendanceClassOption[];
-      }>(`/teacher/students?${params.toString()}`);
+      }>(`/teacher/students${qs ? `?${qs}` : ''}`);
+
       if (isTeacher && Array.isArray(res.allowedClasses)) {
-        setServerAllowed(res.allowedClasses);
+        const incoming = res.allowedClasses;
+        const nextKey = incoming.map((c) => c.label).join('|');
+        setServerAllowed((prev) => {
+          const prevKey = (prev || []).map((c) => c.label).join('|');
+          return prev !== null && prevKey === nextKey ? prev : incoming;
+        });
       }
       setStudents(res.students || []);
     } catch (err) {
-      if (!(isTeacher && allowedClasses.length === 0)) {
-        onToast('error', err instanceof Error ? err.message : 'Failed to load student profiles');
-      }
+      setStudents([]);
+      onToast('error', err instanceof Error ? err.message : 'Failed to load student profiles');
     } finally {
       setLoading(false);
     }
-  }, [isTeacher, allowedClasses, selectedScope, classFilter, sectionFilter, onToast]);
+  }, [isTeacher, selectedScope, classFilter, sectionFilter, onToast]);
 
   useEffect(() => {
     void loadRoster();

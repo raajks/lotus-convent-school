@@ -50,7 +50,6 @@ function buildTeacherScheduleIndex(teachers, timetables, activeDay) {
           periodNo: p.periodNo,
           timeSlot: p.timeSlot,
           subject: p.subject,
-          room: p.room || '',
         };
         weeklyLectures.push(entry);
         if (tt.day === activeDay) {
